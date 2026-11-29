@@ -9,5 +9,8 @@ asar-files.tsv
 # Local screenshot scratch; the readme images live in docs/images/
 _shots/
 
+# Logo exploration boards and shot/build scripts; the mark itself lives in docs/brand/
+design/
+
 # Build artifacts
 *.tgz

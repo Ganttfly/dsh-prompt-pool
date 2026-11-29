@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" role="img" aria-labelledby="title desc">
+  <title id="title">提示池 Prompt Pool · 单色 16px</title>
+  <desc id="desc">16px 透明单色版：三条较厚的提示条使用 currentColor，未选中条降为 62% 透明度，选中条最长且不透明。</desc>
+  <g fill="currentColor">
+    <rect x="4" y="5" width="36" height="10" rx="5" opacity="0.62"/>
+    <rect x="4" y="27" width="48" height="10" rx="5"/>
+    <rect x="4" y="49" width="28" height="10" rx="5" opacity="0.62"/>
+  </g>
+</svg>

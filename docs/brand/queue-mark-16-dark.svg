@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" role="img" aria-labelledby="title desc">
+  <title id="title">提示池 Prompt Pool · 深底 16px</title>
+  <desc id="desc">16px 透明深底微调版：骨白提示条，中间一条信号绿被选中；方向 chevron 从 20px 起出现。</desc>
+  <rect x="4" y="5" width="36" height="10" rx="5" fill="#F4EBDD" opacity="0.72"/>
+  <rect x="4" y="27" width="48" height="10" rx="5" fill="#D8F36A"/>
+  <rect x="4" y="49" width="28" height="10" rx="5" fill="#F4EBDD" opacity="0.72"/>
+</svg>
