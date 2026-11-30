@@ -33,7 +33,7 @@
 | 提交身份 | `GanttShen <444483@qq.com>`，已写进仓库本地 git config，不必每条命令带 `-c` |
 | GitHub 仓库 | `Ganttfly/dsh-prompt-pool`，分支 `main` |
 | npm 包名 | `dsh-prompt-pool` |
-| 测试命令 | `npm run check`（= `tools/lint.js` + `tools/run-tests.js`，共 29 个脚本） |
+| 测试命令 | `npm run check`（= `tools/lint.js` + `tools/run-tests.js`，共 30 个脚本） |
 
 **当前状态**（每次发版只改这三行）：
 
@@ -179,7 +179,7 @@ README 与 LICENSE 由 npm 自动带上，`docs/` 永远不会进 tarball。
 
 ```powershell
 cd D:\Hotpot\dsh-prompt-pool
-npm run check          # 期望： [ok] lint passed / [ok] 29 scripts passed
+npm run check          # 期望： [ok] lint passed / [ok] 30 scripts passed
 git status -sb
 git add CHANGELOG.md docs/RELEASE.md README.md README.zh.md plugin/README.md plugin/package.json plugin/client.js docs/images
 git commit -F $env:TEMP\pp_release_msg.txt    # 先写文件，见下
@@ -412,7 +412,7 @@ git tag -d vX.Y.Z
 | 2.2.0 | 2026-11-27 | 三个目的地、批注、发送队列、设置合并；首个 2.x 正式版 |
 | 2.2.1 | 2026-11-30 | 仓库 README 加说明卡（npm 页面没变，见 §0 规则 2） |
 | 2.2.2 | 2026-11-30 | `plugin/README.md` 加说明卡，npm 页面更新 |
-| 2.2.3 | 待发 | 唯一发版手册（`PUBLISHING.md` 合并进来）+ 后续改动 |
+| 2.2.3 | 待发 | 唯一发版手册（`PUBLISHING.md` 合并进来）；提示词两条出口（入队 / 汇总为一条）、队列按工作区、入队不删池、保留开关合一、批注卡改单选 |
 
 ---
 
@@ -467,9 +467,13 @@ dsh plugin add <tgz 的绝对路径> --profile scratch
 - [ ] 提示词页：搜索、分组 chip、行操作（插入 / ＋ / 复制 / 删除）、队列卡片展开与折叠
 - [ ] 右侧栏「＋」里出现「提示池」；关掉 `dsh-better-sidebar` 仍然可用
 - [ ] 批注：划词右键「划词批注」、连续点选、类型与长度上限、行内编辑、定位、插入、存成提示词
-- [ ] 一键汇总生成带编号分段的预览卡片，取消 / 存成提示词 / 发送三条路径都对
-- [ ] 队列：逐条 / 合并、停止、锁定；空队列是一条虚线窄条
-- [ ] 设置：单页读完（批注保留三开关 + 提示词分组顺序与内置词重置），改动立即生效
+- [ ] 一键汇总生成带编号分段的预览卡片，取消 / 存成提示词 / 发送三条路径都对；每条批注的「先出方案 /
+      立即实施」是单选，默认先出方案，只有选立即实施的条目带【立即实施…】标记
+- [ ] 提示词页：页头「选择」进入勾选态，选择条上有「加入队列 / 汇总为一条」；汇总卡能改字、能写汇总说明、
+      能切「先出方案 / 立即实施」，发送后池里的条目按设置去留
+- [ ] 队列：只能逐条发送、没有合并、队列行没有复制；停止、锁定；宿主拒收或输入框被占时未发的条目退回池子；
+      空队列是一条虚线窄条
+- [ ] 设置：单页读完（批注保留三开关 + 提示词一个保留开关 + 分组顺序与内置词重置），改动立即生效
 - [ ] 中英文各看一次：目的地名、面板、说明卡、内置种子一起变
 - [ ] 插件列表显示「提示池 / Prompt pool」+ 图标 + 描述
 - [ ] 卸载 bundle：无报错，数据留存符合 README

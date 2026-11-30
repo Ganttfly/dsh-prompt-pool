@@ -110,9 +110,17 @@ const load = (settings, items, tray) => {
   const before = registrations.length;
   new Function('window', 'localStorage', 'require', source)(global.window, global.localStorage, () => reactStub);
   const entry = registrations.slice(before).find((candidate) => candidate.slot === 'conversation.input.overlay');
+  active = entry;
   cells = [];
   resetHooks();
   const out = entry.component(panelProps);
+  resetHooks();
+  return out && typeof out.type === 'function' ? out.type(out.props || panelProps) : out;
+};
+let active = null;
+const paint = () => {
+  resetHooks();
+  const out = active.component(panelProps);
   resetHooks();
   return out && typeof out.type === 'function' ? out.type(out.props || panelProps) : out;
 };
@@ -193,7 +201,53 @@ const ITEMS = [
   }
 }
 
-// 6. Source-level: the pieces this relies on are still in one place.
+// 6. A queued row can be reordered, edited and dropped — never duplicated. A
+//    second copy of a prompt is a new intent, and the queue's source is the pool.
+{
+  const tree = load({ queueCollapsed: false }, ITEMS, [{ key: 'k1', itemId: 'i1', body: '第一条', images: [], type: 'prompt', source: null }]);
+  const chip = byClass(tree, 'pp-chip')[0];
+  const actions = nodes(chip, []).filter((node) => typeof node.type === 'function' && node.type.name === 'IconButton' && node.props);
+  const names = actions.map((node) => node.props.label);
+  if (names.indexOf('tray.duplicate') >= 0) fail('a queued row still offers a duplicate action');
+  for (const label of ['row.up', 'row.down', 'row.edit', 'tray.remove']) {
+    if (names.indexOf(label) < 0) fail(`a queued row lost its ${label} action`);
+  }
+  if (source.includes('duplicateTray')) fail('the duplicate action survived in the actions object');
+}
+
+// 7. One selection, one exit: picking rows and queueing them appends them in
+//    list order, keeps the pool rows, and closes the selection.
+{
+  let tree = load({ queueCollapsed: false }, ITEMS, []);
+  const enter = nodes(tree, []).find((node) => node.type === 'button'
+    && String((node.props || {}).className || '').split(' ').indexOf('pp-select-enter') >= 0);
+  if (!enter) fail('the select entry is missing from the header');
+  else {
+    enter.props.onClick();
+    tree = paint();
+    const checks = nodes(tree, []).filter((node) => node.type === 'button'
+      && String((node.props || {}).className || '').split(' ').indexOf('pp-check') >= 0);
+    if (checks.length !== 2) fail(`selection mode offered ${checks.length} checkbox(es), expected 2`);
+    else {
+      checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));
+      tree = paint();
+      const queueButton = nodes(tree, []).find((node) => node.type === 'button' && texts(node, []).indexOf('select.queue') >= 0);
+      if (!queueButton) fail('the select bar has no queue action');
+      else {
+        queueButton.props.onClick();
+        const current = global.window.__dshPromptPoolStoreV1.get();
+        if (current.tray.length !== 2) fail(`queueing left ${current.tray.length} row(s), expected 2`);
+        if (current.tray.map((row) => row.body).join('|') !== '第一条|第二条') fail('queueing did not keep the list order');
+        if (current.items.length !== 2) fail('queueing removed the rows from the pool');
+        tree = paint();
+        if (byClass(tree, 'pp-select-bar').length !== 0) fail('the select bar stayed open after queueing');
+        if (byClass(tree, 'pp-tray').length !== 1) fail('the queue card did not come back after queueing');
+      }
+    }
+  }
+}
+
+// 8. Source-level: the pieces this relies on are still in one place.
 {
   if (!source.includes('function trayMarkOf(entry, items)')) fail('trayMarkOf is missing');
   if (!source.includes('const mark = trayMarkOf(entry, items);')) fail('the row no longer asks trayMarkOf for its mark');

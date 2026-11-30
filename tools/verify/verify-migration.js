@@ -94,6 +94,7 @@ const oldSettingsRaw = JSON.stringify({
     order: ['workspace', 'builtin', 'custom'],
     showAllTab: false,
     keepAfterInsert: false,
+    keepAfterQueue: false,
   },
 });
 const cleanedStore = load({ [KEY]: oldSettingsRaw });
@@ -104,7 +105,7 @@ check(!('hiddenWorkspaces' in cleaned.settings), 'hiddenWorkspaces survived the 
 check(!('workspace' in cleaned.settings.display), 'display.workspace survived the settings cleanup');
 check(cleaned.settings.order.join(',') === 'builtin,custom', `settings order is ${cleaned.settings.order.join(',')}`);
 check(cleaned.settings.showAllTab === false, 'unrelated settings were not preserved');
-check(cleaned.settings.keepAfterInsert === false, 'the retention setting was not preserved');
+check(cleaned.settings.keepAfterSend === false, 'the retention setting was not preserved');
 console.log('[ok] old workspace-tab settings are cleaned and written back');
 
 const v2Raw = JSON.stringify({

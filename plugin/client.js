@@ -166,10 +166,8 @@ window.__ModuleLoader__.load({
       'settings.tab.prompts': '提示词',
       'settings.back': '返回提示池',
       'settings.keep': '用过之后',
-      'settings.keepInsert': '插入输入框后，仍旧保留在池子中',
-      'settings.keepInsertHint': '关闭后，插入成功的条目会从池子移出；提示条上的「撤销」可以恢复。',
-      'settings.keepQueue': '加入待发送队列后，仍旧保留在池子中',
-      'settings.keepQueueHint': '关闭后，条目一加入队列就从池子移出；队列里的那一条不受影响。',
+      'settings.keepSend': '使用后，仍旧保留在池子中',
+      'settings.keepSendHint': '关闭后，插入成功的条目、以及队列里发送成功的条目都会从池子移出；提示条上的「撤销」可以恢复。',
       'settings.seedCard': '内置提示词',
       'settings.seedHint': '当前有 {builtin} 条内置提示词，其中 {edited} 条已编辑。重置只影响内置条目，自定义条目和队列不受影响。',
       'settings.seedLanguageZh': '中文',
@@ -239,19 +237,34 @@ window.__ModuleLoader__.load({
       'tray.source.annotation': '批注',
       'tray.selected': '共 {n} 条',
       'tray.release': '发送',
-      'tray.digest': '合并发送',
-      'tray.mode': '发送方式',
-      'tray.mode.single': '逐条',
-      'tray.mode.merge': '合并',
-      'merge.title': '合并预览',
-      'merge.chosen': '共 {n} 条',
-      'merge.subtitle': '按待发送队列的顺序合并为一条消息。',
-      'merge.previewHint': '按当前顺序合并为一条消息；发送前可以直接修改。',
-      'merge.attachments': '图片附件（{n}）：作为附件随合并消息发送，不写入提示词正文。',
-      'merge.empty': '没有可合并的条目',
-      'merge.sending': '正在合并…',
-      'merge.preview': '合并预览',
-      'merge.confirm': '合并发送',
+      'tray.workspace': '队列 · 当前工作区：{name}',
+      'select.enter': '选择',
+      'select.enterHint': '多选提示词，批量加入队列或汇总成一条',
+      'select.count': '已选 {n} 条',
+      'select.all': '全选',
+      'select.none': '清空选择',
+      'select.exit': '退出选择',
+      'select.queue': '加入队列',
+      'select.summary': '汇总为一条',
+      'select.needTwo': '至少选 2 条',
+      'select.queueLocked': '先发送或清空队列（队列里还有 {n} 条）',
+      'summary.title': '汇总为一条',
+      'summary.chip': '{n} 条 · 约 {m} 字',
+      'summary.note': '本次汇总说明（可选）',
+      'summary.notePlaceholder': '例如：先做第 2 条，第 3 条依赖它的结果',
+      'summary.stale': '正文已手动改过，上面这处改动还没并进去',
+      'summary.regenerate': '重新生成',
+      'summary.mode': '怎么做',
+      'summary.mode.plan': '先出方案（不改文件）',
+      'summary.mode.execute': '立即实施（并报告结果）',
+      'summary.send': '发送',
+      'summary.sending': '正在发送…',
+      'summary.empty': '没有可汇总的条目',
+      'summary.attachments': '图片附件（{n}）：作为附件随汇总消息发送，不写入正文。',
+      'summary.batch': '已选 {n} 条，建议分批',
+      'summary.intro.plan': '请在读完以下 {n} 条后，按编号顺序逐条回应。\n每条先说明你打算怎么做（改哪些文件、分几步），不要修改任何文件或执行任务。\n若某条依赖前一条的结果，说明依赖关系；若某条信息不足，说明缺什么，不要猜。',
+      'summary.intro.execute': '请在读完以下 {n} 条后，按编号顺序逐条处理。\n每条先说明你要做什么，再执行，再报告结果；有相互依赖的按顺序来。\n某条若因某种原因无法完成，应说明原因并继续下一条，不要因为一条失败就停下整个批次。',
+      'summary.relation': '本批条目之间存在依赖或优先级关系，请综合考虑。汇总者的说明：',
       'tray.clearTitle': '清空待发送队列',
       'tray.clearConfirm': '队列里的 {n} 条会被一起移出。',
       'tray.clearAction': '清空',
@@ -260,7 +273,6 @@ window.__ModuleLoader__.load({
       'tray.removeTitle': '移出这一条',
       'tray.removeConfirm': '移出后不可撤销；这条如果在队列里改过，改动不会保留。',
       'tray.removeAction': '移出',
-      'tray.duplicate': '复制一份，追加到末尾',
 
       'tray.collapseTitle': '收起待发送队列',
       'tray.resize': '拖动调整高度，双击复位',
@@ -330,6 +342,8 @@ window.__ModuleLoader__.load({
       'note.review.immediateMark.disagree': '【立即实施（按用户要求）】',
       'note.review.immediateMark.todo': '【立即实施】',
       'note.review.immediateCount': '本轮立即实施 {n} 条',
+      'note.review.plan': '先出方案',
+      'note.review.execute': '立即实施',
       'note.review.todo.execute': '立即实施',
       'note.review.todo.prompt': '存为提示词',
       'note.review.parkOnly': '没有需要发送给 Agent 的批注；待办可以存入提示池。',
@@ -351,17 +365,6 @@ window.__ModuleLoader__.load({
       'note.review.select': '选择此批注',
       'note.review.parkAction': '存入提示池',
       'note.review.send': '发送',
-      'note.summary.title': '汇总批注',
-      'note.summary.count': '{n} 条批注',
-      'note.summary.desc': '把当前会话的全部批注合并成一条带编号和回应要求的提示词，放入输入框；不会自动发送。',
-      'note.summary.keep': '完成后保留批注',
-      'note.summary.immediate': '允许立即执行',
-      'note.summary.immediateHint': '勾选后，同意、意见、思路、反对、待办会带上【立即实施…】标记；提问、补充信息只回应。',
-      'note.summary.ok': '生成草稿',
-      'note.summary.working': '正在生成…',
-      'note.summary.done': '已生成草稿',
-      'note.summary.failed': '无法写入输入框，请稍后再试。',
-      'note.menu.summary': '一键汇总',
       'note.menu.view': '查看批注',
       'prompt.menu.save': '保存草稿',
       'prompt.menu.new': '添加提示词',
@@ -425,10 +428,11 @@ window.__ModuleLoader__.load({
       'status.inserted': '已插入到输入框',
       'status.insertedAndRemoved': '已插入到输入框，并从池子移出',
       'status.queued': '已加入待发送队列',
-      'status.queuedAndRemoved': '已加入待发送队列，并从池子移出',
+      'status.queuedCount': '已加入待发送队列（{n} 条）',
       'status.insertFailed': '输入框刚被改动，请重试',
       'status.released': '已释放 {n} 条',
-      'status.releaseStopped': '已释放 {n} 条，其余 {rest} 条没发出去：输入框繁忙或内容被改动',
+      'status.summarySent': '已发送汇总（{n} 条）',
+      'status.releaseStopped': '已释放 {n} 条；其余 {rest} 条没发出去，已退回池子',
       'status.draftBusy': '输入框里还有内容，先清空或存进池子再释放',
       'status.deleted': '已删除这条提示词',
       'status.cleared': '已清空 {n} 条待发送',
@@ -439,7 +443,7 @@ window.__ModuleLoader__.load({
       'release.stop': '停止',
       'release.stopping': '正在停止…',
       'status.releaseHalted': '已停止：发送了 {n} 条，剩余 {rest} 条还在队列里',
-      'status.releaseFailed': '队列提交失败：已发送 {n} 条，剩余 {rest} 条还在队列里',
+      'status.releaseFailed': '队列提交失败：已发送 {n} 条，其余 {rest} 条已退回池子',
       'status.queueFailed': '提交到队列失败',
       'status.releasing': '正在释放 {n} 条…',
     };
@@ -534,10 +538,8 @@ window.__ModuleLoader__.load({
       'settings.tab.prompts': 'Prompts',
       'settings.back': 'Back to prompt pool',
       'settings.keep': 'After use',
-      'settings.keepInsert': 'Keep it in the pool after inserting it into the composer',
-      'settings.keepInsertHint': 'Turned off, an inserted item leaves the pool; the toast offers an undo.',
-      'settings.keepQueue': 'Keep it in the pool after adding it to the send queue',
-      'settings.keepQueueHint': 'Turned off, the item leaves the pool as soon as it is queued; the queued copy stays.',
+      'settings.keepSend': 'Keep it in the pool after using it',
+      'settings.keepSendHint': 'Turned off, an item leaves the pool once it is inserted, or once the queue has sent it; the toast offers an undo.',
       'settings.seedCard': 'Built-in prompts',
       'settings.seedHint': 'The pool has {builtin} built-in prompts, {edited} of them edited. Resetting only touches built-ins; custom items and the queue are left alone.',
       'settings.seedLanguageZh': 'Chinese',
@@ -606,19 +608,34 @@ window.__ModuleLoader__.load({
       'tray.source.annotation': 'Annotation',
       'tray.selected': '{n} prompt(s)',
       'tray.release': 'Send',
-      'tray.digest': 'Merge & send',
-      'tray.mode': 'Send mode',
-      'tray.mode.single': 'One by one',
-      'tray.mode.merge': 'Merge',
-      'merge.title': 'Merge preview',
-      'merge.chosen': '{n} item(s)',
-      'merge.subtitle': 'Combines the outbox entries into one message in their current order.',
-      'merge.previewHint': 'Merged into one message in the current order. Edit it before sending.',
-      'merge.attachments': '{n} image(s) attached to the merged message; not inserted into the prompt text.',
-      'merge.empty': 'No entries to merge',
-      'merge.sending': 'Merging…',
-      'merge.preview': 'Merged preview',
-      'merge.confirm': 'Merge & send',
+      'tray.workspace': 'Queue · workspace: {name}',
+      'select.enter': 'Select',
+      'select.enterHint': 'Pick several prompts to queue them or summarize them into one',
+      'select.count': '{n} selected',
+      'select.all': 'Select all',
+      'select.none': 'Clear',
+      'select.exit': 'Exit selection',
+      'select.queue': 'Add to queue',
+      'select.summary': 'Summarize into one',
+      'select.needTwo': 'Select at least 2',
+      'select.queueLocked': 'Send or clear the queue first ({n} still in it)',
+      'summary.title': 'Summarize into one',
+      'summary.chip': '{n} item(s) · about {m} words',
+      'summary.note': 'Note for this batch (optional)',
+      'summary.notePlaceholder': 'e.g. do #2 first, #3 depends on its result',
+      'summary.stale': 'You edited the text, so this change is not merged in yet',
+      'summary.regenerate': 'Regenerate',
+      'summary.mode': 'How',
+      'summary.mode.plan': 'Plan first (no file changes)',
+      'summary.mode.execute': 'Do it now (and report)',
+      'summary.send': 'Send',
+      'summary.sending': 'Sending…',
+      'summary.empty': 'Nothing to summarize',
+      'summary.attachments': '{n} image(s) attached to the summary; not part of the text.',
+      'summary.batch': '{n} selected — consider splitting the batch',
+      'summary.intro.plan': 'After reading the {n} items below, answer them in numbered order.\nFor each item, first say how you would do it (which files, which steps); do not modify any file or run any task.\nIf an item depends on an earlier one, say so; if an item lacks information, say what is missing instead of guessing.',
+      'summary.intro.execute': 'After reading the {n} items below, handle them in numbered order.\nFor each one, say what you are going to do, then do it, then report the result; follow the order where items depend on each other.\nIf an item cannot be done for some reason, explain why and continue with the next one — do not stop the whole batch for a single failure.',
+      'summary.relation': 'The items in this batch depend on each other or have a priority order. The note from whoever assembled them:',
       'tray.clearTitle': 'Clear the send queue',
       'tray.clearConfirm': 'All {n} queued items are removed at once.',
       'tray.clearAction': 'Clear',
@@ -627,7 +644,6 @@ window.__ModuleLoader__.load({
       'tray.removeTitle': 'Remove this queued item',
       'tray.removeConfirm': 'This cannot be undone. Edits made to this queued copy are lost.',
       'tray.removeAction': 'Remove',
-      'tray.duplicate': 'Duplicate and append to the end',
 
       'tray.collapseTitle': 'Collapse the send queue',
       'tray.resize': 'Drag to resize; double-click to reset',
@@ -697,6 +713,8 @@ window.__ModuleLoader__.load({
       'note.review.immediateMark.disagree': '[Execute now (as requested)]',
       'note.review.immediateMark.todo': '[Execute now]',
       'note.review.immediateCount': '{n} to execute this round',
+      'note.review.plan': 'Plan first',
+      'note.review.execute': 'Execute now',
       'note.review.todo.execute': 'Execute now',
       'note.review.todo.prompt': 'Save as prompt',
       'note.review.parkOnly': 'Nothing to send to the agent; to-dos can be saved to the prompt pool.',
@@ -718,17 +736,6 @@ window.__ModuleLoader__.load({
       'note.review.select': 'Select this annotation',
       'note.review.parkAction': 'Save to prompt pool',
       'note.review.send': 'Send',
-      'note.summary.title': 'Summarize annotations',
-      'note.summary.count': '{n} annotation(s)',
-      'note.summary.desc': 'Combine every annotation in this session into one numbered prompt with response requirements and put it in the composer; nothing is sent automatically.',
-      'note.summary.keep': 'Keep annotations after generating',
-      'note.summary.immediate': 'Allow immediate execution',
-      'note.summary.immediateHint': 'When checked, agreements, opinions, ideas, disagreements and to-dos carry an [Execute now…] marker; questions and additional info only get a response.',
-      'note.summary.ok': 'Generate draft',
-      'note.summary.working': 'Generating…',
-      'note.summary.done': 'Draft generated',
-      'note.summary.failed': 'Could not write to the composer. Try again later.',
-      'note.menu.summary': 'Summarize in one click',
       'note.menu.view': 'View annotations',
       'prompt.menu.save': 'Save draft',
       'prompt.menu.new': 'Add prompt',
@@ -792,10 +799,11 @@ window.__ModuleLoader__.load({
       'status.inserted': 'Inserted into the composer',
       'status.insertedAndRemoved': 'Inserted, and removed from the pool',
       'status.queued': 'Added to the send queue',
-      'status.queuedAndRemoved': 'Queued, and removed from the pool',
+      'status.queuedCount': 'Added {n} item(s) to the send queue',
       'status.insertFailed': 'The composer changed underneath; try again',
       'status.released': 'Released {n}',
-      'status.releaseStopped': 'Released {n}; {rest} left because the composer was busy or edited',
+      'status.summarySent': 'Sent a summary of {n} item(s)',
+      'status.releaseStopped': 'Released {n}; {rest} went back to the pool because the composer was busy or edited',
       'status.draftBusy': 'The composer still has text. Clear it or save it to the pool first.',
       'status.deleted': 'Deleted this item',
       'status.cleared': 'Cleared {n} queued items',
@@ -806,7 +814,7 @@ window.__ModuleLoader__.load({
       'release.stop': 'Stop',
       'release.stopping': 'Stopping…',
       'status.releaseHalted': 'Stopped: {n} sent, {rest} left in the queue',
-      'status.releaseFailed': 'Queueing failed: {n} sent, {rest} left in the queue',
+      'status.releaseFailed': 'Queueing failed: {n} sent, {rest} went back to the pool',
       'status.queueFailed': 'Could not queue the prompt',
       'status.releasing': 'Releasing {n}…',
     };
@@ -1877,7 +1885,7 @@ window.__ModuleLoader__.load({
     function normalizeTrayEntry(raw, byId) {
       if (typeof raw === 'string') {
         const item = byId.get(raw);
-        return item ? { key: uid(), itemId: raw, body: item.body, images: normalizeImages(item.images), targetSessionId: '', type: 'prompt', source: null } : null;
+        return item ? { key: uid(), itemId: raw, body: item.body, images: normalizeImages(item.images), targetSessionId: '', targetWorkspaceId: '', type: 'prompt', source: null } : null;
       }
       if (!raw || typeof raw !== 'object') return null;
       const itemId = typeof raw.itemId === 'string' ? raw.itemId : '';
@@ -1891,6 +1899,9 @@ window.__ModuleLoader__.load({
         body,
         images,
         targetSessionId: typeof raw.targetSessionId === 'string' ? raw.targetSessionId : '',
+        // The queue belongs to a workspace; the session is kept as the legacy
+        // binding for rows written before this field existed.
+        targetWorkspaceId: typeof raw.targetWorkspaceId === 'string' ? raw.targetWorkspaceId : '',
         type: raw.type === 'review' ? 'review' : raw.type === 'annotation' ? 'annotation' : 'prompt',
         source: normalizeTraySource(raw.source),
       };
@@ -2261,6 +2272,29 @@ window.__ModuleLoader__.load({
       return owner && typeof owner.workspaceId === 'string' ? owner.workspaceId : '';
     }
 
+    /** A workspace's own name, for a queue card that has to say whose queue it is. */
+    function workspaceNameOf(list, workspaceId) {
+      const entry = (Array.isArray(list) ? list : []).find((candidate) => candidate && candidate.workspaceId === workspaceId);
+      return entry && typeof entry.name === 'string' ? entry.name : '';
+    }
+
+    /** The tail of a workspace path reads faster than an absolute path. */
+    function workspaceShortOf(list, workspaceId) {
+      const entry = (Array.isArray(list) ? list : []).find((candidate) => candidate && candidate.workspaceId === workspaceId);
+      if (!entry) return '';
+      const path = typeof entry.path === 'string' ? entry.path : '';
+      const tail = path.split(/[\\/]/).filter(Boolean).pop() || '';
+      return (tail || (typeof entry.name === 'string' ? entry.name : '')).slice(0, 24);
+    }
+
+    /** One retention answer, migrated from the two switches it replaced. */
+    function keepAfterSendOf(settings) {
+      if (settings.keepAfterSend !== undefined) return settings.keepAfterSend !== false;
+      // Either switch saying "keep" wins: a surplus row is easy to delete, a
+      // lost one is not recoverable.
+      return settings.keepAfterInsert !== false || settings.keepAfterQueue !== false;
+    }
+
     function normalizeSettings(raw) {
       const settings = raw && typeof raw === 'object' ? raw : {};
       const leaders = ['builtin', 'custom'];
@@ -2294,9 +2328,10 @@ window.__ModuleLoader__.load({
         // The kind the block picker stamps on a new annotation; the picker bar
         // lets the user change it, and the choice carries over next time.
         pickKind: typeof settings.pickKind === 'string' ? settings.pickKind : 'comment',
-        // Whether an item leaves the pool after it is used.
-        keepAfterInsert: settings.keepAfterInsert !== false,
-        keepAfterQueue: settings.keepAfterQueue !== false,
+        // Whether an item leaves the pool after it is used. Inserting and
+        // queueing used to ask separately; one answer covers both now, and a
+        // stored pair migrates as "keep it if either said keep".
+        keepAfterSend: keepAfterSendOf(settings),
         // 0 keeps the default height; anything else is a dragged height in px.
         panelHeight: (() => {
           const value = Number(settings.panelHeight);
@@ -2695,7 +2730,7 @@ window.__ModuleLoader__.load({
           return { ...state, items };
         });
       },
-      addToTray(itemId, sessionId) {
+      addToTray(itemId, workspaceId, sessionId) {
         mutate((state) => {
           const item = state.items.find((candidate) => candidate.id === itemId);
           if (!item) return null;
@@ -2707,6 +2742,7 @@ window.__ModuleLoader__.load({
               body: item.body,
               images: normalizeImages(item.images),
               targetSessionId: typeof sessionId === 'string' ? sessionId : '',
+              targetWorkspaceId: typeof workspaceId === 'string' ? workspaceId : '',
               type: 'prompt',
             }],
           };
@@ -2723,6 +2759,7 @@ window.__ModuleLoader__.load({
           body,
           images,
           targetSessionId: typeof entry.targetSessionId === 'string' ? entry.targetSessionId : '',
+          targetWorkspaceId: typeof entry.targetWorkspaceId === 'string' ? entry.targetWorkspaceId : '',
           type: entry.type === 'review' ? 'review' : entry.type === 'annotation' ? 'annotation' : 'prompt',
           source: normalizeTraySource(entry.source),
         };
@@ -2737,14 +2774,6 @@ window.__ModuleLoader__.load({
       },
       removeTray(key) {
         mutate((state) => (state.tray.some((entry) => entry.key === key) ? { ...state, tray: state.tray.filter((entry) => entry.key !== key) } : null));
-      },
-      /** Copy one occurrence (its current text) and append the copy last. */
-      duplicateTray(key) {
-        mutate((state) => {
-          const found = state.tray.find((entry) => entry.key === key);
-          if (!found) return null;
-          return { ...state, tray: [...state.tray, { ...found, key: uid() }] };
-        });
       },
       moveTray(key, delta) {
         mutate((state) => {
@@ -2958,6 +2987,7 @@ window.__ModuleLoader__.load({
         item, index, total, editing, setEditing, categories, workspaces, sessionId,
         editStyle, mainTitle, showTag, onInsert, onMain, onStartEdit,
         onQueue, onDelete, onSave, onCancel, onPasteImages, onOpenImage, onError,
+        selectable, selected, onToggle,
       } = props;
 
       if (editing && editing.id === item.id) {
@@ -3103,10 +3133,23 @@ window.__ModuleLoader__.load({
       const typeMeta = promptTypeMeta(item.type);
       return h(
         'div',
-        { key: item.id, className: 'pp-row pp-page-item' },
+        { key: item.id, className: 'pp-row pp-page-item', 'data-selected': selectable && selected ? 'true' : undefined },
+        selectable
+          ? h('button', {
+              type: 'button',
+              className: 'pp-check',
+              role: 'checkbox',
+              'data-checked': selected ? 'true' : 'false',
+              'aria-checked': selected ? 'true' : 'false',
+              'aria-label': item.title || translate('group.untitled'),
+              // Only the box toggles: a row is a big target, and a stray click
+              // in selection mode should not change what gets sent.
+              onClick: (event) => { event.stopPropagation(); if (onToggle) onToggle(item); },
+            }, selected ? icon('check') : null)
+          : null,
         h(
           'div',
-          { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => (onMain || onStartEdit)(item) },
+          { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => { if (!selectable) (onMain || onStartEdit)(item); } },
           h(
             'div',
             { className: 'pp-title' },
@@ -3121,14 +3164,16 @@ window.__ModuleLoader__.load({
         // A list that mixes groups (the All tab, or a folded family) says which
         // group each row came from; a single group's list does not need it.
         showTag ? h('span', { className: 'pp-tag' }, clipLabel(groupLabelOf(item, categories, workspaces))) : null,
-        h(
-          'div',
-          { className: 'pp-row-actions' },
-          h(RowActionIcon, { name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
-          h(RowActionIcon, { name: 'plus', label: translate('row.select'), onClick: () => onQueue(item) }),
-          h(RowActionIcon, { name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
-          h(RowActionIcon, { name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
-        ),
+        selectable
+          ? null
+          : h(
+              'div',
+              { className: 'pp-row-actions' },
+              h(RowActionIcon, { name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
+              h(RowActionIcon, { name: 'plus', label: translate('row.select'), onClick: () => onQueue(item) }),
+              h(RowActionIcon, { name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
+              h(RowActionIcon, { name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
+            ),
       );
     }
 
@@ -3157,17 +3202,42 @@ window.__ModuleLoader__.load({
       return { name: 'prompt', tone: '', title: translate('tray.source.prompt') };
     }
 
-    /** Merge every queued entry into one editable message. */
-    function MergeReviewCard(props) {
+    /** Rough size of a draft, ignoring layout whitespace. */
+    const summaryChars = (value) => String(value || '').replace(/\s+/g, '').length;
+
+    /** The one message a batch of selected prompts becomes. */
+    function composePromptSummary(entries, options) {
+      const list = Array.isArray(entries) ? entries : [];
+      const mode = options && options.mode === 'plan' ? 'plan' : 'execute';
+      const note = options && typeof options.note === 'string' ? options.note.trim() : '';
+      const intro = mode === 'plan'
+        ? translate('summary.intro.plan', { n: list.length })
+        : translate('summary.intro.execute', { n: list.length });
+      const parts = [intro];
+      if (note) parts.push(translate('summary.relation') + '\n' + note);
+      const body = list.map((entry, index) => `${index + 1}. ${entry.body}`).join('\n\n');
+      if (body) parts.push(body);
+      return parts.join('\n\n');
+    }
+
+    /**
+     * A batch of prompts, one message. The text is generated from the selection
+     * but the card owns it: editing is the point, and a later change offers to
+     * regenerate rather than silently overwriting what the user wrote.
+     */
+    function SummarizeCard(props) {
       const entries = Array.isArray(props.entries) ? props.entries : [];
       const height = Number(props.height) || 0;
-      const [draft, setDraft] = useState(null);
+      const mode = props.mode === 'plan' ? 'plan' : 'execute';
+      const generated = composePromptSummary(entries, { mode, note: props.note });
+      const [manual, setManual] = useState(null);
+      const [manualFrom, setManualFrom] = useState(null);
+      const text = manual == null ? generated : manual;
+      const stale = manual != null && manualFrom !== generated;
       const images = normalizeImages(
         entries.reduce((list, entry) => list.concat(entry.images || []), []),
         Number.MAX_SAFE_INTEGER,
       );
-      const generated = entries.map((entry, index) => `${index + 1}. ${entry.body}`).join('\n\n');
-      const text = draft == null ? generated : draft;
       return h(
         'div',
         {
@@ -3191,10 +3261,9 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'pp-review-headline' },
-                  h('strong', null, translate('merge.title')),
-                  h('span', { className: 'pp-review-chip' }, translate('merge.chosen', { n: entries.length })),
+                  h('strong', null, translate('summary.title')),
+                  h('span', { className: 'pp-review-chip' }, translate('summary.chip', { n: entries.length, m: summaryChars(text) })),
                 ),
-                h('span', { className: 'pp-review-batch' }, translate('merge.subtitle')),
               ),
               h('span', { className: 'pp-notes-grow' }),
               h('button', {
@@ -3209,31 +3278,84 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'pp-review-pane', 'data-active': 'true' },
             entries.length === 0
-              ? h('div', { className: 'pp-notes-empty' }, translate('merge.empty'))
+              ? h('div', { className: 'pp-notes-empty' }, translate('summary.empty'))
               : h(
                   'div',
                   { className: 'pp-review-preview-wrap' },
-                  h('div', { className: 'pp-review-preview-hint' }, translate('merge.previewHint')),
+                  stale
+                    ? h(
+                        'div',
+                        { className: 'pp-review-preview-hint pp-summary-stale' },
+                        h('span', null, translate('summary.stale')),
+                        h('button', {
+                          type: 'button',
+                          className: 'pp-link',
+                          onClick: () => { setManual(null); setManualFrom(null); },
+                        }, translate('summary.regenerate')),
+                      )
+                    : null,
                   images.length > 0
                     ? h(
                         'div',
                         { className: 'pp-merge-attachments' },
-                        h('div', { className: 'pp-merge-attachments-label' }, translate('merge.attachments', { n: images.length })),
+                        h('div', { className: 'pp-merge-attachments-label' }, translate('summary.attachments', { n: images.length })),
                         h(ImageStrip, { images, compact: true, max: 8, onOpen: props.onOpenImage }),
                       )
                     : null,
                   h('textarea', {
                     className: 'pp-review-text',
-                    'aria-label': translate('merge.preview'),
+                    'aria-label': translate('summary.title'),
                     value: text,
                     spellCheck: false,
-                    onChange: (event) => setDraft(event.target.value),
+                    onChange: (event) => {
+                      setManual(event.target.value);
+                      if (manualFrom == null) setManualFrom(generated);
+                    },
                   }),
+                  h(
+                    'div',
+                    { className: 'pp-summary-options' },
+                    h(
+                      'label',
+                      { className: 'pp-summary-field' },
+                      h('span', { className: 'pp-summary-label' }, translate('summary.note')),
+                      h('input', {
+                        className: 'pp-input',
+                        value: props.note || '',
+                        placeholder: translate('summary.notePlaceholder'),
+                        onChange: (event) => { if (props.onNote) props.onNote(event.target.value); },
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'pp-summary-modes', role: 'radiogroup', 'aria-label': translate('summary.mode') },
+                      h('button', {
+                        type: 'button',
+                        role: 'radio',
+                        className: 'pp-summary-mode',
+                        'data-active': mode === 'plan' ? 'true' : 'false',
+                        'aria-checked': mode === 'plan' ? 'true' : 'false',
+                        onClick: () => { if (props.onMode) props.onMode('plan'); },
+                      }, h('span', { className: 'pp-radio', 'aria-hidden': true }), translate('summary.mode.plan')),
+                      h('button', {
+                        type: 'button',
+                        role: 'radio',
+                        className: 'pp-summary-mode',
+                        'data-active': mode === 'execute' ? 'true' : 'false',
+                        'aria-checked': mode === 'execute' ? 'true' : 'false',
+                        onClick: () => { if (props.onMode) props.onMode('execute'); },
+                      }, h('span', { className: 'pp-radio', 'aria-hidden': true }), translate('summary.mode.execute')),
+                    ),
+                  ),
                 ),
           ),
           h(
             'div',
             { className: 'pp-review-actions' },
+            entries.length > 8
+              ? h('span', { className: 'pp-hint pp-summary-batch' }, translate('summary.batch', { n: entries.length }))
+              : null,
+            h('span', { className: 'pp-grow' }),
             h('button', {
               type: 'button',
               className: 'pp-note-btn pp-review-cancel',
@@ -3244,9 +3366,57 @@ window.__ModuleLoader__.load({
               className: 'pp-note-btn pp-note-btn-primary',
               disabled: props.busy || entries.length === 0 || text.trim() === '',
               onClick: () => props.onConfirm(text),
-            }, props.busy ? translate('merge.sending') : translate('merge.confirm')),
+            }, props.busy ? translate('summary.sending') : translate('summary.send')),
           ),
         ),
+      );
+    }
+
+    /**
+     * The selection bar: one action picks prompts, two exits say where they go.
+     * Guard reasons are shown on the disabled exit instead of a dead button.
+     */
+    function renderSelectBar(props) {
+      const count = Number(props.count) || 0;
+      const total = Number(props.total) || 0;
+      const locked = props.summarizeLocked;
+      return h(
+        'div',
+        { className: 'pp-select-bar', role: 'toolbar' },
+        h('span', { className: 'pp-select-count' }, translate('select.count', { n: count })),
+        h('button', {
+          type: 'button',
+          className: 'pp-link',
+          onClick: props.onAll,
+          disabled: total === 0,
+        }, translate('select.all')),
+        h('button', {
+          type: 'button',
+          className: 'pp-link',
+          onClick: props.onNone,
+          disabled: count === 0,
+        }, translate('select.none')),
+        h('span', { className: 'pp-grow' }),
+        h('button', {
+          type: 'button',
+          className: 'pp-note-btn',
+          disabled: count === 0 || props.queueLocked === true,
+          onClick: props.onQueue,
+        }, translate('select.queue')),
+        h('button', {
+          type: 'button',
+          className: 'pp-primary',
+          disabled: count < 2 || Boolean(locked),
+          title: count < 2 ? translate('select.needTwo') : (locked || undefined),
+          onClick: props.onSummarize,
+        }, translate('select.summary')),
+        h('button', {
+          type: 'button',
+          className: 'pp-icon-btn',
+          title: translate('select.exit'),
+          'aria-label': translate('select.exit'),
+          onClick: props.onExit,
+        }, icon('close')),
       );
     }
 
@@ -3256,7 +3426,7 @@ window.__ModuleLoader__.load({
         collapsed, busy, sessionId, trayRef, items,
         height, cardRef, onResizeStart, onResizeBy, onResizeReset,
         editing, setEditing, onSaveEdit, onPasteImages, onClear, onRelease,
-        onDigest, mode, onModeChange, onRemove, onOpenImage, onError,
+        onRemove, onOpenImage, onError, workspaceName, workspaceShort, locked,
       } = props;
 
       const entries = Array.isArray(props.entries) ? props.entries : [];
@@ -3289,7 +3459,7 @@ window.__ModuleLoader__.load({
               onClick: () => poolActions.setSetting('queueCollapsed', false),
             },
             h('span', { className: 'pp-queue-strip-action' }, icon('chevronUp')),
-            h('span', { className: 'pp-queue-strip-title' }, translate('tray.title')),
+            h('span', { className: 'pp-queue-strip-title' }, workspaceShort ? translate('tray.workspace', { name: workspaceShort }) : translate('tray.title')),
             h('span', { className: 'pp-hint' }, translate('tray.selected', { n: entries.length })),
           ),
           h(
@@ -3297,7 +3467,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'pp-primary pp-queue-send',
-              disabled: busy === true,
+              disabled: busy === true || locked === true,
               onClick: onRelease,
             },
             translate('tray.release'),
@@ -3305,8 +3475,6 @@ window.__ModuleLoader__.load({
         );
       }
 
-      const canMerge = entries.length > 1 && typeof onDigest === 'function';
-      const mergeMode = canMerge && mode === 'merge';
       return h(
         'div',
         {
@@ -3357,6 +3525,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pp-queue-toggle-icon' }, icon('chevronDown')),
           ),
           h('span', { className: 'pp-foot-title', title: translate('tray.titleHint') }, translate('tray.title')),
+          workspaceName ? h('span', { className: 'pp-hint pp-tray-ws' }, translate('tray.workspace', { name: workspaceName })) : null,
           h('span', { className: 'pp-hint' }, translate('tray.selected', { n: entries.length })),
           h('span', { className: 'pp-grow' }),
           entries.length > 0
@@ -3365,34 +3534,17 @@ window.__ModuleLoader__.load({
                 className: 'pp-icon-btn',
                 title: translate('tray.clearTitle'),
                 'aria-label': translate('tray.clearTitle'),
+                disabled: locked === true,
                 onClick: onClear,
               }, icon('trash'))
-            : null,
-          canMerge
-            ? h(
-                'div',
-                { className: 'pp-mode', role: 'group', 'aria-label': translate('tray.mode') },
-                h('button', {
-                  type: 'button',
-                  'data-active': mergeMode ? 'false' : 'true',
-                  'aria-pressed': mergeMode ? 'false' : 'true',
-                  onClick: () => { if (onModeChange) onModeChange('single'); },
-                }, translate('tray.mode.single')),
-                h('button', {
-                  type: 'button',
-                  'data-active': mergeMode ? 'true' : 'false',
-                  'aria-pressed': mergeMode ? 'true' : 'false',
-                  onClick: () => { if (onModeChange) onModeChange('merge'); },
-                }, translate('tray.mode.merge')),
-              )
             : null,
           entries.length > 0
             ? h('button', {
                 type: 'button',
                 className: 'pp-primary',
-                disabled: busy,
-                onClick: mergeMode ? onDigest : onRelease,
-              }, mergeMode ? translate('tray.digest') : translate('tray.release'))
+                disabled: busy || locked === true,
+                onClick: onRelease,
+              }, translate('tray.release'))
             : null,
         ),
         h(
@@ -3443,11 +3595,10 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'pp-chip-actions' },
-                  h(IconButton, { name: 'up', label: translate('row.up'), disabled: index === 0, onClick: () => poolActions.moveTray(entry.key, -1) }),
-                  h(IconButton, { name: 'down', label: translate('row.down'), disabled: index === entries.length - 1, onClick: () => poolActions.moveTray(entry.key, 1) }),
-                  h(IconButton, { name: 'edit', label: translate('row.edit'), onClick: () => setEditing({ key: entry.key, body: entry.body || '', images: normalizeImages(entry.images) }) }),
-                  h(IconButton, { name: 'copy', label: translate('tray.duplicate'), onClick: () => poolActions.duplicateTray(entry.key) }),
-                  h(IconButton, { name: 'close', label: translate('tray.remove'), onClick: () => onRemove(entry) }),
+                  h(IconButton, { name: 'up', label: translate('row.up'), disabled: locked === true || index === 0, onClick: () => poolActions.moveTray(entry.key, -1) }),
+                  h(IconButton, { name: 'down', label: translate('row.down'), disabled: locked === true || index === entries.length - 1, onClick: () => poolActions.moveTray(entry.key, 1) }),
+                  h(IconButton, { name: 'edit', label: translate('row.edit'), disabled: locked === true, onClick: () => setEditing({ key: entry.key, body: entry.body || '', images: normalizeImages(entry.images) }) }),
+                  h(IconButton, { name: 'close', label: translate('tray.remove'), disabled: locked === true, onClick: () => onRemove(entry) }),
                 ),
               );
             }),
@@ -3511,6 +3662,8 @@ window.__ModuleLoader__.load({
           return h('svg', base, h('path', { d: 'M12 19V5M6.5 10.5 12 5l5.5 5.5' }));
         case 'down':
           return h('svg', base, h('path', { d: 'M12 5v14M6.5 13.5 12 19l5.5-5.5' }));
+        case 'check':
+          return h('svg', base, h('path', { d: 'M5 12.5 10 17.5 19 7.5' }));
         case 'edit':
         case 'pen':
           return h('svg', base,
@@ -3571,9 +3724,6 @@ window.__ModuleLoader__.load({
           return h('svg', base,
             h('path', { d: 'M6.9 4 18.4 9.8l-4.7 1.3-1.6 4.7z' }),
             h('path', { d: 'M4.2 19h15.6' }));
-        case 'funnel':
-          // Summarize: many marks go in, one instruction comes out.
-          return h('svg', base, h('path', { d: 'M3.8 5h16.4l-6.2 7.4v5.9l-4 2.3v-8.2z' }));
         case 'plusBox':
           // Add a prompt: a new entry in the pool, not another chevron — the
           // chevron alone already means the Prompts destination one row down.
@@ -3745,12 +3895,7 @@ window.__ModuleLoader__.load({
       const notesState = useNotesState();
       const sessionId = (props && props.sessionId) || useSessionDir().sessionId || '';
       const notes = notesState.items.filter((note) => note.sessionId === sessionId);
-      const [summaryOpen, setSummaryOpen] = useState(false);
       const [domainMenu, setDomainMenu] = useState(null);
-      const [keepNotes, setKeepNotes] = useState(true);
-      const [allowImmediate, setAllowImmediate] = useState(false);
-      const [summaryBusy, setSummaryBusy] = useState(false);
-      const [summaryError, setSummaryError] = useState('');
       const [captureOpen, setCaptureOpen] = useState(false);
       const [captureGroups, setCaptureGroups] = useState([]);
       const [captureBusy, setCaptureBusy] = useState(false);
@@ -3765,17 +3910,15 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
-        if (!captureOpen && !summaryOpen && !domainMenu) return undefined;
+        if (!captureOpen && !domainMenu) return undefined;
         const onDown = (event) => {
           if (barRef.current && barRef.current.contains(event.target)) return;
           setCaptureOpen(false);
-          setSummaryOpen(false);
           setDomainMenu(null);
         };
         const onKey = (event) => {
           if (event.key !== 'Escape') return;
           setCaptureOpen(false);
-          setSummaryOpen(false);
           setDomainMenu(null);
         };
         document.addEventListener('pointerdown', onDown, true);
@@ -3788,7 +3931,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', onDown);
           window.removeEventListener('scroll', onDown, true);
         };
-      }, [captureOpen, summaryOpen, domainMenu]);
+      }, [captureOpen, domainMenu]);
 
       const showNotice = (kind, text) => {
         setNotice({ kind, text });
@@ -3805,7 +3948,6 @@ window.__ModuleLoader__.load({
           return;
         }
         setCaptureOpen(false);
-        setSummaryOpen(false);
         setNotice(null);
         setDomainMenu(which);
       };
@@ -3834,7 +3976,6 @@ window.__ModuleLoader__.load({
         }
         setDomainMenu(null);
         setNotice(null);
-        setSummaryOpen(false);
         setCaptureBusy(true);
         let result;
         try {
@@ -3881,51 +4022,6 @@ window.__ModuleLoader__.load({
         );
       };
 
-      const openSummary = () => {
-        if (release.active || notes.length === 0) return;
-        if (summaryOpen) {
-          setSummaryOpen(false);
-          return;
-        }
-        setCaptureOpen(false);
-        setDomainMenu(null);
-        setNotice(null);
-        setKeepNotes(normalizeSettings(pool.settings).noteKeepAfterReview === true);
-        setAllowImmediate(false);
-        setSummaryError('');
-        setSummaryOpen(true);
-      };
-
-      const runSummary = async () => {
-        if (summaryBusy) return;
-        setSummaryBusy(true);
-        setSummaryError('');
-        const images = imagesForNotes(notes);
-        const immediateIds = allowImmediate
-          ? notes.filter((note) => REVIEW_IMMEDIATE_MARKERS[note.kind]).map((note) => note.id)
-          : [];
-        const text = buildReviewPrompt(notes, images, immediateIds);
-        let result;
-        try {
-          result = await bridge.request({ type: 'insert-text', text, images });
-        } catch (error) {
-          result = { ok: false, reason: String((error && error.message) || error) };
-        }
-        setSummaryBusy(false);
-        if (!result || result.ok !== true) {
-          setSummaryError(translate('note.summary.failed'));
-          return;
-        }
-        if (!keepNotes) {
-          notesActions.removeMany(notes.map((note) => note.id));
-          // The marks that just left can come back, same as on the review card.
-          showToast(translate('note.summary.done'), 'ok', () => notesActions.restore(notes));
-        } else {
-          showNotice('ok', translate('note.summary.done'));
-        }
-        setSummaryOpen(false);
-      };
-
       return h(
         React.Fragment,
         null,
@@ -3952,7 +4048,6 @@ window.__ModuleLoader__.load({
                 if (release.active) return;
                 setDomainMenu(null);
                 setCaptureOpen(false);
-                setSummaryOpen(false);
                 setNotice(null);
                 // The brand opens the workbench; on a sidebar host that is the
                 // right-sidebar page, and the composer panel is the fallback.
@@ -4027,21 +4122,6 @@ window.__ModuleLoader__.load({
                       },
                     }),
                     MenuItem({
-                      id: 'summary',
-                      icon: 'funnel',
-                      label: translate('note.menu.summary'),
-                      // Hovering explains the rules the generated prompt carries.
-                      title: translate('note.review.intro'),
-                      disabled: notes.length === 0,
-                      trailing: notes.length > 0
-                        ? h('span', { className: 'pp-trigger-menu-count' }, String(notes.length))
-                        : null,
-                      onClick: () => {
-                        setDomainMenu(null);
-                        openSummary();
-                      },
-                    }),
-                    MenuItem({
                       id: 'view',
                       icon: 'annotation',
                       label: translate('note.menu.view'),
@@ -4091,63 +4171,6 @@ window.__ModuleLoader__.load({
                 },
                 group.label,
               )),
-            )
-          : null,
-        summaryOpen
-          ? h(
-              'div',
-              {
-                key: 'summary',
-                className: 'pp-summary-pop pp-root',
-                role: 'dialog',
-                'aria-label': translate('note.summary.title'),
-              },
-              h(
-                'div',
-                { className: 'pp-summary-head' },
-                h('span', { className: 'pp-summary-mark' }, icon('annotation')),
-                h('strong', null, translate('note.summary.title')),
-                h('span', { className: 'pp-summary-count' }, translate('note.summary.count', { n: notes.length })),
-              ),
-              h('div', { className: 'pp-summary-desc' }, translate('note.summary.desc')),
-              h(
-                'label',
-                { className: 'pp-summary-check' },
-                h('input', {
-                  type: 'checkbox',
-                  checked: keepNotes,
-                  onChange: () => setKeepNotes((current) => !current),
-                }),
-                h('span', null, translate('note.summary.keep')),
-              ),
-              h(
-                'label',
-                { className: 'pp-summary-check' },
-                h('input', {
-                  type: 'checkbox',
-                  checked: allowImmediate,
-                  onChange: () => setAllowImmediate((current) => !current),
-                }),
-                h('span', null, translate('note.summary.immediate')),
-              ),
-              h('div', { className: 'pp-summary-note' }, translate('note.summary.immediateHint')),
-              summaryError ? h('div', { className: 'pp-summary-error', role: 'alert' }, summaryError) : null,
-              h(
-                'div',
-                { className: 'pp-summary-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'pp-mini',
-                  disabled: summaryBusy,
-                  onClick: () => setSummaryOpen(false),
-                }, translate('row.cancel')),
-                h('button', {
-                  type: 'button',
-                  className: 'pp-primary',
-                  disabled: summaryBusy,
-                  onClick: () => { void runSummary(); },
-                }, translate(summaryBusy ? 'note.summary.working' : 'note.summary.ok')),
-              ),
             )
           : null,
         notice
@@ -5015,10 +5038,13 @@ window.__ModuleLoader__.load({
       const [reviewOpen, setReviewOpen] = useState(false);
       const [reviewProcessing, setReviewProcessing] = useState(false);
       const [reviewVersion, setReviewVersion] = useState(0);
-      const [mergeOpen, setMergeOpen] = useState(false);
-      const [mergeHeight, setMergeHeight] = useState(0);
-      const [mergeBusy, setMergeBusy] = useState(false);
-      const [trayMode, setTrayMode] = useState('single');
+      const [selecting, setSelecting] = useState(false);
+      const [selection, setSelection] = useState([]);
+      const [summaryOpen, setSummaryOpen] = useState(false);
+      const [summaryHeight, setSummaryHeight] = useState(0);
+      const [summaryBusy, setSummaryBusy] = useState(false);
+      const [summaryMode, setSummaryMode] = useState('execute');
+      const [summaryNote, setSummaryNote] = useState('');
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
@@ -5063,7 +5089,10 @@ window.__ModuleLoader__.load({
         setSettingsOpen(false);
         setReviewOpen(false);
         setReviewProcessing(false);
-        setMergeOpen(false);
+        setSelecting(false);
+        setSelection([]);
+        setSummaryOpen(false);
+        setSummaryNote('');
         setConfirmClear(false);
         setPendingRemove(null);
         if (next === 'global' && !globalTabs.some((entry) => entry.id === tab)) setTab(activeGlobalTab);
@@ -5077,42 +5106,111 @@ window.__ModuleLoader__.load({
       // A failed write outranks a transient toast: the change is not saved.
       const notice = status || (storage.failed ? { kind: 'error', text: translate('status.storageFailed') } : null);
       const trayRef = useRef(null);
-      const sessionTray = state.tray.filter((entry) => !entry.targetSessionId || entry.targetSessionId === activeSessionId);
+      // The queue belongs to a workspace: another session of the same workspace
+      // sees the same queue. Rows written before the queue carried a workspace
+      // fall back to the session they were bound to.
+      const trayInWorkspace = (entry) => (
+        entry.targetWorkspaceId
+          ? entry.targetWorkspaceId === currentWorkspaceId
+          : (!entry.targetSessionId || entry.targetSessionId === activeSessionId)
+      );
+      const sessionTray = state.tray.filter(trayInWorkspace);
       const trayCount = sessionTray.length;
-      const openMerge = () => {
-        if (sessionTray.length < 2) return;
-        const node = trayResize.cardRef.current;
-        const measured = node && node.getBoundingClientRect ? Math.round(node.getBoundingClientRect().height) : 0;
-        setMergeHeight(measured);
+      // One set of picks, two exits: the queue delivers the entries one after
+      // another, the summary compiles them into a single message. Picks stay
+      // in pool order so the numbers the summary prints match the list.
+      const selectedItems = state.items.filter((item) => selection.indexOf(item.id) >= 0);
+      const selectedCount = selectedItems.length;
+      const summaryEntries = selectedItems.map((item) => ({
+        body: item.body,
+        images: normalizeImages(item.images),
+        itemId: item.id,
+      }));
+      const exitSelection = () => {
+        setSelecting(false);
+        setSelection([]);
+        setSummaryOpen(false);
+        setSummaryNote('');
+        setSummaryBusy(false);
+      };
+      const toggleSelected = (item) => {
+        setSelection((current) => (
+          current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
+        ));
+      };
+      const queueSelection = () => {
+        if (selectedCount === 0) return;
+        const start = pool.get().tray.length;
+        for (const item of selectedItems) poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
+        const added = pool.get().tray.slice(start);
+        exitSelection();
+        if (added.length === 0) return;
+        flash({
+          kind: 'ok',
+          text: translate('status.queuedCount', { n: added.length }),
+          undo: () => {
+            poolActions.removeTrayKeys(added.map((entry) => entry.key));
+            setStatus(null);
+          },
+        });
+      };
+      // The summary is a mode, not a second queue: while it is open the queue
+      // is frozen, so one entry can never sit in two outboxes at once.
+      const openSummary = () => {
+        if (selectedCount < 2 || trayCount > 0) return;
         setReviewOpen(false);
         setReviewProcessing(false);
-        setMergeOpen(true);
+        setSelecting(true);
+        setSummaryOpen(true);
       };
-      const closeMerge = () => {
-        setMergeOpen(false);
+      const closeSummary = () => {
+        setSummaryOpen(false);
+        setSummaryBusy(false);
       };
-      const confirmMerge = async (mergedText) => {
-        if (mergeBusy) return;
-        const entries = sessionTray.slice();
-        if (entries.length === 0) return;
-        setMergeBusy(true);
-        const fallback = entries.map((entry, index) => `${index + 1}. ${entry.body}`).join('\n\n');
-        const text = typeof mergedText === 'string' && mergedText.trim() ? mergedText : fallback;
-        const images = normalizeImages(entries.reduce((list, entry) => list.concat(entry.images || []), []), Number.MAX_SAFE_INTEGER);
+      const confirmSummary = async (summaryText) => {
+        if (summaryBusy) return;
+        const items = selectedItems.slice();
+        if (items.length === 0) return;
+        const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
+        const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
+        if (!text.trim()) return;
+        setSummaryBusy(true);
+        const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
         let result;
         try {
           result = await bridge.request({ type: 'queue-review', text, sessionId: activeSessionId, images });
         } catch (error) {
           result = { ok: false, reason: String((error && error.message) || error) };
         }
-        setMergeBusy(false);
+        setSummaryBusy(false);
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
           return;
         }
-        poolActions.removeTrayKeys(entries.map((entry) => entry.key));
-        closeMerge();
-        flash({ kind: 'ok', text: translate('status.released', { n: 1 }) });
+        // A summary uses up its sources the way a release does.
+        const spent = [];
+        if (!normalizeSettings(state.settings).keepAfterSend) {
+          for (const item of items) {
+            const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+            if (index < 0) continue;
+            spent.push({ item: pool.get().items[index], index });
+            poolActions.remove(item.id);
+          }
+        }
+        exitSelection();
+        flash({
+          kind: 'ok',
+          text: translate('status.summarySent', { n: items.length }),
+          undo: spent.length > 0
+            ? () => {
+              spent
+                .slice()
+                .sort((left, right) => left.index - right.index)
+                .forEach((entry) => poolActions.restore(entry.item, entry.index));
+              setStatus(null);
+            }
+            : undefined,
+        });
       };
 
       const lastTrayCount = useRef(trayCount);
@@ -5245,13 +5343,13 @@ window.__ModuleLoader__.load({
       };
 
       const openReview = () => {
-        closeMerge();
+        closeSummary();
         setReviewOpen(true);
         setReviewProcessing(false);
       };
 
       const startReview = () => {
-        closeMerge();
+        closeSummary();
         setReviewOpen(true);
         setReviewProcessing(true);
       };
@@ -5395,14 +5493,13 @@ window.__ModuleLoader__.load({
         });
       };
 
-      /** Queue one occurrence, dropping it from the pool when retention is off. */
+      /** Queue one occurrence; it leaves the pool only once it has been sent. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
         const before = pool.get().tray.length;
-        poolActions.addToTray(item.id, activeSessionId);
+        poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
         if (pool.get().tray.length === before) return;
-        if (!normalizeSettings(state.settings).keepAfterQueue) removeItem(item, translate('status.queuedAndRemoved'));
-        else flash({ kind: 'ok', text: translate('status.queued') });
+        flash({ kind: 'ok', text: translate('status.queued') });
       };
 
       /**
@@ -5512,7 +5609,7 @@ window.__ModuleLoader__.load({
           { type: 'insert', text: entry.body, images: normalizeImages(entry.images) },
           entry.body.trim() ? translate('status.inserted') : translate('image.inserted'),
           () => {
-            if (!normalizeSettings(state.settings).keepAfterInsert) removeItem(entry, translate('status.insertedAndRemoved'));
+            if (!normalizeSettings(state.settings).keepAfterSend) removeItem(entry, translate('status.insertedAndRemoved'));
           },
         ),
         onMain: requestStart,
@@ -5524,6 +5621,9 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
+        selectable: selecting,
+        selected: selection.indexOf(item.id) >= 0,
+        onToggle: toggleSelected,
       });
 
       return h(
@@ -5607,6 +5707,14 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pp-head-tools' },
+            scope !== 'notes' && !selecting
+              ? h('button', {
+                  type: 'button',
+                  className: 'pp-note-btn pp-select-enter',
+                  title: translate('select.enterHint'),
+                  onClick: () => { setSettingsOpen(false); setReviewOpen(false); setSelecting(true); },
+                }, translate('select.enter'))
+              : null,
             h('input', {
               className: 'pp-search',
               value: query,
@@ -5624,8 +5732,10 @@ window.__ModuleLoader__.load({
                     notePickActions.start(activeSessionId, 'page');
                   },
                 }, translate('note.pick.page'))
-              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: create },
-                  translate('page.new')),
+              : (selecting
+                  ? null
+                  : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: create },
+                      translate('page.new'))),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -5777,17 +5887,21 @@ window.__ModuleLoader__.load({
                 onPark: parkReviewTodos,
               })
             : null,
-          !settingsOpen && scope !== 'notes' && mergeOpen
-            ? h(MergeReviewCard, {
-                entries: sessionTray,
-                height: mergeHeight,
-                busy: mergeBusy,
-                onClose: closeMerge,
-                onConfirm: confirmMerge,
+          selecting && summaryOpen
+            ? h(SummarizeCard, {
+                entries: summaryEntries,
+                mode: summaryMode,
+                note: summaryNote,
+                height: summaryHeight,
+                busy: summaryBusy,
+                onMode: setSummaryMode,
+                onNote: setSummaryNote,
+                onClose: closeSummary,
+                onConfirm: confirmSummary,
                 onOpenImage: openImage,
               })
             : null,
-          !settingsOpen && scope !== 'notes' && !mergeOpen
+          !settingsOpen && scope !== 'notes'
             ? renderTrayCard({
                 entries: sessionTray,
                 items: state.items,
@@ -5805,12 +5919,27 @@ window.__ModuleLoader__.load({
                 onPasteImages: pasteTrayImages,
                 onClear: () => setConfirmClear(true),
                 onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
-                onDigest: openMerge,
-                mode: trayMode,
-                onModeChange: setTrayMode,
                 onRemove: setPendingRemove,
                 onOpenImage: openImage,
                 onError: (text) => flash({ kind: 'error', text }),
+                locked: selecting,
+                workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
+                workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
+              })
+            : null,
+          selecting && !summaryOpen
+            ? renderSelectBar({
+                count: selectedCount,
+                total: items.length,
+                onAll: () => setSelection(items.map((item) => item.id)),
+                onNone: () => setSelection([]),
+                onQueue: queueSelection,
+                onSummarize: openSummary,
+                queueLocked: '',
+                summarizeLocked: trayCount > 0
+                  ? translate('select.queueLocked', { n: trayCount })
+                  : (selectedCount < 2 ? translate('select.needTwo') : ''),
+                onExit: exitSelection,
               })
             : null,
           h(ImageLightbox, { preview, onClose: closeImage }),
@@ -5970,9 +6099,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pp-set-group pp-set-card', style: { display: section === 'prompts' ? '' : 'none' } },
           h('div', { className: 'pp-set-label' }, translate('settings.keep')),
-          check('keepAfterInsert', 'settings.keepInsert', 'settings.keepInsertHint'),
-          h('div', { className: 'pp-set-divider' }),
-          check('keepAfterQueue', 'settings.keepQueue', 'settings.keepQueueHint'),
+          check('keepAfterSend', 'settings.keepSend', 'settings.keepSendHint'),
         ),
         h(
           'div',
@@ -9549,14 +9676,32 @@ window.__ModuleLoader__.load({
                     )
                   : reviewMode && REVIEW_IMMEDIATE_LABELS[note.kind]
                     ? h(
-                        'label',
-                        { className: 'pp-review-exec pp-notes-review-exec', 'data-active': immediateFor(note) ? 'true' : 'false' },
-                        h('input', {
-                          type: 'checkbox',
-                          checked: immediateFor(note),
-                          onChange: () => setReviewImmediate(sessionId, note),
-                        }),
-                        h('span', null, translate(REVIEW_IMMEDIATE_LABELS[note.kind])),
+                        'div',
+                        { className: 'pp-review-exec pp-notes-review-exec', role: 'radiogroup', 'aria-label': translate('note.review.execute') },
+                        h(
+                          'label',
+                          { className: 'pp-review-exec-option', 'data-active': immediateFor(note) ? 'false' : 'true' },
+                          h('input', {
+                            type: 'radio',
+                            name: 'pp-note-review-exec-' + note.id,
+                            value: 'plan',
+                            checked: !immediateFor(note),
+                            onChange: () => { if (immediateFor(note)) setReviewImmediate(sessionId, note); },
+                          }),
+                          h('span', null, translate('note.review.plan')),
+                        ),
+                        h(
+                          'label',
+                          { className: 'pp-review-exec-option', 'data-active': immediateFor(note) ? 'true' : 'false', title: translate(REVIEW_IMMEDIATE_LABELS[note.kind]) },
+                          h('input', {
+                            type: 'radio',
+                            name: 'pp-note-review-exec-' + note.id,
+                            value: 'execute',
+                            checked: immediateFor(note),
+                            onChange: () => { if (!immediateFor(note)) setReviewImmediate(sessionId, note); },
+                          }),
+                          h('span', null, translate('note.review.execute')),
+                        ),
                       )
                     : null,
               ),
@@ -10342,10 +10487,13 @@ window.__ModuleLoader__.load({
       const [reviewOpen, setReviewOpen] = useState(false);
       const [reviewProcessing, setReviewProcessing] = useState(false);
       const [reviewVersion, setReviewVersion] = useState(0);
-      const [mergeOpen, setMergeOpen] = useState(false);
-      const [mergeHeight, setMergeHeight] = useState(0);
-      const [mergeBusy, setMergeBusy] = useState(false);
-      const [trayMode, setTrayMode] = useState('single');
+      const [selecting, setSelecting] = useState(false);
+      const [selection, setSelection] = useState([]);
+      const [summaryOpen, setSummaryOpen] = useState(false);
+      const [summaryHeight, setSummaryHeight] = useState(0);
+      const [summaryBusy, setSummaryBusy] = useState(false);
+      const [summaryMode, setSummaryMode] = useState('execute');
+      const [summaryNote, setSummaryNote] = useState('');
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
@@ -10581,7 +10729,7 @@ window.__ModuleLoader__.load({
             }
           }
           flash({ kind: 'ok', text: added > 0 && !body.trim() ? translate('image.inserted') : translate('status.inserted') });
-          if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
+          if (!normalizeSettings(state.settings).keepAfterSend) deleteItem(item, translate('status.insertedAndRemoved'));
           return { ok: true };
         } catch (error) {
           flash({ kind: 'error', text: String((error && error.message) || error) });
@@ -10683,14 +10831,13 @@ window.__ModuleLoader__.load({
         });
       };
 
-      /** Queue one occurrence, dropping it from the pool when retention is off. */
+      /** Queue one occurrence; it leaves the pool only once it has been sent. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
         const before = pool.get().tray.length;
-        poolActions.addToTray(item.id, notesSessionId);
+        poolActions.addToTray(item.id, currentWorkspaceId, notesSessionId);
         if (pool.get().tray.length === before) return;
-        if (!normalizeSettings(state.settings).keepAfterQueue) deleteItem(item, translate('status.queuedAndRemoved'));
-        else showToast(translate('status.queued'), 'ok');
+        showToast(translate('status.queued'), 'ok');
       };
 
       const release = async () => {
@@ -10713,6 +10860,8 @@ window.__ModuleLoader__.load({
         // Keys finished by this run; the queue is filtered by key afterwards so
         // rows queued (or removed) meanwhile are not overwritten.
         const done = [];
+        // Keys the host actually took, so retention only retires what was sent.
+        const sentKeys = [];
         try {
           for (const entry of entries) {
             if (releaseCancel) {
@@ -10737,6 +10886,7 @@ window.__ModuleLoader__.load({
               }
               sent += 1;
               done.push(entry.key);
+              sentKeys.push(entry.key);
               releaseState.set({ active: true, sent, total: entries.length, stopping: releaseCancel });
               if (releaseCancel) {
                 canceled = true;
@@ -10794,53 +10944,170 @@ window.__ModuleLoader__.load({
           releaseCancel = false;
         }
         poolActions.removeTrayKeys(done);
+        // One dead row must not pin the summary shut: whatever the host did not
+        // take goes home to the pool, where it can be fixed and picked again.
+        // A stop is the user's own choice, so those rows stay queued.
+        const unsent = canceled ? [] : entries.filter((entry) => done.indexOf(entry.key) < 0);
+        let returned = 0;
+        if (unsent.length > 0) {
+          const keys = [];
+          for (const entry of unsent) {
+            if (!pool.get().tray.some((row) => row.key === entry.key)) continue;
+            const item = entry.itemId ? pool.get().items.find((row) => row.id === entry.itemId) : null;
+            const images = normalizeImages(entry.images);
+            if (item) {
+              // An edit made in the queue is the same intent; it comes home with it.
+              if (entry.body !== item.body || JSON.stringify(images) !== JSON.stringify(normalizeImages(item.images))) {
+                poolActions.patch(item.id, { body: entry.body, images });
+              }
+            } else {
+              // An annotation or a review has no pool row of its own; returning
+              // it means giving it one rather than dropping the text.
+              poolActions.add({
+                id: uid(),
+                group: workspaceGroup || 'builtin:note',
+                title: '',
+                body: entry.body,
+                type: '',
+                images,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+              });
+            }
+            keys.push(entry.key);
+            returned += 1;
+          }
+          if (keys.length > 0) poolActions.removeTrayKeys(keys);
+        }
+        // Retention is settled at send time: only an entry the host took retires
+        // its pool row, and one undo puts the whole batch back.
+        const spent = [];
+        if (sentKeys.length > 0 && !normalizeSettings(state.settings).keepAfterSend) {
+          const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+          const items = pool.get().items;
+          const seen = new Set();
+          for (const key of sentKeys) {
+            const entry = byKey.get(key);
+            const itemId = entry ? entry.itemId : '';
+            if (!itemId || seen.has(itemId)) continue;
+            seen.add(itemId);
+            const index = items.findIndex((candidate) => candidate.id === itemId);
+            if (index < 0) continue;
+            spent.push({ item: items[index], index });
+            poolActions.remove(itemId);
+          }
+        }
+        const undoSpent = spent.length > 0
+          ? () => {
+            spent
+              .slice()
+              .sort((left, right) => left.index - right.index)
+              .forEach((entry) => poolActions.restore(entry.item, entry.index));
+            setStatus(null);
+          }
+          : undefined;
         if (canceled) {
-          flash({ kind: 'info', text: translate('status.releaseHalted', { n: sent, rest: entries.length - sent }) });
+          flash({ kind: 'info', text: translate('status.releaseHalted', { n: sent, rest: entries.length - sent }), undo: undoSpent });
         } else if (failed) {
-          flash({ kind: 'error', text: translate('status.releaseFailed', { n: sent, rest: entries.length - sent }) });
+          flash({ kind: 'error', text: translate('status.releaseFailed', { n: sent, rest: returned }), undo: undoSpent });
         } else {
           flash(
             sent === entries.length
-              ? { kind: 'ok', text: translate('status.released', { n: sent }) }
-              : { kind: 'error', text: translate('status.releaseStopped', { n: sent, rest: entries.length - sent }) },
+              ? { kind: 'ok', text: translate('status.released', { n: sent }), undo: undoSpent }
+              : { kind: 'error', text: translate('status.releaseStopped', { n: sent, rest: returned }), undo: undoSpent },
           );
         }
       };
 
-      const openMerge = () => {
-        const entries = tray.slice();
-        if (entries.length < 2) return;
-        const node = trayResize.cardRef.current;
-        const measured = node && node.getBoundingClientRect ? Math.round(node.getBoundingClientRect().height) : 0;
-        setMergeHeight(measured);
+      // Same picks, same two exits as the page: the queue sends one at a time,
+      // the summary compiles them into one message. Picks stay in pool order.
+      const selectedItems = state.items.filter((item) => selection.indexOf(item.id) >= 0);
+      const selectedCount = selectedItems.length;
+      const summaryEntries = selectedItems.map((item) => ({
+        body: item.body,
+        images: normalizeImages(item.images),
+        itemId: item.id,
+      }));
+      const exitSelection = () => {
+        setSelecting(false);
+        setSelection([]);
+        setSummaryOpen(false);
+        setSummaryNote('');
+        setSummaryBusy(false);
+      };
+      const toggleSelected = (item) => {
+        setSelection((current) => (
+          current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
+        ));
+      };
+      const queueSelection = () => {
+        if (selectedCount === 0) return;
+        const start = pool.get().tray.length;
+        for (const item of selectedItems) poolActions.addToTray(item.id, currentWorkspaceId, props.sessionId);
+        const added = pool.get().tray.slice(start);
+        exitSelection();
+        if (added.length === 0) return;
+        flash({
+          kind: 'ok',
+          text: translate('status.queuedCount', { n: added.length }),
+          undo: () => {
+            poolActions.removeTrayKeys(added.map((entry) => entry.key));
+            setStatus(null);
+          },
+        });
+      };
+      // The summary is a mode, not a second queue: while it is open the queue
+      // is frozen, so one entry can never sit in two outboxes at once.
+      const openSummary = () => {
+        if (selectedCount < 2 || tray.length > 0) return;
         setReviewOpen(false);
         setReviewProcessing(false);
-        setMergeOpen(true);
+        setSelecting(true);
+        setSummaryOpen(true);
       };
-
-      const closeMerge = () => {
-        setMergeOpen(false);
+      const closeSummary = () => {
+        setSummaryOpen(false);
+        setSummaryBusy(false);
       };
-
-      const confirmMerge = async (mergedText) => {
-        if (busyRef.current) return;
-        const entries = tray.slice();
-        if (entries.length === 0) return;
-        const fallback = entries.map((entry, index) => `${index + 1}. ${entry.body}`).join('\n\n');
-        const text = typeof mergedText === 'string' && mergedText.trim() ? mergedText : fallback;
-        const images = normalizeImages(entries.reduce((list, entry) => list.concat(entry.images || []), []), Number.MAX_SAFE_INTEGER);
-        busyRef.current = true;
-        setBusy(true);
+      const confirmSummary = async (summaryText) => {
+        if (summaryBusy) return;
+        const items = selectedItems.slice();
+        if (items.length === 0) return;
+        const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
+        const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
+        if (!text.trim()) return;
+        setSummaryBusy(true);
+        const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
         const result = await queueReviewText(text, props.sessionId, images);
-        busyRef.current = false;
-        setBusy(false);
+        setSummaryBusy(false);
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
           return;
         }
-        poolActions.removeTrayKeys(entries.map((entry) => entry.key));
-        closeMerge();
-        flash({ kind: 'ok', text: translate('status.released', { n: 1 }) });
+        // A summary uses up its sources the way a release does.
+        const spent = [];
+        if (!normalizeSettings(state.settings).keepAfterSend) {
+          for (const item of items) {
+            const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+            if (index < 0) continue;
+            spent.push({ item: pool.get().items[index], index });
+            poolActions.remove(item.id);
+          }
+        }
+        exitSelection();
+        flash({
+          kind: 'ok',
+          text: translate('status.summarySent', { n: items.length }),
+          undo: spent.length > 0
+            ? () => {
+              spent
+                .slice()
+                .sort((left, right) => left.index - right.index)
+                .forEach((entry) => poolActions.restore(entry.item, entry.index));
+              setStatus(null);
+            }
+            : undefined,
+        });
       };
 
       const rowOf = (item, index) => renderPoolRow({
@@ -10865,9 +11132,19 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
+        selectable: selecting,
+        selected: selection.indexOf(item.id) >= 0,
+        onToggle: toggleSelected,
       });
 
-      const tray = state.tray.filter((entry) => !entry.targetSessionId || entry.targetSessionId === notesSessionId);
+      // Same rule as the page view: the queue is the workspace's, not this
+      // session's; the legacy session binding only covers rows that lack one.
+      const trayInWorkspace = (entry) => (
+        entry.targetWorkspaceId
+          ? entry.targetWorkspaceId === currentWorkspaceId
+          : (!entry.targetSessionId || entry.targetSessionId === notesSessionId)
+      );
+      const tray = state.tray.filter(trayInWorkspace);
       const annotationEntries = tray.filter((entry) => entry.type === 'annotation' && entry.source && entry.source.kind);
       const annotationQueue = tray.length > 0 && annotationEntries.length === tray.length;
       const queueCollapsed = normalizeSettings(state.settings).queueCollapsed;
@@ -10920,13 +11197,13 @@ window.__ModuleLoader__.load({
       };
 
       const openReview = () => {
-        closeMerge();
+        closeSummary();
         setReviewOpen(true);
         setReviewProcessing(false);
       };
 
       const startReview = () => {
-        closeMerge();
+        closeSummary();
         setReviewOpen(true);
         setReviewProcessing(true);
       };
@@ -11048,7 +11325,7 @@ window.__ModuleLoader__.load({
       };
 
 
-      bridgeRef.current = { insert: insertItem, release, digest: () => { openMerge(); return { ok: true }; }, capture: captureDraft, composeNotes: composeSessionNotes, insertText: insertComposerText, insertImages: addImages, queueReview: queueReviewText };
+      bridgeRef.current = { insert: insertItem, release, capture: captureDraft, composeNotes: composeSessionNotes, insertText: insertComposerText, insertImages: addImages, queueReview: queueReviewText };
       useEffect(() => {
         return bridge.listen((command) => {
           const api = bridgeRef.current;
@@ -11131,7 +11408,10 @@ window.__ModuleLoader__.load({
         setSettingsOpen(false);
         setReviewOpen(false);
         setReviewProcessing(false);
-        setMergeOpen(false);
+        setSelecting(false);
+        setSelection([]);
+        setSummaryOpen(false);
+        setSummaryNote('');
         setConfirmClear(false);
         setPendingRemove(null);
       };
@@ -11235,10 +11515,20 @@ window.__ModuleLoader__.load({
               onChange: (event) => setQuery(event.target.value),
             }),
             h('span', { className: 'pp-grow' }),
+            scope !== 'notes' && !selecting
+              ? h('button', {
+                  type: 'button',
+                  className: 'pp-note-btn pp-select-enter',
+                  title: translate('select.enterHint'),
+                  onClick: () => { setSettingsOpen(false); setReviewOpen(false); setSelecting(true); },
+                }, translate('select.enter'))
+              : null,
             scope === 'notes'
               ? null
-              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: newItem },
-                translate('page.new')),
+              : (selecting
+                  ? null
+                  : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: newItem },
+                      translate('page.new'))),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -11378,17 +11668,21 @@ window.__ModuleLoader__.load({
               onPark: parkReviewTodos,
             })
           : null,
-        !settingsOpen && scope !== 'notes' && mergeOpen
-          ? h(MergeReviewCard, {
-              entries: tray,
-              height: mergeHeight,
-              busy,
-              onClose: closeMerge,
-              onConfirm: confirmMerge,
+        selecting && summaryOpen
+          ? h(SummarizeCard, {
+              entries: summaryEntries,
+              mode: summaryMode,
+              note: summaryNote,
+              height: summaryHeight,
+              busy: summaryBusy,
+              onMode: setSummaryMode,
+              onNote: setSummaryNote,
+              onClose: closeSummary,
+              onConfirm: confirmSummary,
               onOpenImage: openImage,
             })
           : null,
-        !settingsOpen && scope !== 'notes' && !mergeOpen
+        !settingsOpen && scope !== 'notes'
           ? renderTrayCard({
               entries: tray,
               items: state.items,
@@ -11406,12 +11700,27 @@ window.__ModuleLoader__.load({
               onPasteImages: pasteTrayImages,
               onClear: () => setConfirmClear(true),
               onRelease: release,
-              onDigest: openMerge,
-              mode: trayMode,
-              onModeChange: setTrayMode,
               onRemove: setPendingRemove,
               onOpenImage: openImage,
               onError: (text) => flash({ kind: 'error', text }),
+              locked: selecting,
+              workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
+              workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
+            })
+          : null,
+        selecting && !summaryOpen
+          ? renderSelectBar({
+              count: selectedCount,
+              total: items.length,
+              onAll: () => setSelection(items.map((item) => item.id)),
+              onNone: () => setSelection([]),
+              onQueue: queueSelection,
+              onSummarize: openSummary,
+              queueLocked: '',
+              summarizeLocked: tray.length > 0
+                ? translate('select.queueLocked', { n: tray.length })
+                : (selectedCount < 2 ? translate('select.needTwo') : ''),
+              onExit: exitSelection,
             })
           : null,
         ),
@@ -11479,7 +11788,6 @@ window.__ModuleLoader__.load({
       '.pp-trigger-chevron{transform:rotate(180deg);transition:transform .16s ease,color .16s ease,opacity .16s ease}' +
       '.pp-trigger-action[data-open="true"] .pp-trigger-chevron{color:var(--pp-accent);opacity:1;transform:none}' +
 
-      '.pp-summary-pop{position:absolute;right:0;bottom:calc(100% + 8px);z-index:2147483000;box-sizing:border-box;width:min(300px,calc(100vw - 16px));padding:12px;border:1px solid var(--pp-line-2);border-radius:11px;background:var(--pp-surface-2);color:var(--pp-ink);box-shadow:0 14px 40px rgba(0,0,0,.22);font-size:12px;line-height:1.5}' +
       '.pp-trigger-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:2147483000;box-sizing:border-box;width:100%;max-width:calc(100vw - 16px);max-height:320px;overflow:auto;padding:8px;border:1px solid var(--pp-line-2);border-radius:12px;background:var(--pp-surface);color:var(--pp-ink);box-shadow:0 16px 36px rgba(0,0,0,.17),0 2px 6px rgba(0,0,0,.06);font-size:12px;--pp-menu-ink:var(--pp-accent);--pp-menu-tint:var(--pp-accent);--pp-menu-soft:color-mix(in srgb,var(--pp-menu-tint) 13%,transparent);--pp-menu-line:color-mix(in srgb,var(--pp-menu-tint) 55%,transparent)}' +
       '.pp-trigger-menu[data-domain="annotations"]{--pp-menu-ink:var(--pp-note-ink);--pp-menu-tint:var(--pp-note)}' +
       '.pp-trigger-menu-title{padding:5px 9px 8px;margin:0 2px 4px;border-bottom:1px solid color-mix(in srgb,var(--pp-line) 82%,transparent);color:var(--pp-ink-2);font-size:11px;font-weight:600;line-height:1.4}' +
@@ -11499,16 +11807,6 @@ window.__ModuleLoader__.load({
       '.pp-trigger-notice{position:absolute;right:0;bottom:calc(100% + 8px);z-index:2147483000;max-width:min(300px,calc(100vw - 16px));padding:6px 10px;border:1px solid var(--pp-line-2);border-radius:8px;background:var(--pp-surface-2);color:var(--pp-ink-2);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:11px;line-height:1.4;pointer-events:none}' +
       '.pp-trigger-notice[data-kind="ok"]{color:var(--pp-ok)}' +
       '.pp-trigger-notice[data-kind="error"]{color:var(--pp-danger)}' +
-      '.pp-summary-head{display:flex;align-items:center;gap:6px;margin-bottom:7px}' +
-      '.pp-summary-head strong{font-size:13px;font-weight:600}' +
-      '.pp-summary-mark{display:inline-flex;color:var(--pp-accent)}' +
-      '.pp-summary-count{margin-left:auto;color:var(--pp-ink-2);font-size:11px}' +
-      '.pp-summary-desc{color:var(--pp-ink-2);margin-bottom:8px}' +
-      '.pp-summary-check{display:flex;align-items:flex-start;gap:6px;padding:3px 0;cursor:pointer}' +
-      '.pp-summary-check input{margin:3px 0 0;accent-color:var(--pp-accent);cursor:pointer}' +
-      '.pp-summary-note{padding:0 0 2px 18px;color:var(--pp-ink-2);font-size:11px}' +
-      '.pp-summary-error{margin-top:7px;color:var(--pp-danger);font-size:11px}' +
-      '.pp-summary-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}' +
       '.pp-panel{position:absolute;left:auto;right:0;bottom:0;margin:0;width:min(var(--pp-w,920px),100%);min-width:min(440px,100%);max-width:min(var(--pp-w,920px),100%);z-index:40;display:flex;flex-direction:column;--pp-h:min(70vh,720px,var(--pp-room,100vh));height:var(--pp-h);max-height:var(--pp-h);border:1px solid var(--pp-line);border-radius:var(--dsw-radius-panel,12px);background:var(--dsw-alias-bg-base,var(--pp-surface-2));box-shadow:var(--dsw-elevation-soft,0 10px 30px rgba(0,0,0,.16));overflow:hidden;overflow:clip;font-size:13px;line-height:1.5;color:var(--pp-ink);text-align:left}' +
       // The grip above the header resizes the panel; a long queue may keep half the list.
       '.pp-panel-grip{flex:none;display:flex;align-items:center;justify-content:center;height:11px;cursor:ns-resize;touch-action:none}' +
@@ -12093,10 +12391,10 @@ window.__ModuleLoader__.load({
       '.pp-review-main{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}' +
       '.pp-review-quote{color:var(--pp-note-ink-2);font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.pp-review-body{margin-top:1px;color:var(--pp-note-ink);font-size:12px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}' +
-      '.pp-review-exec{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:5px;padding:2px 7px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent);color:var(--pp-note-ink-2);font-size:10.5px;line-height:16px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}' +
-      '.pp-review-exec:hover{border-color:color-mix(in srgb,var(--pp-note-accent) 30%,var(--pp-note-line))}' +
-      '.pp-review-exec[data-active="true"]{border-color:color-mix(in srgb,var(--pp-note-accent) 42%,transparent);background:color-mix(in srgb,var(--pp-note-accent) 11%,transparent);color:var(--pp-note-accent)}' +
-      '.pp-review-exec input{width:12px;height:12px;margin:0;accent-color:var(--pp-note-accent);cursor:pointer}' +
+      '.pp-review-exec{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:5px;padding:2px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent)}' +
+      '.pp-review-exec-option{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1;cursor:pointer;transition:background .15s,color .15s}' +
+      '.pp-review-exec-option[data-active="true"]{background:color-mix(in srgb,var(--pp-note-accent) 11%,transparent);color:var(--pp-note-accent)}' +
+      '.pp-review-exec-option input{width:11px;height:11px;margin:0;accent-color:var(--pp-note-accent);cursor:pointer}' +
       '.pp-review-todo-choice{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:5px;padding:2px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent)}' +
       '.pp-review-todo-option{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1;cursor:pointer;transition:background .15s,color .15s}' +
       '.pp-review-todo-option[data-active="true"]{background:color-mix(in srgb,var(--pp-note-accent) 11%,transparent);color:var(--pp-note-accent)}' +
@@ -12150,6 +12448,27 @@ window.__ModuleLoader__.load({
       '.pp-review-actions .pp-review-cancel:hover:not([disabled]){border-color:transparent;background:var(--pp-note-hover);color:var(--pp-note-ink)}' +
       '.pp-review-actions .pp-note-btn[disabled]{opacity:.5;cursor:not-allowed}' +
       '.pp-review .pp-notes-empty{margin:8px 12px}' +
+      // The selection mode: picking is one action, and both exits sit together.
+      '.pp-select-bar{display:flex;align-items:center;gap:8px;flex:none;margin:0 10px 10px;padding:7px 10px;border:1px solid var(--pp-line);border-radius:9px;background:var(--pp-queue-head-bg);font-size:11.5px;line-height:1.4}' +
+      '.pp-select-count{color:var(--pp-ink-2);white-space:nowrap}' +
+      '.pp-select-enter{height:26px;padding:0 10px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}' +
+      '.pp-select-enter:hover{border-color:var(--pp-line-2);background:var(--pp-hover)}' +
+      '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-right:2px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:5px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
+      '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
+      '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +
+      '.pp-check svg{width:12px;height:12px}' +
+      '.pp-row[data-selected="true"]{background:color-mix(in srgb,var(--pp-accent) 7%,transparent)}' +
+      // The summary card owns its text; these controls sit under it.
+      '.pp-summary-stale{color:var(--pp-note-accent)}' +
+      '.pp-summary-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 1px 0}' +
+      '.pp-summary-options .pp-input{flex:1 1 200px;min-width:120px}' +
+      '.pp-summary-modes{display:flex;align-items:center;gap:4px;flex:none}' +
+      '.pp-summary-mode{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink-2);font:inherit;font-size:11.5px;cursor:pointer}' +
+      '.pp-summary-mode[data-active="true"]{border-color:color-mix(in srgb,var(--pp-note-accent) 45%,var(--pp-line));color:var(--pp-ink);background:color-mix(in srgb,var(--pp-note-accent) 8%,transparent)}' +
+      '.pp-radio{width:9px;height:9px;flex:none;border:1.5px solid currentColor;border-radius:50%}' +
+      '.pp-summary-mode[data-active="true"] .pp-radio{border-color:var(--pp-note-accent);background:var(--pp-note-accent);box-shadow:inset 0 0 0 1.5px var(--pp-surface)}' +
+      '.pp-summary-batch{color:var(--pp-note-ink-2);font-size:10.5px}' +
+      '.pp-tray-ws{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}' +
       '.pp-note-bubble .pp-hint,.pp-notes .pp-hint{color:var(--pp-note-ink-2);font-size:11px;line-height:1.5}' +
       '.pp-note-bubble .pp-image-picker,.pp-notes .pp-image-picker{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}' +
       '.pp-note-bubble .pp-image-add,.pp-notes .pp-image-add{height:26px;padding:0 9px;border:1px solid var(--pp-note-line);border-radius:7px;background:transparent;color:var(--pp-note-ink);font:inherit;font-size:12px;cursor:pointer}' +
@@ -12468,4 +12787,3 @@ window.__ModuleLoader__.load({
     };
   },
 });
-

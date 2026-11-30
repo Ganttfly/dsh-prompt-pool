@@ -151,7 +151,7 @@ const markOf = (row) => {
 };
 
 const annotations = rowsOf('annotations');
-check(annotations.length === 3, `the annotations menu holds ${annotations.length} row(s), expected 3`);
+check(annotations.length === 2, `the annotations menu holds ${annotations.length} row(s), expected 2`);
 const prompts = rowsOf('prompts');
 check(prompts.length === 3, `the prompts menu holds ${prompts.length} row(s), expected 3`);
 
@@ -162,31 +162,29 @@ for (const row of [...annotations, ...prompts]) {
   check(mark.length > 0, `a row carries no mark: ${label}`);
   marks.push(mark);
 }
-check(marks.length === 6, `checked ${marks.length} mark(s), expected 6`);
-check(new Set(marks).size === 6, 'two rows share the same mark');
+check(marks.length === 5, `checked ${marks.length} mark(s), expected 5`);
+check(new Set(marks).size === 5, 'two rows share the same mark');
 check(marks.every((mark) => mark.indexOf('|') > 0 || mark.length > 12), 'a row draws nothing recognisable as a mark');
 
 // The sets are distinct in the way the labels are: no glyph repeats across the
 // two menus either, so "which menu am I in" reads from the marks alone.
-const annotationsMarks = marks.slice(0, 3);
-const promptsMarks = marks.slice(3);
+const annotationsMarks = marks.slice(0, 2);
+const promptsMarks = marks.slice(2);
 check(annotationsMarks.every((mark) => promptsMarks.indexOf(mark) < 0), 'a glyph appears in both menus');
 
 // Each row keeps its label: the mark adds a fact, it does not replace the words.
 const labeled = (rows, key) => rows.some((row) => JSON.stringify(row.children || []).indexOf(key) >= 0);
 check(labeled(annotations, 'note.addPick'), 'the continuous annotation row lost its label');
-check(labeled(annotations, 'note.menu.summary'), 'the summary row lost its label');
 check(labeled(annotations, 'note.menu.view'), 'the annotations view row lost its label');
 check(labeled(prompts, 'prompt.menu.save'), 'the save draft row lost its label');
 check(labeled(prompts, 'prompt.menu.new'), 'the add prompt row lost its label');
 check(labeled(prompts, 'prompt.menu.view'), 'the prompts view row lost its label');
 
-// The three glyphs this patch introduced exist, and each is drawn differently.
-for (const name of ['pick', 'funnel', 'plusBox']) {
+// The two glyphs this patch introduced exist, and each is drawn differently.
+for (const name of ['pick', 'plusBox']) {
   check(source.indexOf(`case '${name}':`) >= 0, `the ${name} icon is missing`);
 }
 check(source.indexOf("case 'pick':") >= 0 && source.indexOf('M6.9 4 18.4 9.8') > 0, 'the pick mark lost its pointer');
-check(source.indexOf('M3.8 5h16.4l-6.2 7.4') > 0, 'the funnel mark lost its outline');
 check(source.indexOf("case 'plusBox':") > 0 && source.indexOf('M12 8.6v6.8M8.6 12h6.8') > 0, 'the add-prompt mark lost its plus');
 
 // The row styles the mark, and the mark is held quieter than the label.

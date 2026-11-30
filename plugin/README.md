@@ -27,22 +27,25 @@ sequence to run. The pool keeps the note, the wording and the next action next t
 - Notes live on the **Annotations** page: locate the passage, insert one into the composer, edit its kind
   and text in place, or file it as a prompt; a new note is revealed with a **Just added** marker
 - **Summarize in one click** folds the checked notes into one numbered prompt in the **Prompt preview**
-  card — immediate execution and to-do routing per row, an editable prompt with a per-kind response
+  card — **Plan first** / **Execute now** per row, an editable prompt with a per-kind response
   contract, then **Cancel** / **Save as prompt** / **Send**
 - Filing a note as a prompt opens the pool's own editor with the 【Original】 / 【Annotation】 body, a blank
   title, the type that answers the note's kind and its images; the standalone save sheet stays the
   fallback for hosts without a sidebar
 - Prompts carry one optional type (decision / question / opinion / idea / supplement / to-do /
   inspiration) shown as a badge before the title
-- Send queue for prompts only: **+** adds, rows move, edit, duplicate or remove, the header switches
-  between **one by one** and **merge**, a release shows progress and Stop, and an empty queue stays as a
-  one-line strip instead of vanishing
+- One **Select** button opens checkboxes on the prompt rows; the selection bar has two exits — **Add to
+  queue** in list order, or **Summarize into one** with an editable body, an optional note on how the
+  parts relate, and a **Plan first** / **Execute now** choice; only one exit runs at a time
+- Send queue for prompts only: **+** adds, rows move, edit or remove (a queued row is a pending send, so it
+  cannot create or copy), a release shows progress and Stop, anything unsent goes back to the pool, and an
+  empty queue stays as a one-line strip instead of vanishing
 - Shared pool keeps the built-in and custom groups; a family can be expanded, folded into one tab with its
   groups as chips, or hidden, and mixed lists name each row's group
 - Starter prompts follow the host language; Settings can reset them in the current interface language,
   keeping edited built-ins as ordinary items
 - Settings is one page with **Annotations** (three retention switches, each with Undo) and **Prompts**
-  (post-use retention, built-in reset, group order and display) sections
+  (one retention switch for inserted and queued items, built-in reset, group order and display) sections
 - Right-click on selected conversation text to copy it or save it into a group (the last destination leads
   the menu), and confirmations with undo for deletes and clears
 

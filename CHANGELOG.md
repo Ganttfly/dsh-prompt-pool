@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Selection with two exits** on the Prompts page: a **Select** button in the header turns the rows into
+  checkboxes and adds a bar with **Select all** / **Clear** and **Add to queue** / **Summarize into one**.
+  Both exits consume the same selection in list order, and only one of them can act at a time.
+- **The summary card** — a new bottom card for prompts, modelled on the annotation card: count and rough
+  character total, an editable body built one numbered block per prompt, an optional note on how the parts
+  relate, and one choice of **Plan first** / **Execute now**. It regenerates as the selection changes unless
+  the body was edited by hand, in which case it offers **Regenerate**; it sends directly, never through the
+  composer, and offers **Undo** for the prompts it used up.
+- `tools/verify/verify-release-failure.js` — a release whose host refuses the submission drains the queue
+  back into the pool instead of losing the prompts.
 - `docs/RELEASE.md` — a release manual written from the 2.2.x runs: the ten steps in order, the copy-paste
   PowerShell for each, the two GitHub API fields that reject the obvious value, and a failure table.
 - `AGENTS.md` — the invariants a fresh session needs before touching a release (two version fields,
@@ -15,10 +25,30 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The send queue belongs to the workspace, not the session.** A prompt queued from any session of a
+  workspace is sent from any session of that workspace; the collapsed strip names the workspace once the
+  shared view is in front. Rows written by an older version keep their session scope.
+- **Queuing no longer removes the prompt from the pool.** The pool gives up an item only after the queue has
+  actually sent it, so a prompt that never goes out stays where it was.
+- **The two retention switches are one.** `keepAfterSend` covers both "inserted" and "sent from the queue";
+  a profile that had either old switch on migrates with it on.
+- **The queue is one-at-a-time only.** The one-by-one / merge switch is gone, and a queued row can no longer
+  duplicate itself — a queued row is a pending send, not a second place to file prompts.
+- **Anything unsent returns to the pool.** A refused submission or a composer left occupied no longer strands
+  the remaining rows in a queue that can never drain; text edited in the queue comes back with them.
+- **The annotation review card routes each note with radios.** **Plan first** / **Execute now** replaces the
+  immediate-execution checkbox, starts on **Plan first**, and only the notes routed to execute carry the
+  【Execute now…】 marker.
 - `docs/PUBLISHING.md` was merged into `docs/RELEASE.md`, so there is one release document instead of two:
   the status snapshot became the "current state" table in §1, the one-time preparation notes became
   appendices A–C (manifest fields, packaging and clean-profile acceptance, maintenance). The old file stays
   readable in git history.
+
+### Removed
+
+- The merge preview card and its direct send path; the send queue no longer has a second mode.
+- The old summary dialog — its menu entry, its per-batch `keepNotes` / `allowImmediate` checkboxes, and the
+  `funnel` tray mark.
 
 ## [2.2.2] — 2026-11-30
 

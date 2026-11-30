@@ -27,7 +27,7 @@ check(has("comment: 'note.review.group.comment'"), 'the comment kind lost its ru
 
 // Summarizing shows the rules that go into the generated prompt.
 const introTips = source.split("translate('note.review.intro')").length - 1;
-check(introTips >= 3, `the summarize rule text has ${introTips} use(s); the menu entry and the card button both need it`);
+check(introTips >= 2, `the review card no longer explains the rules its prompt carries (${introTips} use(s))`);
 
 for (const failure of failures) console.error('[fail]', failure);
 console.log(failures.length === 0

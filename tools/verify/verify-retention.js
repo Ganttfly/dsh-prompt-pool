@@ -1,5 +1,5 @@
-// Checks the two retention switches: with them off, an item leaves the pool
-// after it is inserted or queued (and can be undone); with the defaults it stays.
+// Checks the one retention switch: with it off, an item leaves the pool when it
+// is inserted (and can be undone); queueing keeps it until the queue has sent it.
 const fs = require('fs');
 const path = require('path');
 
@@ -114,6 +114,7 @@ const findUndo = (tree) => nodes(tree, []).find(
   (node) => node.type === 'button' && String(node.props && node.props.className).indexOf('pp-link') >= 0
     && Array.isArray(node.children) && node.children.indexOf('status.undo') >= 0,
 );
+const hasQueuedRow = (tree, key) => nodes(tree, []).some((node) => node.props && node.props.key === key);
 
 const load = (settings, slotName, props, dataOverride) => {
   const data = dataOverride ? JSON.parse(JSON.stringify(dataOverride)) : JSON.parse(fixture(settings));
@@ -146,7 +147,7 @@ const failures = [];
 const main = async () => {
   // 1. Switch off: inserting takes the item out of the pool, and undo restores it.
   {
-    const run = load({ keepAfterInsert: false, keepAfterQueue: false }, 'conversation.input.overlay', panelProps);
+    const run = load({ keepAfterSend: false }, 'conversation.input.overlay', panelProps);
     await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
     const afterInsert = run.tree();
     if (run.pool.get().items.length !== 1) failures.push('off/insert: ' + run.pool.get().items.length + ' item(s) left, expected 1');
@@ -166,18 +167,22 @@ const main = async () => {
     if (findUndo(run.tree())) failures.push('on/insert: an undo toast appeared although nothing was removed');
   }
 
-  // 3. Switch off: queueing removes the pool item but keeps the queued copy.
+  // 3. Retention is settled at send time: queueing never takes the item out of
+  // the pool, even with the switch off.
   {
-    const run = load({ keepAfterQueue: false }, 'betterSidebar.tab', { initialScope: 'global' });
+    const run = load({ keepAfterSend: false }, 'betterSidebar.tab', { initialScope: 'global' });
     findQueue(run.tree()).props.onClick();
     if (run.pool.get().tray.length !== 1) failures.push('off/queue: tray has ' + run.pool.get().tray.length + ' entry, expected 1');
-    if (run.pool.get().items.length !== 1) failures.push('off/queue: ' + run.pool.get().items.length + ' item(s) left, expected 1');
-    const undo = findUndo(run.tree());
-    if (!undo) failures.push('off/queue: the undo action is missing');
-    else {
-      undo.props.onClick();
-      if (run.pool.get().items.length !== 2) failures.push('off/queue: undo left ' + run.pool.get().items.length + ' item(s)');
-    }
+    if (run.pool.get().items.length !== 2) failures.push('off/queue: queueing left ' + run.pool.get().items.length + ' item(s), expected 2');
+  }
+
+  // 3b. The two switches it replaced migrate as a union: either "keep" wins, so
+  // a stored pair of on/off still keeps the item after inserting.
+  {
+    const run = load({ keepAfterInsert: true, keepAfterQueue: false }, 'conversation.input.overlay', panelProps);
+    await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
+    if (run.pool.get().items.length !== 2) failures.push('legacy/insert: ' + run.pool.get().items.length + ' item(s) left, expected 2');
+    if (findUndo(run.tree())) failures.push('legacy/insert: an undo toast appeared although nothing was removed');
   }
 
   // 4. Default: queueing keeps the item.
@@ -242,7 +247,7 @@ const main = async () => {
     }
   }
 
-  // 6. Queue entries remember the session they were queued for.
+  // 6. Queue entries remember the workspace and session they were queued for.
   {
     const run = load({}, 'conversation.input.overlay', {
       ...panelProps,
@@ -254,6 +259,45 @@ const main = async () => {
     if (!entry || entry.targetSessionId !== 's1') {
       failures.push(`queued target was ${entry && entry.targetSessionId}, expected s1`);
     }
+    if (!entry || entry.targetWorkspaceId !== 'w1') {
+      failures.push(`queued workspace was ${entry && entry.targetWorkspaceId}, expected w1`);
+    }
+  }
+
+  // 7. The queue belongs to the workspace: another session of the same
+  // workspace sees the same rows, a different workspace sees none.
+  const scopeWs = {
+    items: [
+      { workspaceId: 'w1', name: 'W1', sessionIds: ['s1', 's2'] },
+      { workspaceId: 'w2', name: 'W2', sessionIds: ['s3'] },
+    ],
+    currentId: 'w1',
+  };
+  const scopeProps = (sessionId) => ({ ...panelProps, sessionId, initialScope: 'workspace', useWorkspaces: () => scopeWs });
+  const scopedData = {
+    version: 2,
+    seeded: 2,
+    categories: [],
+    items: [{ id: 'a1', group: 'workspace:w1', title: 'A', body: 'alpha', images: [] }],
+    tray: [],
+    settings: { queueCollapsed: false },
+  };
+  {
+    const run = load({}, 'conversation.input.overlay', scopeProps('s1'), scopedData);
+    findQueue(run.tree()).props.onClick();
+    const key = run.pool.get().tray[0] && run.pool.get().tray[0].key;
+    if (!key) failures.push('scope: queueing produced no row');
+    if (key && !hasQueuedRow(run.tree(scopeProps('s2')), key)) failures.push('scope: the same workspace lost the queue row');
+    if (key && hasQueuedRow(run.tree(scopeProps('s3')), key)) failures.push('scope: the queue row leaked into another workspace');
+  }
+
+  // 8. A row stored before the queue carried a workspace keeps the narrower
+  // session scope until it is queued again.
+  {
+    const legacyData = { ...scopedData, tray: [{ key: 'legacy-1', itemId: 'a1', body: 'alpha', images: [], targetSessionId: 's1', type: 'prompt' }] };
+    const run = load({}, 'conversation.input.overlay', scopeProps('s1'), legacyData);
+    if (!hasQueuedRow(run.tree(scopeProps('s1')), 'legacy-1')) failures.push('legacy: the row vanished from its own session');
+    if (hasQueuedRow(run.tree(scopeProps('s2')), 'legacy-1')) failures.push('legacy: the row widened to the whole workspace');
   }
 
   for (const failure of failures) console.error('[fail]', failure);

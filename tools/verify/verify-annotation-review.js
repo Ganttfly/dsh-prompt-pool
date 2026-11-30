@@ -247,14 +247,15 @@ const check = (ok, label) => {
   const execs = () => nodes(renderNotes(tree)).filter((node) => String(node.props && node.props.className || '').indexOf('pp-notes-review-exec') >= 0);
   const todoChoice = () => nodes(renderNotes(tree)).find((node) => String(node.props && node.props.className || '').indexOf('pp-notes-review-todo') >= 0);
   check(execs().length === 3 && Boolean(todoChoice()), 'immediate and to-do controls appear inline');
-  check(nodes(execs()[2] || []).some((node) => node.type === 'span' && textOf(node).indexOf('note.review.immediate.disagree') >= 0),
+  const executeOf = (row) => nodes(row).find((node) => node.type === 'input' && node.props.value === 'execute');
+  check(nodes(execs()[2] || []).some((node) => node.props && String(node.props.title || '').indexOf('note.review.immediate.disagree') >= 0),
     'the disagree row offers its own immediate choice');
-  const agreeInput = nodes(execs()[0]).find((node) => node.type === 'input');
-  check(Boolean(agreeInput), 'the agree row has an immediate checkbox');
+  const agreeInput = executeOf(execs()[0]);
+  check(Boolean(agreeInput), 'the agree row has an execute choice');
   if (agreeInput) agreeInput.props.onChange();
   tree = renderPanel();
   notesTree = renderNotes(tree);
-  check(Boolean(execs()[0]) && Boolean(nodes(execs()[0]).find((node) => node.type === 'input').props.checked), 'the immediate choice is kept in the row');
+  check(Boolean(executeOf(execs()[0])) && executeOf(execs()[0]).props.checked === true, 'the immediate choice is kept in the row');
   const execute = nodes(todoChoice()).find((node) => node.type === 'input' && node.props.value === 'execute');
   check(Boolean(execute), 'the to-do row offers Execute now');
   if (execute) execute.props.onChange();
@@ -274,12 +275,12 @@ const check = (ok, label) => {
   check(!nodes(cardTree).some((node) => String(node.props && node.props.className || '').indexOf('pp-review-batch') >= 0), 'the card header no longer shows a batch id');
   check(Boolean(textarea) && textarea.props.value.indexOf('note.review.immediateMark.agree') >= 0, 'immediate lines carry their marker');
   check(Boolean(card) && card.props.selectedNotes.length === 4 && card.props.immediateIds.length === 2, 'the card counts the selection and immediate choices');
-  const disagreeInput = nodes(execs()[2] || []).find((node) => node.type === 'input');
+  const disagreeInput = executeOf(execs()[2]);
   if (disagreeInput) disagreeInput.props.onChange();
   tree = renderPanel();
   notesTree = renderNotes(tree);
   cardTree = renderCard(tree);
-  const disagreeAgain = nodes(execs()[2] || []).find((node) => node.type === 'input');
+  const disagreeAgain = executeOf(execs()[2]);
   check(Boolean(disagreeAgain) && disagreeAgain.props.checked === true, 'the disagree immediate choice is kept');
   card = findCard(tree);
   textarea = nodes(cardTree).find((node) => node.type === 'textarea');

@@ -1,5 +1,5 @@
-// Proves a release removes only the keys it sent: a queued item added while
-// the release runs survives, and one removed while it runs does not come back.
+// Proves the two exits of one selection stay honest: a release removes only the
+// keys it sent, and the summary card keeps the text the user edited.
 const fs = require('fs');
 const path = require('path');
 
@@ -76,9 +76,9 @@ store.set(KEY, JSON.stringify({
   categories: [],
   settings: { queueCollapsed: false },
   items: [
-    { id: 'i1', group: 'builtin:note', title: 'one', body: 'first', images: [], createdAt: 1, updatedAt: 1 },
-    { id: 'i2', group: 'builtin:note', title: 'two', body: 'second', images: [], createdAt: 1, updatedAt: 1 },
-    { id: 'i3', group: 'builtin:note', title: 'three', body: 'third', images: [], createdAt: 1, updatedAt: 1 },
+    { id: 'i1', group: 'workspace:w1', title: 'one', body: 'first', images: [], createdAt: 1, updatedAt: 1 },
+    { id: 'i2', group: 'workspace:w1', title: 'two', body: 'second', images: [], createdAt: 1, updatedAt: 1 },
+    { id: 'i3', group: 'workspace:w1', title: 'three', body: 'third', images: [], createdAt: 1, updatedAt: 1 },
   ],
   tray: [
     { key: 'k1', itemId: 'i1', body: 'first', images: [] },
@@ -102,7 +102,7 @@ const panelProps = {
   initialScope: 'workspace',
   useInput: () => composer,
   inputActions,
-  useWorkspaces: () => ({ items: [], currentId: '' }),
+  useWorkspaces: () => ({ items: [{ id: 'w1', workspaceId: 'w1', name: 'W', path: 'C:\\proj\\w1', sessionIds: ['s1'] }], currentId: 'w1' }),
   useSession: () => ({ pendingSubmissions: [] }),
 };
 
@@ -139,76 +139,114 @@ const failures = [];
     trayGrip.props.onDoubleClick();
     if (storeRef.get().settings.trayHeight !== 0) failures.push('double-click did not reset the Outbox height');
   }
-  // The header carries a send-mode switch; merge mode turns the primary action
-  // into the digest action.
-  const modeButton = nodes(tree, []).find(
-    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('tray.mode.merge') >= 0,
+  // The summary is the other exit of the same selection. It only opens on an
+  // empty queue, so an entry can never sit in two outboxes at once.
+  storeRef.set({ ...storeRef.get(), tray: [] });
+  tree = render();
+  const selectEntry = nodes(tree, []).find(
+    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('select.enter') >= 0,
   );
-  if (!modeButton) failures.push('the send-mode switch was not found');
+  if (!selectEntry) failures.push('the selection entry was not found');
   else {
-    modeButton.props.onClick();
+    selectEntry.props.onClick();
     tree = render();
-  }
-  const digest = nodes(tree, []).find(
-    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('tray.digest') >= 0,
-  );
-  if (!digest) failures.push('the merge-and-send action was not found');
-  else {
-    digest.props.onClick();
-    tree = render();
-    const mergeCard = nodes(tree, []).find((node) => typeof node.type === 'function' && node.type.name === 'MergeReviewCard');
-    if (!mergeCard) failures.push('the merge preview did not open');
-    else if (typeof mergeCard.props.onClose !== 'function') failures.push('the merge preview has no close action');
+    const checkOf = () => nodes(tree, []).filter(
+      (node) => node.type === 'button' && String(node.props && node.props.className || '') === 'pp-check',
+    );
+    const checks = checkOf();
+    if (checks.length < 2) failures.push('the rows have no selection checkbox');
     else {
-      // Merge & send opens the editable preview of every queued entry directly.
-      const pageCells = cells;
-      cells = [];
-      resetHooks();
-      let confirmed = null;
-      const sheetProps = { ...mergeCard.props, onConfirm: (text) => { confirmed = text; } };
-      sheetProps.entries = mergeCard.props.entries.map((entry, index) => (index === 0
-        ? { ...entry, images: [{ id: 'merge-shot', type: 'image/png', name: 'shot.png', thumb: 'data:image/png;base64,AA==' }] }
-        : entry));
-      const previewNodes = nodes(mergeCard.type(sheetProps), []);
-      const partial = previewNodes.filter((node) => node.props
-        && String(node.props.className || '').indexOf('pp-merge-choice') >= 0);
-      if (partial.length !== 0) failures.push('the merge sheet still offers partial selection');
-      const imageStrip = previewNodes.find((node) => typeof node.type === 'function' && node.type.name === 'ImageStrip');
-      if (!imageStrip || imageStrip.props.images.length !== 1) failures.push('the merge preview does not show queued images');
-      const attachmentLabel = previewNodes.find((node) => Array.isArray(node.children)
-        && node.children.indexOf('merge.attachments') >= 0);
-      if (!attachmentLabel) failures.push('the merge preview does not explain the image attachments');
-      const textarea = previewNodes.find((node) => node.type === 'textarea');
-      if (!textarea) failures.push('the merge preview has no editable text');
-      else {
-        if (String(textarea.props.value).indexOf('first') < 0 || String(textarea.props.value).indexOf('second') < 0) {
-          failures.push('the merge preview does not carry every queued entry');
-        }
-        textarea.props.onChange({ target: { value: 'edited merge' } });
-        resetHooks();
-        const confirmButton = nodes(mergeCard.type(sheetProps), []).find(
-          (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0
-            && Array.isArray(node.children) && node.children.indexOf('merge.confirm') >= 0,
-        );
-        if (!confirmButton) failures.push('the merge preview has no confirm action');
-        else {
-          confirmButton.props.onClick();
-          if (confirmed !== 'edited merge') failures.push('the merge did not keep the edited text');
-        }
-      }
-      cells = pageCells;
-      resetHooks();
-      mergeCard.props.onClose();
+      const pick = { stopPropagation: () => {} };
+      checks[0].props.onClick(pick);
       tree = render();
-      const singleButton = nodes(tree, []).find(
-        (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('tray.mode.single') >= 0,
+      checkOf()[1].props.onClick(pick);
+      tree = render();
+      const summarize = nodes(tree, []).find(
+        (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('select.summary') >= 0,
       );
-      if (singleButton) {
-        singleButton.props.onClick();
+      if (!summarize) failures.push('the summarize action was not found');
+      else {
+        summarize.props.onClick();
         tree = render();
+        const summaryCard = nodes(tree, []).find(
+          (node) => typeof node.type === 'function' && node.type.name === 'SummarizeCard',
+        );
+        if (!summaryCard) failures.push('the summarize card did not open');
+        else {
+          const pageCells = cells;
+          cells = [];
+          resetHooks();
+          let confirmed = null;
+          let mode = 'execute';
+          const cardProps = {
+            ...summaryCard.props,
+            onConfirm: (text) => { confirmed = text; },
+            onMode: (next) => { mode = next; },
+          };
+          const cardNodes = () => {
+            resetHooks();
+            return nodes(summaryCard.type({ ...cardProps, mode }), []);
+          };
+          const textOf = (list) => {
+            const area = list.find((node) => node.type === 'textarea');
+            return area ? String(area.props.value) : '';
+          };
+          let preview = cardNodes();
+          const initial = textOf(preview);
+          if (initial.indexOf('summary.intro.execute') < 0) failures.push('the summary draft has no opening line');
+          if (initial.indexOf('1. first') < 0 || initial.indexOf('2. second') < 0) {
+            failures.push('the summary draft does not carry the selected prompts in order');
+          }
+          const modes = preview.filter(
+            (node) => node.type === 'button' && String(node.props.className || '') === 'pp-summary-mode',
+          );
+          if (modes.length !== 2) failures.push('the summarize card does not offer both modes');
+          else {
+            if (modes[0].props['aria-checked'] !== 'false' || modes[1].props['aria-checked'] !== 'true') {
+              failures.push('the summarize card does not default to the execute mode');
+            }
+            modes[0].props.onClick();
+            preview = cardNodes();
+            if (textOf(preview).indexOf('summary.intro.plan') < 0) {
+              failures.push('switching to plan did not rewrite the opening line');
+            }
+          }
+          const edit = preview.find((node) => node.type === 'textarea');
+          if (!edit) failures.push('the summary draft is not editable');
+          else {
+            edit.props.onChange({ target: { value: 'edited summary' } });
+            mode = 'execute';
+            preview = cardNodes();
+            if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
+            const stale = preview.find(
+              (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
+            );
+            if (!stale) failures.push('a rewritten draft does not offer to regenerate');
+            const send = preview.find(
+              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
+            );
+            if (!send) failures.push('the summarize card has no send action');
+            else {
+              send.props.onClick();
+              if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
+            }
+          }
+          cells = pageCells;
+          resetHooks();
+        }
       }
     }
   }
+  // Back to a queue for the release check: two entries, then a row is queued and
+  // another removed while the release is running.
+  storeRef.set({
+    ...storeRef.get(),
+    tray: [
+      { key: 'k1', itemId: 'i1', body: 'first', images: [] },
+      { key: 'k2', itemId: 'i2', body: 'second', images: [] },
+    ],
+  });
+  tree = render();
   const release = nodes(tree, []).find(
     (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('tray.release') >= 0,
   );
@@ -239,6 +277,6 @@ const failures = [];
   }
 
   for (const failure of failures) console.error('[fail]', failure);
-  console.log(failures.length === 0 ? '[ok] a release keeps concurrent queue edits and the merge sheet keeps edited text' : `[fail] ${failures.length} check(s)`);
+  console.log(failures.length === 0 ? '[ok] a release keeps concurrent queue edits and the summary keeps edited text' : `[fail] ${failures.length} check(s)`);
   if (failures.length > 0) process.exitCode = 1;
 })();
