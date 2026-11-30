@@ -252,13 +252,14 @@ window.__ModuleLoader__.load({
       'summary.mode': '怎么做',
       'summary.mode.plan': '先出方案（不改文件）',
       'summary.mode.execute': '立即实施（并报告结果）',
+      'summary.mark.execute': '【立即实施】',
       'summary.send': '发送',
       'summary.sending': '正在发送…',
       'summary.empty': '没有可汇总的条目',
       'summary.attachments': '图片附件（{n}）：作为附件随汇总消息发送，不写入正文。',
       'summary.batch': '已选 {n} 条，建议分批',
-      'summary.intro.plan': '请在读完以下 {n} 条后，按编号顺序逐条回应。\n每条先说明你打算怎么做（改哪些文件、分几步），不要修改任何文件或执行任务。\n若某条依赖前一条的结果，说明依赖关系；若某条信息不足，说明缺什么，不要猜。',
-      'summary.intro.execute': '请在读完以下 {n} 条后，按编号顺序逐条处理。\n每条先说明你要做什么，再执行，再报告结果；有相互依赖的按顺序来。\n某条若因某种原因无法完成，应说明原因并继续下一条，不要因为一条失败就停下整个批次。',
+      'summary.intro.plan': '请在读完以下 {n} 条后，按编号顺序逐条回应。\n默认只给方案：说明你打算怎么做（改哪些文件、分几步），不要修改任何文件或执行任务。\n标了【立即实施】的条目例外——先说明你要做什么，再动手，再报告结果；条件不满足就不要动手，说明原因。\n若某条依赖前一条的结果，说明依赖关系；若某条信息不足，说明缺什么，不要猜。',
+      'summary.intro.execute': '请在读完以下 {n} 条后，按编号顺序逐条处理。\n标了【立即实施】的条目先说明你要做什么，再执行，再报告结果；其余条目只给方案，不改文件、不执行。\n某条若因某种原因无法完成，应说明原因并继续下一条，不要因为一条失败就停下整个批次。',
       'summary.relation': '本批条目之间存在依赖或优先级关系，请综合考虑。汇总者的说明：',
       'tray.clearTitle': '清空待发送队列',
       'tray.clearConfirm': '队列里的 {n} 条会被一起移出。',
@@ -617,13 +618,14 @@ window.__ModuleLoader__.load({
       'summary.mode': 'How',
       'summary.mode.plan': 'Plan first (no file changes)',
       'summary.mode.execute': 'Do it now (and report)',
+      'summary.mark.execute': '[Do it now]',
       'summary.send': 'Send',
       'summary.sending': 'Sending…',
       'summary.empty': 'Nothing to summarize',
       'summary.attachments': '{n} image(s) attached to the summary; not part of the text.',
       'summary.batch': '{n} selected — consider splitting the batch',
-      'summary.intro.plan': 'After reading the {n} items below, answer them in numbered order.\nFor each item, first say how you would do it (which files, which steps); do not modify any file or run any task.\nIf an item depends on an earlier one, say so; if an item lacks information, say what is missing instead of guessing.',
-      'summary.intro.execute': 'After reading the {n} items below, handle them in numbered order.\nFor each one, say what you are going to do, then do it, then report the result; follow the order where items depend on each other.\nIf an item cannot be done for some reason, explain why and continue with the next one — do not stop the whole batch for a single failure.',
+      'summary.intro.plan': 'After reading the {n} items below, answer them in numbered order.\nBy default, plan only: say how you would do it (which files, which steps); do not modify any file or run any task.\nItems marked [Do it now] are the exception — say what you are going to do, then do it, then report the result; if the conditions are not met, do not act and explain why.\nIf an item depends on an earlier one, say so; if an item lacks information, say what is missing instead of guessing.',
+      'summary.intro.execute': 'After reading the {n} items below, handle them in numbered order.\nItems marked [Do it now] first say what you are going to do, then do it, then report the result; all other items get a plan only, with no file changes and no execution.\nIf an item cannot be done for some reason, explain why and continue with the next one — do not stop the whole batch for a single failure.',
       'summary.relation': 'The items in this batch depend on each other or have a priority order. The note from whoever assembled them:',
       'tray.clearTitle': 'Clear the send queue',
       'tray.clearConfirm': 'All {n} queued items are removed at once.',
@@ -2975,7 +2977,7 @@ window.__ModuleLoader__.load({
         item, index, total, editing, setEditing, categories, workspaces, sessionId,
         editStyle, mainTitle, showTag, onInsert, onMain, onStartEdit,
         onQueue, onDelete, onSave, onCancel, onPasteImages, onOpenImage, onError,
-        selectable, selected, onToggle,
+        selectable, selected, onToggle, summaryMode, onSummaryMode,
       } = props;
 
       if (editing && editing.id === item.id) {
@@ -3148,6 +3150,36 @@ window.__ModuleLoader__.load({
           ),
           item.body.trim() === (item.title || '').trim() ? null : h('div', { className: 'pp-body' }, item.body),
           h(ImageStrip, { images: item.images, compact: true, onOpen: onOpenImage }),
+          // Routing belongs to the entry, not to the batch: a summary can carry
+          // two things to think about and one thing to do, so the choice sits
+          // inside the row it applies to — the same place the annotation card
+          // puts it. It only shows while the row is ticked.
+          selectable && selected
+            ? h(
+                'div',
+                {
+                  className: 'pp-row-exec',
+                  role: 'radiogroup',
+                  'aria-label': translate('summary.mode'),
+                  onClick: (event) => event.stopPropagation(),
+                },
+                ['plan', 'execute'].map((value) => {
+                  const on = (summaryMode === 'execute' ? 'execute' : 'plan') === value;
+                  return h('button', {
+                    key: value,
+                    type: 'button',
+                    role: 'radio',
+                    className: 'pp-summary-mode',
+                    'data-active': on ? 'true' : 'false',
+                    'aria-checked': on ? 'true' : 'false',
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      if (onSummaryMode) onSummaryMode(item, value);
+                    },
+                  }, h('span', { className: 'pp-radio', 'aria-hidden': true }), value === 'plan' ? translate('summary.mode.plan') : translate('summary.mode.execute'));
+                }),
+              )
+            : null,
         ),
         // A list that mixes groups (the All tab, or a folded family) says which
         // group each row came from; a single group's list does not need it.
@@ -3196,14 +3228,22 @@ window.__ModuleLoader__.load({
     /** The one message a batch of selected prompts becomes. */
     function composePromptSummary(entries, options) {
       const list = Array.isArray(entries) ? entries : [];
-      const mode = options && options.mode === 'plan' ? 'plan' : 'execute';
+      const modes = options && options.modes && typeof options.modes === 'object' ? options.modes : {};
       const note = options && typeof options.note === 'string' ? options.note.trim() : '';
-      const intro = mode === 'plan'
-        ? translate('summary.intro.plan', { n: list.length })
-        : translate('summary.intro.execute', { n: list.length });
+      // Routing is per entry, the way the annotation card routes each note: an
+      // entry marked for execution carries the marker in its head, and the
+      // intro tells the agent what the marker means. One batch can thus hold
+      // plans and real work side by side.
+      const executes = list.filter((entry) => modes[entry.itemId] === 'execute').length;
+      const intro = executes > 0
+        ? translate('summary.intro.execute', { n: list.length })
+        : translate('summary.intro.plan', { n: list.length });
       const parts = [intro];
       if (note) parts.push(translate('summary.relation') + '\n' + note);
-      const body = list.map((entry, index) => `${index + 1}. ${entry.body}`).join('\n\n');
+      const body = list.map((entry, index) => {
+        const mark = modes[entry.itemId] === 'execute' ? translate('summary.mark.execute') + ' ' : '';
+        return `${index + 1}. ${mark}${entry.body}`;
+      }).join('\n\n');
       if (body) parts.push(body);
       return parts.join('\n\n');
     }
@@ -3241,12 +3281,16 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** The open summary card: the mode choice sits above the text it rewrites. */
+    /**
+     * The open summary card. Routing lives on each row (the way the annotation
+     * card routes each note), so the card itself only carries the note field,
+     * the preview and the actions.
+     */
     function SummaryComposer(props) {
       const entries = Array.isArray(props.entries) ? props.entries : [];
       const height = Number(props.height) || 0;
-      const mode = props.mode === 'plan' ? 'plan' : 'execute';
-      const generated = composePromptSummary(entries, { mode, note: props.note });
+      const modes = props.modes && typeof props.modes === 'object' ? props.modes : {};
+      const generated = composePromptSummary(entries, { modes, note: props.note });
       const [manual, setManual] = useState(null);
       const [manualFrom, setManualFrom] = useState(null);
       const text = manual == null ? generated : manual;
@@ -3322,26 +3366,6 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'pp-summary-options' },
-                    h(
-                      'div',
-                      { className: 'pp-summary-modes', role: 'radiogroup', 'aria-label': translate('summary.mode') },
-                      h('button', {
-                        type: 'button',
-                        role: 'radio',
-                        className: 'pp-summary-mode',
-                        'data-active': mode === 'plan' ? 'true' : 'false',
-                        'aria-checked': mode === 'plan' ? 'true' : 'false',
-                        onClick: () => { if (props.onMode) props.onMode('plan'); },
-                      }, h('span', { className: 'pp-radio', 'aria-hidden': true }), translate('summary.mode.plan')),
-                      h('button', {
-                        type: 'button',
-                        role: 'radio',
-                        className: 'pp-summary-mode',
-                        'data-active': mode === 'execute' ? 'true' : 'false',
-                        'aria-checked': mode === 'execute' ? 'true' : 'false',
-                        onClick: () => { if (props.onMode) props.onMode('execute'); },
-                      }, h('span', { className: 'pp-radio', 'aria-hidden': true }), translate('summary.mode.execute')),
-                    ),
                     h(
                       'label',
                       { className: 'pp-summary-field' },
@@ -5012,7 +5036,7 @@ window.__ModuleLoader__.load({
       const [summaryOpen, setSummaryOpen] = useState(false);
       const [summaryHeight, setSummaryHeight] = useState(0);
       const [summaryBusy, setSummaryBusy] = useState(false);
-      const [summaryMode, setSummaryMode] = useState('execute');
+      const [summaryModes, setSummaryModes] = useState({});
       const [summaryNote, setSummaryNote] = useState('');
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
@@ -5098,6 +5122,7 @@ window.__ModuleLoader__.load({
       const exitSelection = () => {
         setSelecting(false);
         setSelection([]);
+        setSummaryModes({});
         setSummaryOpen(false);
         setSummaryNote('');
         setSummaryBusy(false);
@@ -5106,6 +5131,9 @@ window.__ModuleLoader__.load({
         setSelection((current) => (
           current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
         ));
+      };
+      const setSummaryModeOf = (item, mode) => {
+        setSummaryModes((current) => ({ ...current, [item.id]: mode === 'execute' ? 'execute' : 'plan' }));
       };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
@@ -5578,6 +5606,8 @@ window.__ModuleLoader__.load({
         selectable: selecting,
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
+        summaryMode: summaryModes[item.id],
+        onSummaryMode: setSummaryModeOf,
       });
 
       return h(
@@ -5864,11 +5894,10 @@ window.__ModuleLoader__.load({
                 selecting && summaryOpen
                   ? h(SummaryComposer, {
                       entries: summaryEntries,
-                      mode: summaryMode,
+                      modes: summaryModes,
                       note: summaryNote,
                       height: summaryHeight,
                       busy: summaryBusy,
-                      onMode: setSummaryMode,
                       onNote: setSummaryNote,
                       onClose: closeSummary,
                       onConfirm: confirmSummary,
@@ -10432,7 +10461,7 @@ window.__ModuleLoader__.load({
       const [summaryOpen, setSummaryOpen] = useState(false);
       const [summaryHeight, setSummaryHeight] = useState(0);
       const [summaryBusy, setSummaryBusy] = useState(false);
-      const [summaryMode, setSummaryMode] = useState('execute');
+      const [summaryModes, setSummaryModes] = useState({});
       const [summaryNote, setSummaryNote] = useState('');
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
@@ -10971,6 +11000,7 @@ window.__ModuleLoader__.load({
       const exitSelection = () => {
         setSelecting(false);
         setSelection([]);
+        setSummaryModes({});
         setSummaryOpen(false);
         setSummaryNote('');
         setSummaryBusy(false);
@@ -10979,6 +11009,9 @@ window.__ModuleLoader__.load({
         setSelection((current) => (
           current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
         ));
+      };
+      const setSummaryModeOf = (item, mode) => {
+        setSummaryModes((current) => ({ ...current, [item.id]: mode === 'execute' ? 'execute' : 'plan' }));
       };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
@@ -11060,6 +11093,8 @@ window.__ModuleLoader__.load({
         selectable: selecting,
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
+        summaryMode: summaryModes[item.id],
+        onSummaryMode: setSummaryModeOf,
       });
 
       // Same rule as the page view: the queue is the workspace's, not this
@@ -11616,11 +11651,10 @@ window.__ModuleLoader__.load({
               selecting && summaryOpen
                 ? h(SummaryComposer, {
                     entries: summaryEntries,
-                    mode: summaryMode,
+                    modes: summaryModes,
                     note: summaryNote,
                     height: summaryHeight,
                     busy: summaryBusy,
-                    onMode: setSummaryMode,
                     onNote: setSummaryNote,
                     onClose: closeSummary,
                     onConfirm: confirmSummary,
@@ -12372,7 +12406,9 @@ window.__ModuleLoader__.load({
       '.pp-summary-stale{color:var(--pp-note-accent)}' +
       '.pp-summary-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 1px 0}' +
       '.pp-summary-options .pp-input{flex:1 1 200px;min-width:120px}' +
-      '.pp-summary-modes{display:flex;align-items:center;gap:4px;flex:none}' +
+      // Routing sits inside the ticked row: two pills under the prompt's text,
+      // one of them on, the same shape the annotation card uses per note.
+      '.pp-row-exec{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}' +
       '.pp-summary-mode{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink-2);font:inherit;font-size:11.5px;cursor:pointer}' +
       '.pp-summary-mode[data-active="true"]{border-color:color-mix(in srgb,var(--pp-note-accent) 45%,var(--pp-line));color:var(--pp-ink);background:color-mix(in srgb,var(--pp-note-accent) 8%,transparent)}' +
       '.pp-radio{width:9px;height:9px;flex:none;border:1.5px solid currentColor;border-radius:50%}' +

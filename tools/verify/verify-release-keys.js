@@ -167,67 +167,74 @@ const failures = [];
       );
       if (!shell) failures.push('the summary card did not open');
       else {
-        const pageCells = cells;
-        cells = [];
-        resetHooks();
-        const Composer = shell.type;
-        let confirmed = null;
-        let mode = 'execute';
-        const cardProps = {
-          ...shell.props,
-          onConfirm: (text) => { confirmed = text; },
-          onMode: (next) => { mode = next; },
-        };
-        const cardNodes = () => {
-          resetHooks();
-          return nodes(Composer({ ...cardProps, mode }), []);
-        };
-        const textOf = (list) => {
-          const area = list.find((node) => node.type === 'textarea');
-          return area ? String(area.props.value) : '';
-        };
-        let preview = cardNodes();
-        const initial = textOf(preview);
-        if (initial.indexOf('summary.intro.execute') < 0) failures.push('the summary draft has no opening line');
-        if (initial.indexOf('1. first') < 0 || initial.indexOf('2. second') < 0) {
-          failures.push('the summary draft does not carry the selected prompts in order');
-        }
-        const modes = preview.filter(
+        // Routing lives inside the ticked row, not on the card: two pills per
+        // pick, both starting on plan, and the compiled text follows them.
+        const pillsOf = () => nodes(tree, []).filter(
           (node) => node.type === 'button' && String(node.props.className || '') === 'pp-summary-mode',
         );
-        if (modes.length !== 2) failures.push('the summarize card does not offer both modes');
-        else {
-          if (modes[0].props['aria-checked'] !== 'false' || modes[1].props['aria-checked'] !== 'true') {
-            failures.push('the summarize card does not default to the execute mode');
-          }
-          modes[0].props.onClick();
-          preview = cardNodes();
-          if (textOf(preview).indexOf('summary.intro.plan') < 0) {
-            failures.push('switching to plan did not rewrite the opening line');
-          }
+        let pills = pillsOf();
+        if (pills.length !== 4) failures.push('a ticked row does not carry both routing pills');
+        else if (pills[0].props['aria-checked'] !== 'true' || pills[1].props['aria-checked'] !== 'false') {
+          failures.push('a ticked row does not start on plan');
         }
-        const edit = preview.find((node) => node.type === 'textarea');
-        if (!edit) failures.push('the summary draft is not editable');
+        if (pills.length === 4) {
+          pills[3].props.onClick({ stopPropagation: () => {} });
+          tree = render();
+        }
+        const routed = nodes(tree, []).find(
+          (node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer',
+        );
+        if (!routed) failures.push('the summary card closed when a row was routed');
         else {
-          edit.props.onChange({ target: { value: 'edited summary' } });
-          mode = 'execute';
-          preview = cardNodes();
-          if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
-          const stale = preview.find(
-            (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
-          );
-          if (!stale) failures.push('a rewritten draft does not offer to regenerate');
-          const send = preview.find(
-            (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
-          );
-          if (!send) failures.push('the summarize card has no send action');
+          const pageCells = cells;
+          cells = [];
+          resetHooks();
+          const Composer = routed.type;
+          let confirmed = null;
+          const cardProps = {
+            ...routed.props,
+            onConfirm: (text) => { confirmed = text; },
+          };
+          const cardNodes = (props) => {
+            resetHooks();
+            return nodes(Composer(props || cardProps), []);
+          };
+          const textOf = (list) => {
+            const area = list.find((node) => node.type === 'textarea');
+            return area ? String(area.props.value) : '';
+          };
+          let preview = cardNodes();
+          const initial = textOf(preview);
+          if (initial.indexOf('summary.intro.execute') < 0) {
+            failures.push('one execute entry did not switch the batch to the execute contract');
+          }
+          if (initial.indexOf('1. first') < 0 || initial.indexOf('2. summary.mark.execute second') < 0) {
+            failures.push('the summary draft does not mark the entries in order');
+          }
+          const edit = preview.find((node) => node.type === 'textarea');
+          if (!edit) failures.push('the summary draft is not editable');
           else {
-            send.props.onClick();
-            if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
+            edit.props.onChange({ target: { value: 'edited summary' } });
+            // Re-routing the batch rewrites the generated text; the hand-edited
+            // body must survive and only offer to regenerate.
+            preview = cardNodes({ ...cardProps, modes: {} });
+            if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
+            const stale = preview.find(
+              (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
+            );
+            if (!stale) failures.push('a rewritten draft does not offer to regenerate');
+            const send = preview.find(
+              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
+            );
+            if (!send) failures.push('the summarize card has no send action');
+            else {
+              send.props.onClick();
+              if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
+            }
           }
+          cells = pageCells;
+          resetHooks();
         }
-        cells = pageCells;
-        resetHooks();
       }
     }
   }

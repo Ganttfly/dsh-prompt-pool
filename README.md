@@ -87,9 +87,11 @@ the conversation, so the agent gets a precise instruction and you do not lose th
   **Empty — use the ＋ control on a prompt row** — so the bottom of the list never shifts under the pointer.
 - **Two cards at the foot, two exits** — the queue strip sits above a summary strip whose right-hand
   **Select** is the only way into summary mode. Press it and the card opens with a checkbox before every
-  prompt row, **Plan first** / **Execute now** side by side above the preview, an optional note on how the
-  parts relate, and an editable body built one numbered block per prompt. The choice sits above the text it
-  rewrites, so you see the contract change as you pick. The body is regenerated as the selection changes,
+  prompt row; ticked rows also grow a **Plan first** / **Execute now** pair, defaulting to the plan, plus an
+  optional note on how the parts relate, and an editable body built one numbered block per prompt. The
+  choice sits inside the row it governs, so a batch can mix both. Entries marked **Execute now** carry an
+  inline marker and the opening contract switches to match; the plan-first contract then says the marked
+  ones are the exception. The body is regenerated as the selection or the per-row choice changes,
   unless you edited it yourself, in which case the card offers **Regenerate** instead of overwriting your
   words. The card sends directly, never through the composer, and the toast offers **Undo** for the prompts
   it used up. Cancelling leaves the mode and drops the ticks. Only one exit works at a time: while the queue
@@ -219,8 +221,10 @@ does not turn it on.
 5. Press **+** on a prompt row to queue it — one row at a time, in the order you add them. Click the
    collapsed queue strip to open it and reorder with the arrows, then **Send**.
 6. Or press **Select** on the summary strip at the foot: checkboxes appear on the prompt rows and the card
-   opens with **Plan first** / **Execute now** above the preview. The preview rebuilds from the ticks as you
-   change them — one numbered block per prompt, plus an optional note on how the parts relate. Edit the body
+   opens. Ticked rows grow their own **Plan first** / **Execute now** pair — leave a row on the plan and it
+   only asks for an approach, switch it and the entry is marked for immediate execution. The preview
+   rebuilds from the ticks and those choices as you change them — one numbered block per prompt, plus an
+   optional note on how the parts relate. Edit the body
    if you like, then **Send**; the prompts it used leave the pool unless you kept them. A release can be
    stopped while it runs, and anything not sent goes back to the pool.
 

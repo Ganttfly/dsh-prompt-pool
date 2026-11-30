@@ -10,11 +10,14 @@ All notable changes to this project are documented here. The format follows
 
 - **Two cards at the foot of the prompt list** — the send queue and the **Prompt summary** card — with the summary
   strip's **Select** as the only way into summary mode. Pressing it opens the card and puts checkboxes on the
-  prompt rows; **Plan first** / **Execute now** sit above the preview, so the contract changes in view as you
-  pick. Queuing is the row's **＋** only, and cancelling leaves the mode with the ticks dropped.
+  prompt rows; each ticked row grows its own **Plan first** / **Execute now** pair, so one batch can mix both
+  and the contract changes in view as you route a row. Queuing is the row's **＋** only, and cancelling leaves
+  the mode with the ticks dropped.
 - **The summary card** — a new bottom card for prompts, modelled on the annotation card: count and rough
   character total, an editable body built one numbered block per prompt, an optional note on how the parts
-  relate, and one choice of **Plan first** / **Execute now**. It regenerates as the selection changes unless
+  relate. The routing lives on the rows rather than the card: entries switched to **Execute now** carry an
+  inline **【立即实施】** tag and the opening contract switches to the execute form, while a plan-only batch says
+  the plan is the default. It regenerates as the selection or a row's route changes unless
   the body was edited by hand, in which case it offers **Regenerate**; it sends directly, never through the
   composer, and offers **Undo** for the prompts it used up.
 - `tools/verify/verify-release-failure.js` — a release whose host refuses the submission drains the queue
@@ -26,6 +29,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The summary card no longer routes the whole batch.** The single **Plan first** / **Execute now** choice moved
+  onto the rows: a ticked row picks its own route, defaults to the plan, and a mixed batch is expressed by the
+  inline **【立即实施】** tags plus an opening contract that covers both cases.
 - **The header Select button and the selection bar are gone.** Selection now exists only inside summary mode,
   so there is one entrance (the summary strip) instead of two, and **Add to queue** is no longer a batch
   action — a queued row is added with the row's own **＋**.
