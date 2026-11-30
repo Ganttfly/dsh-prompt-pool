@@ -8,6 +8,21 @@ All notable changes to this project are documented here. The format follows
 
 _No unreleased changes._
 
+## [2.2.1] — 2026-11-30
+
+Docs only — no plugin code changed, so the installed client is byte-for-byte the 2.2.0 build.
+
+### Added
+
+- The built-in help card is now the closing screenshot of both readmes: two columns, annotation on the left and
+  the pool on the right, in the plugin's own words. The npm page had been describing the pool for weeks without
+  showing the card that explains it.
+
+### Changed
+
+- The marketplace entry summary names the three steps in the order the card teaches them: annotate a long
+  conversation in place, turn the marks into prompts, keep them ready to send in order.
+
 ## [2.2.0] — 2026-11-27
 
 Version 2.2.0 is the first 2.x release on npm: **1.5.0**, **2.0.0** and **2.1.0** were developed
@@ -705,7 +720,8 @@ First public release.
 - Empty queue card keeps its hint instead of being clipped by the panel's flex shrink.
 - Sidebar tab name is refreshed after a language switch and after a restored layout.
 
-[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.1
 [2.2.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.0
 [1.4.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v1.4.1
 [1.4.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v1.4.0
