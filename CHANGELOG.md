@@ -6,7 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-_No unreleased changes._
+### Added
+
+- `docs/RELEASE.md` — a release manual written from the 2.2.x runs: the ten steps in order, the copy-paste
+  PowerShell for each, the two GitHub API fields that reject the obvious value, and a failure table.
+- `AGENTS.md` — the invariants a fresh session needs before touching a release (two version fields,
+  `plugin/README.md` is what npm renders, publish must name the registry).
 
 ## [2.2.2] — 2026-11-30
 
