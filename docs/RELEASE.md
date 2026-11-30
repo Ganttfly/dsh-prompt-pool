@@ -1,7 +1,8 @@
 # 发布手册
 
-> 每次发版照这份做。一次性的准备（建仓库、补字段、拿到收录资格）在
-> [PUBLISHING.md](PUBLISHING.md) 里，已经完成，不用再走。
+> 这是唯一的发版文档：日常发版照 §0–§14 做，需要知道「为什么这么规定」时看正文里的补充说明，
+> 很久才用一次的清单放在附录 A–C。原来的 `docs/PUBLISHING.md` 已于 2026-11-30 合并进来，
+> 全文仍在 git 历史里（`git log --follow -- docs/PUBLISHING.md`）。
 
 这份手册按「一次真实发版」的顺序写：每一节都是上一步的产物是下一步的输入，最后一节是核对。
 2026-11-10 到 2026-11-30 之间发了 13 个版本，2.2.x 那三次的坑都收进了第 13 节。
@@ -33,6 +34,18 @@
 | GitHub 仓库 | `Ganttfly/dsh-prompt-pool`，分支 `main` |
 | npm 包名 | `dsh-prompt-pool` |
 | 测试命令 | `npm run check`（= `tools/lint.js` + `tools/run-tests.js`，共 29 个脚本） |
+
+**当前状态**（每次发版只改这三行）：
+
+| 项 | 值 |
+|---|---|
+| 已发布最新版 | `2.2.2`（`npm view dsh-prompt-pool version`） |
+| 两处版本号 | `plugin/package.json` = 2.2.2，`plugin/client.js` 的 `PLUGIN_VERSION` 同步 |
+| 打包产物 | 9 个文件、约 144.6 kB（解压约 641.0 kB） |
+
+其余都是固定事实：宿主实测 DSH 0.2.2-rc.1；1.5.0 / 2.0.0 / 2.1.0 只在本地开发过、没有打 tag 也没有发布，
+所以 npm 上从 1.4.1 直接跳到 2.2.0 —— 这三个版本号在 CHANGELOG 里因此不加方括号（第 4 步）。
+市场收录：dshfind 每日探测 `latest`，会自动跟上；awesome-dsh-plugin 是 PR 制的，见第 11 节。
 
 这台机器没有 `gh` CLI，也没有 PowerShell heredoc。因此：
 
@@ -118,18 +131,18 @@ _No unreleased changes._
 
 ---
 
-## 5. 第 3 步：更新 `docs/PUBLISHING.md` §0
+## 5. 第 3 步：更新手册里的现状
 
-§0 是「现状盘点」，只改这四行，其余历史段落保留：
+只改第 1 节「当前状态」表的三行，数字取第 2 步 `npm pack` 的输出：
 
 | 行 | 改成 |
 |---|---|
-| 标题 | `## 0. 现状盘点（YYYY-MM-DD，发布 X.Y.Z）` |
-| npm 已发布 | 追加 `/ X.Y.Z` |
-| 版本 | `` `plugin/package.json` = X.Y.Z，界面 `PLUGIN_VERSION` 同步 `` |
-| 打包产物 | `` 9 个文件、约 NNN.N kB（解压约 NNN.N kB） ``，数字取第 3 步 `npm pack` 的 `size` / `unpackedSize`，除以 1000 取一位小数 |
+| 已发布最新版 | 发布成功后再改成 `X.Y.Z`（第 9 步） |
+| 两处版本号 | `` `plugin/package.json` = X.Y.Z，`plugin/client.js` 的 `PLUGIN_VERSION` 同步 `` |
+| 打包产物 | `` 9 个文件、约 NNN.N kB（解压约 NNN.N kB） ``，取 `size` / `unpackedSize` 除以 1000、保留一位小数 |
 
-再在版本段落最前面加一段这个版本做了什么。文档版要写清「插件代码与上一版相同」，方便以后回溯。
+逐版本「这一版做了什么」不再写进文档：CHANGELOG 是唯一出处，GitHub Release 正文由它派生（第 9 步）。
+文档版在提交信息与 release 正文里写明「插件代码与上一版相同」，方便以后回溯。
 
 ---
 
@@ -168,7 +181,7 @@ README 与 LICENSE 由 npm 自动带上，`docs/` 永远不会进 tarball。
 cd D:\Hotpot\dsh-prompt-pool
 npm run check          # 期望： [ok] lint passed / [ok] 29 scripts passed
 git status -sb
-git add CHANGELOG.md docs/PUBLISHING.md docs/RELEASE.md README.md README.zh.md plugin/README.md plugin/package.json plugin/client.js docs/images
+git add CHANGELOG.md docs/RELEASE.md README.md README.zh.md plugin/README.md plugin/package.json plugin/client.js docs/images
 git commit -F $env:TEMP\pp_release_msg.txt    # 先写文件，见下
 git push origin main
 ```
@@ -325,7 +338,9 @@ $fresh.readme.Length
 应用里那个市场是第三方插件 `@gausszhou/dsh-market`，打开时实时拉
 `https://awesome-dsh-plugin.com/plugins.json`（约 19 MB，1.3 万条）。收录靠 PR，不靠抓取。
 
-我们的条目在 `data/plugins/Ganttfly__dsh-prompt-pool--plugin.yml`：
+我们已经在 `awesome-dsh-plugin/awesome-dsh-plugin` 的 **PR #19903** 里加了条目，两个检查
+（`PR check` / `Submission gate`）都过了，等维护者合并（截至 2026-11-30 仍是 open，`mergeable_state=clean`）；
+合并后一天内出现在市场页。条目在 `data/plugins/Ganttfly__dsh-prompt-pool--plugin.yml`：
 
 ```yaml
 url: https://github.com/Ganttfly/dsh-prompt-pool/tree/main/plugin
@@ -397,7 +412,83 @@ git tag -d vX.Y.Z
 | 2.2.0 | 2026-11-27 | 三个目的地、批注、发送队列、设置合并；首个 2.x 正式版 |
 | 2.2.1 | 2026-11-30 | 仓库 README 加说明卡（npm 页面没变，见 §0 规则 2） |
 | 2.2.2 | 2026-11-30 | `plugin/README.md` 加说明卡，npm 页面更新 |
-| 2.2.3 | 待发 | 本手册 + 后续改动 |
+| 2.2.3 | 待发 | 唯一发版手册（`PUBLISHING.md` 合并进来）+ 后续改动 |
+
+---
+
+## 附录 A：清单字段与发布资源
+
+`plugin/package.json` 的字段只在**改清单**时才需要看，但每一个都有明确作用：
+
+| 字段 | 作用 | 缺失的后果 |
+|---|---|---|
+| `private: false` | 允许发布 | npm 直接拒绝 |
+| `license` | 声明代码可用范围 | 默认「保留所有权利」，别人不敢用 |
+| `author` | 插件列表与市场展示作者 | 来源不可追溯 |
+| `repository` | npm ↔ GitHub 互指，市场收录的硬条件 | 不被 dshfind 收录 |
+| `homepage` / `bugs` | npm 页面的主页与反馈入口 | 用户找不到提 issue 的地方 |
+| `keywords` | npm 站内搜索权重 | 命中率下降 |
+| `engines.node` | 声明 Node 版本 | 低版本环境装上也跑不了 |
+| `engines.dsh` | 宿主版本下限，插件管理器据此判兼容 | 旧版 DSH 装上后可能白屏或报错 |
+
+**保留不动**：`type: module`、`icon`、`exports`、`files`、`dsh.bundle.patch`、`dsh.client`（`platform: web`、`inject`）。`dsh.manifestVersion: 1` 属可选显式声明。
+
+**根清单**：`D:\Hotpot\dsh-prompt-pool\package.json` 是 `private: true` 的 workspace 壳，只用于跑测试，不要发布它。
+它必须保留 `"workspaces": ["plugin"]` —— dshfind 从根清单开始探测，没有这行就看不到 `plugin/` 里的 `dsh.bundle`，
+条目会被判成不可安装、`is_plugin` 留空。
+
+**发布资源**：`plugin/locale/zh.json` 的 `meta.title` = 「提示池」、`meta.description` 写清能力，`en.json` 对应英文；
+`plugin/icon.svg` 必须是自有或可再分发素材、不超过 256 KiB；`files` 要包含 `locale/*.json` 与 `icon.svg`。
+缺了会回退到包名与默认图，插件列表里看起来像半成品。
+
+验收：`npm pkg get name version license repository engines` 输出符合预期。
+
+---
+
+## 附录 B：打包与干净 profile 验收
+
+`files` 是白名单，当前五项：`index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`。
+npm 另外自动带上 `package.json`、`README.md`、`LICENSE`，所以 tarball 固定 9 个文件；`docs/` 永远不进包，
+README 里的图靠 raw URL 引用。白名单漏写会让装上的包缺文件（没有 locale 就没有标题），写多了会把截图和脚本打进包。
+
+**什么时候跑干净 profile 验收**：动过 `files`、依赖、图标、locale、`cordis.patch.yml` 或 `dsh.client` 时必跑；
+纯文档版可以跳过——tarball 除 README 外与上一版相同，核对一下 tarball 内容就够。
+
+```powershell
+cd D:\Hotpot\dsh-prompt-pool\plugin
+npm pack                                    # 产出 dsh-prompt-pool-X.Y.Z.tgz
+dsh plugin add <tgz 的绝对路径> --profile scratch
+```
+
+启动该 profile，在「设置 → 插件」里启用 bundle，然后逐项过：
+
+- [ ] 输入框右侧出现「提示池」按钮；有队列时变蓝并带数字
+- [ ] 面板三个目的地都在：批注 / 提示词 / 共享池
+- [ ] 提示词页：搜索、分组 chip、行操作（插入 / ＋ / 复制 / 删除）、队列卡片展开与折叠
+- [ ] 右侧栏「＋」里出现「提示池」；关掉 `dsh-better-sidebar` 仍然可用
+- [ ] 批注：划词右键「划词批注」、连续点选、类型与长度上限、行内编辑、定位、插入、存成提示词
+- [ ] 一键汇总生成带编号分段的预览卡片，取消 / 存成提示词 / 发送三条路径都对
+- [ ] 队列：逐条 / 合并、停止、锁定；空队列是一条虚线窄条
+- [ ] 设置：单页读完（批注保留三开关 + 提示词分组顺序与内置词重置），改动立即生效
+- [ ] 中英文各看一次：目的地名、面板、说明卡、内置种子一起变
+- [ ] 插件列表显示「提示池 / Prompt pool」+ 图标 + 描述
+- [ ] 卸载 bundle：无报错，数据留存符合 README
+
+**为什么本机测不出来**：本机 profile 是 junction 链到源码目录的，`files` 白名单、打包后的相对路径、
+干净环境下的图标与 locale 全被绕过，「本机能跑」不等于「装上能跑」。
+
+---
+
+## 附录 C：维护
+
+- **版本纪律**：每次修复 bump patch；两处版本号由 `tools/smoke.js` 强制一致。
+- **DSH 升级后**：重跑 `node tools/smoke.js`、`node tools/render-smoke.js` 与 `tools/verify/*.js`（逐个 `node`），
+  再更新 README 的兼容性一行与 `engines.dsh`。
+- **数据兼容**：改存储结构要 bump `POOL_VERSION`，并想清楚旧数据是迁移还是重置——现在小于当前版本会重置为种子，
+  迁移前先确认不会让用户丢数据。
+- **反馈入口**：README 里指向 GitHub issues。
+- **市场**：dshfind 每日探测 `latest`，发布后一天内自己跟上；awesome-dsh-plugin 是 PR 制的，条目在
+  `data/plugins/<owner>__<repo>.yml`（子包用 `--<dir>` 后缀、`url` 指向 `tree/<branch>/<dir>`），合并后一天内生效。
 
 ---
 
@@ -408,7 +499,7 @@ git tag -d vX.Y.Z
 ```
 [ ] 版本号两处改成 X.Y.Z，smoke 能过
 [ ] CHANGELOG 新段落 + 底部链接区
-[ ] PUBLISHING §0 四行更新，数字来自 npm pack
+[ ] §1 现状表三行更新，数字来自 npm pack
 [ ] README.md / README.zh.md / plugin/README.md 三处同步
 [ ] 新图放 docs/images/，raw URL 验证 200
 [ ] npm run check 全绿

@@ -13,6 +13,13 @@ All notable changes to this project are documented here. The format follows
 - `AGENTS.md` — the invariants a fresh session needs before touching a release (two version fields,
   `plugin/README.md` is what npm renders, publish must name the registry).
 
+### Changed
+
+- `docs/PUBLISHING.md` was merged into `docs/RELEASE.md`, so there is one release document instead of two:
+  the status snapshot became the "current state" table in §1, the one-time preparation notes became
+  appendices A–C (manifest fields, packaging and clean-profile acceptance, maintenance). The old file stays
+  readable in git history.
+
 ## [2.2.2] — 2026-11-30
 
 Docs only, and the part 2.2.1 missed: npm renders `plugin/README.md`, not the repository readme, so the help

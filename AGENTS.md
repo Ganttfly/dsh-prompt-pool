@@ -4,8 +4,7 @@
 
 ## 发版
 
-照 [docs/RELEASE.md](docs/RELEASE.md) 一步步做。现状盘点在 [docs/PUBLISHING.md](docs/PUBLISHING.md) §0，
-发版前更新；§1–§8 是一次性准备记录，不用重走。
+照 [docs/RELEASE.md](docs/RELEASE.md) 一步步做——它是唯一的发版文档，§1「当前状态」表每次发版更新。
 
 ## 固定事实（改之前先确认是不是真需要改）
 
@@ -30,6 +29,5 @@ cd plugin; npm publish --access public --registry=https://registry.npmjs.org
 
 ## 文档
 
-- `docs/RELEASE.md` — 发版操作手册（含故障表与可复制的脚本）
-- `docs/PUBLISHING.md` — 一次性准备清单与现状盘点
+- `docs/RELEASE.md` — 唯一的发版手册：步骤、故障表、附录里的清单字段与验收清单
 - `docs/brand/` — 图标规格与成品；`plugin/icon.svg` 是插件里实际用的那张
