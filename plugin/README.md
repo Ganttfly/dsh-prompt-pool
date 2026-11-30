@@ -2,15 +2,19 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-prompt-pool.svg)](https://www.npmjs.com/package/dsh-prompt-pool) [![dshfind](https://dshfind.com/api/badge/Ganttfly/dsh-prompt-pool)](https://dshfind.com/en/plugins/Ganttfly/dsh-prompt-pool?ref=badge)
 
-A prompt staging pool for DeepSeek Harness: park a draft until it is ready, queue the next prompts in
-order, and annotate a long reply without losing the sentence you mean. Nothing runs until you release it.
+Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in
+order. Nothing runs until you release it.
 
-Agent work breaks between messages: a half-written prompt, a sequence to run, a passage to comment on.
-The pool keeps the draft, the next action and the exact wording next to the conversation.
+Agent work breaks between messages: a passage you want to come back to, a prompt you keep reusing, a
+sequence to run. The pool keeps the note, the wording and the next action next to the conversation.
 
 ![Annotating a reply, then reviewing the checked notes in the pool's Annotations page](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/annotations-review.png)
 
 ![The Prompts destination: the current workspace's prompts and the send queue](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/prompts-send-queue.png)
+
+**How it works**, the card the plugin ships — annotations on the left, the pool on the right:
+
+![The built-in help card: annotations on the left, prompts on the right](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/help-card.zh.png)
 
 - Three destinations in the right sidebar page — **Annotations** (this session), **Prompts** (this
   workspace only) and **Shared** (across workspaces) — with a scope hint on the destination row and the

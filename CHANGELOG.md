@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 _No unreleased changes._
 
+## [2.2.2] — 2026-11-30
+
+Docs only, and the part 2.2.1 missed: npm renders `plugin/README.md`, not the repository readme, so the help
+card had not reached the npm page at all. That readme now closes with the card too, and opens on the same
+annotation-first summary the marketplace entry uses.
+
 ## [2.2.1] — 2026-11-30
 
 Docs only — no plugin code changed, so the installed client is byte-for-byte the 2.2.0 build.
@@ -720,7 +726,8 @@ First public release.
 - Empty queue card keeps its hint instead of being clipped by the panel's flex shrink.
 - Sidebar tab name is refreshed after a language switch and after a restored layout.
 
-[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.2
 [2.2.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.1
 [2.2.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.0
 [1.4.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v1.4.1
