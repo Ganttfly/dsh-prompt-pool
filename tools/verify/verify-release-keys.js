@@ -139,14 +139,15 @@ const failures = [];
     trayGrip.props.onDoubleClick();
     if (storeRef.get().settings.trayHeight !== 0) failures.push('double-click did not reset the Outbox height');
   }
-  // The summary is the other exit of the same selection. It only opens on an
-  // empty queue, so an entry can never sit in two outboxes at once.
+  // The summary is the other exit of the same picks. Its strip is the only way
+  // in, and it only opens on an empty queue, so an entry can never sit in two
+  // outboxes at once.
   storeRef.set({ ...storeRef.get(), tray: [] });
   tree = render();
   const selectEntry = nodes(tree, []).find(
-    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('select.enter') >= 0,
+    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('summary.enter') >= 0,
   );
-  if (!selectEntry) failures.push('the selection entry was not found');
+  if (!selectEntry) failures.push('the summary entry was not found');
   else {
     selectEntry.props.onClick();
     tree = render();
@@ -161,79 +162,72 @@ const failures = [];
       tree = render();
       checkOf()[1].props.onClick(pick);
       tree = render();
-      const summarize = nodes(tree, []).find(
-        (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('select.summary') >= 0,
+      const shell = nodes(tree, []).find(
+        (node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer',
       );
-      if (!summarize) failures.push('the summarize action was not found');
+      if (!shell) failures.push('the summary card did not open');
       else {
-        summarize.props.onClick();
-        tree = render();
-        const summaryCard = nodes(tree, []).find(
-          (node) => typeof node.type === 'function' && node.type.name === 'SummarizeCard',
-        );
-        if (!summaryCard) failures.push('the summarize card did not open');
-        else {
-          const pageCells = cells;
-          cells = [];
+        const pageCells = cells;
+        cells = [];
+        resetHooks();
+        const Composer = shell.type;
+        let confirmed = null;
+        let mode = 'execute';
+        const cardProps = {
+          ...shell.props,
+          onConfirm: (text) => { confirmed = text; },
+          onMode: (next) => { mode = next; },
+        };
+        const cardNodes = () => {
           resetHooks();
-          let confirmed = null;
-          let mode = 'execute';
-          const cardProps = {
-            ...summaryCard.props,
-            onConfirm: (text) => { confirmed = text; },
-            onMode: (next) => { mode = next; },
-          };
-          const cardNodes = () => {
-            resetHooks();
-            return nodes(summaryCard.type({ ...cardProps, mode }), []);
-          };
-          const textOf = (list) => {
-            const area = list.find((node) => node.type === 'textarea');
-            return area ? String(area.props.value) : '';
-          };
-          let preview = cardNodes();
-          const initial = textOf(preview);
-          if (initial.indexOf('summary.intro.execute') < 0) failures.push('the summary draft has no opening line');
-          if (initial.indexOf('1. first') < 0 || initial.indexOf('2. second') < 0) {
-            failures.push('the summary draft does not carry the selected prompts in order');
-          }
-          const modes = preview.filter(
-            (node) => node.type === 'button' && String(node.props.className || '') === 'pp-summary-mode',
-          );
-          if (modes.length !== 2) failures.push('the summarize card does not offer both modes');
-          else {
-            if (modes[0].props['aria-checked'] !== 'false' || modes[1].props['aria-checked'] !== 'true') {
-              failures.push('the summarize card does not default to the execute mode');
-            }
-            modes[0].props.onClick();
-            preview = cardNodes();
-            if (textOf(preview).indexOf('summary.intro.plan') < 0) {
-              failures.push('switching to plan did not rewrite the opening line');
-            }
-          }
-          const edit = preview.find((node) => node.type === 'textarea');
-          if (!edit) failures.push('the summary draft is not editable');
-          else {
-            edit.props.onChange({ target: { value: 'edited summary' } });
-            mode = 'execute';
-            preview = cardNodes();
-            if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
-            const stale = preview.find(
-              (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
-            );
-            if (!stale) failures.push('a rewritten draft does not offer to regenerate');
-            const send = preview.find(
-              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
-            );
-            if (!send) failures.push('the summarize card has no send action');
-            else {
-              send.props.onClick();
-              if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
-            }
-          }
-          cells = pageCells;
-          resetHooks();
+          return nodes(Composer({ ...cardProps, mode }), []);
+        };
+        const textOf = (list) => {
+          const area = list.find((node) => node.type === 'textarea');
+          return area ? String(area.props.value) : '';
+        };
+        let preview = cardNodes();
+        const initial = textOf(preview);
+        if (initial.indexOf('summary.intro.execute') < 0) failures.push('the summary draft has no opening line');
+        if (initial.indexOf('1. first') < 0 || initial.indexOf('2. second') < 0) {
+          failures.push('the summary draft does not carry the selected prompts in order');
         }
+        const modes = preview.filter(
+          (node) => node.type === 'button' && String(node.props.className || '') === 'pp-summary-mode',
+        );
+        if (modes.length !== 2) failures.push('the summarize card does not offer both modes');
+        else {
+          if (modes[0].props['aria-checked'] !== 'false' || modes[1].props['aria-checked'] !== 'true') {
+            failures.push('the summarize card does not default to the execute mode');
+          }
+          modes[0].props.onClick();
+          preview = cardNodes();
+          if (textOf(preview).indexOf('summary.intro.plan') < 0) {
+            failures.push('switching to plan did not rewrite the opening line');
+          }
+        }
+        const edit = preview.find((node) => node.type === 'textarea');
+        if (!edit) failures.push('the summary draft is not editable');
+        else {
+          edit.props.onChange({ target: { value: 'edited summary' } });
+          mode = 'execute';
+          preview = cardNodes();
+          if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
+          const stale = preview.find(
+            (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
+          );
+          if (!stale) failures.push('a rewritten draft does not offer to regenerate');
+          const send = preview.find(
+            (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
+          );
+          if (!send) failures.push('the summarize card has no send action');
+          else {
+            send.props.onClick();
+            if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
+          }
+        }
+        cells = pageCells;
+        resetHooks();
       }
     }
   }

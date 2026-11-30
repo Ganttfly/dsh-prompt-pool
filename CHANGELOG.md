@@ -8,9 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Selection with two exits** on the Prompts page: a **Select** button in the header turns the rows into
-  checkboxes and adds a bar with **Select all** / **Clear** and **Add to queue** / **Summarize into one**.
-  Both exits consume the same selection in list order, and only one of them can act at a time.
+- **Two cards at the foot of the prompt list** — the send queue and the **Prompt summary** card — with the summary
+  strip's **Select** as the only way into summary mode. Pressing it opens the card and puts checkboxes on the
+  prompt rows; **Plan first** / **Execute now** sit above the preview, so the contract changes in view as you
+  pick. Queuing is the row's **＋** only, and cancelling leaves the mode with the ticks dropped.
 - **The summary card** — a new bottom card for prompts, modelled on the annotation card: count and rough
   character total, an editable body built one numbered block per prompt, an optional note on how the parts
   relate, and one choice of **Plan first** / **Execute now**. It regenerates as the selection changes unless
@@ -25,6 +26,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The header Select button and the selection bar are gone.** Selection now exists only inside summary mode,
+  so there is one entrance (the summary strip) instead of two, and **Add to queue** is no longer a batch
+  action — a queued row is added with the row's own **＋**.
 - **The send queue belongs to the workspace, not the session.** A prompt queued from any session of a
   workspace is sent from any session of that workspace; the collapsed strip names the workspace once the
   shared view is in front. Rows written by an older version keep their session scope.

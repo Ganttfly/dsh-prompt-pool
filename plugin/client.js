@@ -238,17 +238,12 @@ window.__ModuleLoader__.load({
       'tray.selected': '共 {n} 条',
       'tray.release': '发送',
       'tray.workspace': '队列 · 当前工作区：{name}',
-      'select.enter': '选择',
-      'select.enterHint': '多选提示词，批量加入队列或汇总成一条',
-      'select.count': '已选 {n} 条',
-      'select.all': '全选',
-      'select.none': '清空选择',
-      'select.exit': '退出选择',
-      'select.queue': '加入队列',
-      'select.summary': '汇总为一条',
-      'select.needTwo': '至少选 2 条',
-      'select.queueLocked': '先发送或清空队列（队列里还有 {n} 条）',
-      'summary.title': '汇总为一条',
+      'summary.enter': '选择',
+      'summary.enterTitle': '进入汇总模式：勾选提示词，汇总成一条',
+      'summary.idleHint': '选中几条提示词，汇总成一条',
+      'summary.count': '已选 {n} 条',
+      'summary.queueLocked': '先发送或清空队列（队列里还有 {n} 条）',
+      'summary.title': '汇总提示词',
       'summary.chip': '{n} 条 · 约 {m} 字',
       'summary.note': '本次汇总说明（可选）',
       'summary.notePlaceholder': '例如：先做第 2 条，第 3 条依赖它的结果',
@@ -428,7 +423,6 @@ window.__ModuleLoader__.load({
       'status.inserted': '已插入到输入框',
       'status.insertedAndRemoved': '已插入到输入框，并从池子移出',
       'status.queued': '已加入待发送队列',
-      'status.queuedCount': '已加入待发送队列（{n} 条）',
       'status.insertFailed': '输入框刚被改动，请重试',
       'status.released': '已释放 {n} 条',
       'status.summarySent': '已发送汇总（{n} 条）',
@@ -609,17 +603,12 @@ window.__ModuleLoader__.load({
       'tray.selected': '{n} prompt(s)',
       'tray.release': 'Send',
       'tray.workspace': 'Queue · workspace: {name}',
-      'select.enter': 'Select',
-      'select.enterHint': 'Pick several prompts to queue them or summarize them into one',
-      'select.count': '{n} selected',
-      'select.all': 'Select all',
-      'select.none': 'Clear',
-      'select.exit': 'Exit selection',
-      'select.queue': 'Add to queue',
-      'select.summary': 'Summarize into one',
-      'select.needTwo': 'Select at least 2',
-      'select.queueLocked': 'Send or clear the queue first ({n} still in it)',
-      'summary.title': 'Summarize into one',
+      'summary.enter': 'Select',
+      'summary.enterTitle': 'Enter summary mode: tick prompts and fold them into one',
+      'summary.idleHint': 'Tick a few prompts to fold them into one',
+      'summary.count': '{n} selected',
+      'summary.queueLocked': 'Send or clear the queue first ({n} still in it)',
+      'summary.title': 'Prompt summary',
       'summary.chip': '{n} item(s) · about {m} words',
       'summary.note': 'Note for this batch (optional)',
       'summary.notePlaceholder': 'e.g. do #2 first, #3 depends on its result',
@@ -799,7 +788,6 @@ window.__ModuleLoader__.load({
       'status.inserted': 'Inserted into the composer',
       'status.insertedAndRemoved': 'Inserted, and removed from the pool',
       'status.queued': 'Added to the send queue',
-      'status.queuedCount': 'Added {n} item(s) to the send queue',
       'status.insertFailed': 'The composer changed underneath; try again',
       'status.released': 'Released {n}',
       'status.summarySent': 'Sent a summary of {n} item(s)',
@@ -3225,7 +3213,36 @@ window.__ModuleLoader__.load({
      * but the card owns it: editing is the point, and a later change offers to
      * regenerate rather than silently overwriting what the user wrote.
      */
-    function SummarizeCard(props) {
+    /**
+     * The summary card, closed: a one-line strip whose right-hand action is the
+     * only way into summary mode. Picks exist only inside that mode, so closing
+     * the card drops them — there is no idle "selection" state to fall out of.
+     * It is plain markup, not a component, so the foot can render it without
+     * adding a hook scope that only exists in one state.
+     */
+    function renderSummaryStrip(props) {
+      const entries = Array.isArray(props.entries) ? props.entries : [];
+      const blocked = props.blocked === true;
+      return h(
+        'div',
+        { className: 'pp-queue-strip pp-summary-strip' },
+        h('span', { className: 'pp-queue-strip-action', 'aria-hidden': true }, icon('edit')),
+        h('span', { className: 'pp-queue-strip-title' }, translate('summary.title')),
+        h('span', { className: 'pp-hint' }, entries.length > 0
+          ? translate('summary.count', { n: entries.length })
+          : translate('summary.idleHint')),
+        h('button', {
+          type: 'button',
+          className: 'pp-primary pp-queue-send',
+          disabled: blocked,
+          title: blocked ? (props.blockedHint || '') : translate('summary.enterTitle'),
+          onClick: props.onEnter,
+        }, translate('summary.enter')),
+      );
+    }
+
+    /** The open summary card: the mode choice sits above the text it rewrites. */
+    function SummaryComposer(props) {
       const entries = Array.isArray(props.entries) ? props.entries : [];
       const height = Number(props.height) || 0;
       const mode = props.mode === 'plan' ? 'plan' : 'execute';
@@ -3302,30 +3319,9 @@ window.__ModuleLoader__.load({
                         h(ImageStrip, { images, compact: true, max: 8, onOpen: props.onOpenImage }),
                       )
                     : null,
-                  h('textarea', {
-                    className: 'pp-review-text',
-                    'aria-label': translate('summary.title'),
-                    value: text,
-                    spellCheck: false,
-                    onChange: (event) => {
-                      setManual(event.target.value);
-                      if (manualFrom == null) setManualFrom(generated);
-                    },
-                  }),
                   h(
                     'div',
                     { className: 'pp-summary-options' },
-                    h(
-                      'label',
-                      { className: 'pp-summary-field' },
-                      h('span', { className: 'pp-summary-label' }, translate('summary.note')),
-                      h('input', {
-                        className: 'pp-input',
-                        value: props.note || '',
-                        placeholder: translate('summary.notePlaceholder'),
-                        onChange: (event) => { if (props.onNote) props.onNote(event.target.value); },
-                      }),
-                    ),
                     h(
                       'div',
                       { className: 'pp-summary-modes', role: 'radiogroup', 'aria-label': translate('summary.mode') },
@@ -3346,7 +3342,28 @@ window.__ModuleLoader__.load({
                         onClick: () => { if (props.onMode) props.onMode('execute'); },
                       }, h('span', { className: 'pp-radio', 'aria-hidden': true }), translate('summary.mode.execute')),
                     ),
+                    h(
+                      'label',
+                      { className: 'pp-summary-field' },
+                      h('span', { className: 'pp-summary-label' }, translate('summary.note')),
+                      h('input', {
+                        className: 'pp-input',
+                        value: props.note || '',
+                        placeholder: translate('summary.notePlaceholder'),
+                        onChange: (event) => { if (props.onNote) props.onNote(event.target.value); },
+                      }),
+                    ),
                   ),
+                  h('textarea', {
+                    className: 'pp-review-text',
+                    'aria-label': translate('summary.title'),
+                    value: text,
+                    spellCheck: false,
+                    onChange: (event) => {
+                      setManual(event.target.value);
+                      if (manualFrom == null) setManualFrom(generated);
+                    },
+                  }),
                 ),
           ),
           h(
@@ -3369,54 +3386,6 @@ window.__ModuleLoader__.load({
             }, props.busy ? translate('summary.sending') : translate('summary.send')),
           ),
         ),
-      );
-    }
-
-    /**
-     * The selection bar: one action picks prompts, two exits say where they go.
-     * Guard reasons are shown on the disabled exit instead of a dead button.
-     */
-    function renderSelectBar(props) {
-      const count = Number(props.count) || 0;
-      const total = Number(props.total) || 0;
-      const locked = props.summarizeLocked;
-      return h(
-        'div',
-        { className: 'pp-select-bar', role: 'toolbar' },
-        h('span', { className: 'pp-select-count' }, translate('select.count', { n: count })),
-        h('button', {
-          type: 'button',
-          className: 'pp-link',
-          onClick: props.onAll,
-          disabled: total === 0,
-        }, translate('select.all')),
-        h('button', {
-          type: 'button',
-          className: 'pp-link',
-          onClick: props.onNone,
-          disabled: count === 0,
-        }, translate('select.none')),
-        h('span', { className: 'pp-grow' }),
-        h('button', {
-          type: 'button',
-          className: 'pp-note-btn',
-          disabled: count === 0 || props.queueLocked === true,
-          onClick: props.onQueue,
-        }, translate('select.queue')),
-        h('button', {
-          type: 'button',
-          className: 'pp-primary',
-          disabled: count < 2 || Boolean(locked),
-          title: count < 2 ? translate('select.needTwo') : (locked || undefined),
-          onClick: props.onSummarize,
-        }, translate('select.summary')),
-        h('button', {
-          type: 'button',
-          className: 'pp-icon-btn',
-          title: translate('select.exit'),
-          'aria-label': translate('select.exit'),
-          onClick: props.onExit,
-        }, icon('close')),
       );
     }
 
@@ -5138,34 +5107,19 @@ window.__ModuleLoader__.load({
           current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
         ));
       };
-      const queueSelection = () => {
-        if (selectedCount === 0) return;
-        const start = pool.get().tray.length;
-        for (const item of selectedItems) poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
-        const added = pool.get().tray.slice(start);
-        exitSelection();
-        if (added.length === 0) return;
-        flash({
-          kind: 'ok',
-          text: translate('status.queuedCount', { n: added.length }),
-          undo: () => {
-            poolActions.removeTrayKeys(added.map((entry) => entry.key));
-            setStatus(null);
-          },
-        });
-      };
       // The summary is a mode, not a second queue: while it is open the queue
-      // is frozen, so one entry can never sit in two outboxes at once.
-      const openSummary = () => {
-        if (selectedCount < 2 || trayCount > 0) return;
+      // is frozen, so one entry can never sit in two outboxes at once. Picks are
+      // kept while the mode is open (re-picking after a close is easy; losing a
+      // half-built batch is not).
+      const enterSummary = () => {
+        if (trayCount > 0) return;
         setReviewOpen(false);
         setReviewProcessing(false);
         setSelecting(true);
         setSummaryOpen(true);
       };
       const closeSummary = () => {
-        setSummaryOpen(false);
-        setSummaryBusy(false);
+        exitSelection();
       };
       const confirmSummary = async (summaryText) => {
         if (summaryBusy) return;
@@ -5707,14 +5661,6 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pp-head-tools' },
-            scope !== 'notes' && !selecting
-              ? h('button', {
-                  type: 'button',
-                  className: 'pp-note-btn pp-select-enter',
-                  title: translate('select.enterHint'),
-                  onClick: () => { setSettingsOpen(false); setReviewOpen(false); setSelecting(true); },
-                }, translate('select.enter'))
-              : null,
             h('input', {
               className: 'pp-search',
               value: query,
@@ -5887,60 +5833,54 @@ window.__ModuleLoader__.load({
                 onPark: parkReviewTodos,
               })
             : null,
-          selecting && summaryOpen
-            ? h(SummarizeCard, {
-                entries: summaryEntries,
-                mode: summaryMode,
-                note: summaryNote,
-                height: summaryHeight,
-                busy: summaryBusy,
-                onMode: setSummaryMode,
-                onNote: setSummaryNote,
-                onClose: closeSummary,
-                onConfirm: confirmSummary,
-                onOpenImage: openImage,
-              })
-            : null,
           !settingsOpen && scope !== 'notes'
-            ? renderTrayCard({
-                entries: sessionTray,
-                items: state.items,
-                collapsed: queueCollapsed,
-                sessionId: activeSessionId,
-                trayRef,
-                height: trayResize.height,
-                cardRef: trayResize.cardRef,
-                onResizeStart: trayResize.startResize,
-                onResizeBy: trayResize.resizeBy,
-                onResizeReset: trayResize.reset,
-                editing: trayEditing,
-                setEditing: setTrayEditing,
-                onSaveEdit: saveTrayEdit,
-                onPasteImages: pasteTrayImages,
-                onClear: () => setConfirmClear(true),
-                onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
-                onRemove: setPendingRemove,
-                onOpenImage: openImage,
-                onError: (text) => flash({ kind: 'error', text }),
-                locked: selecting,
-                workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
-                workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
-              })
-            : null,
-          selecting && !summaryOpen
-            ? renderSelectBar({
-                count: selectedCount,
-                total: items.length,
-                onAll: () => setSelection(items.map((item) => item.id)),
-                onNone: () => setSelection([]),
-                onQueue: queueSelection,
-                onSummarize: openSummary,
-                queueLocked: '',
-                summarizeLocked: trayCount > 0
-                  ? translate('select.queueLocked', { n: trayCount })
-                  : (selectedCount < 2 ? translate('select.needTwo') : ''),
-                onExit: exitSelection,
-              })
+            ? h(
+                'div',
+                { className: 'pp-foot-stack' },
+                renderTrayCard({
+                  entries: sessionTray,
+                  items: state.items,
+                  collapsed: queueCollapsed,
+                  sessionId: activeSessionId,
+                  trayRef,
+                  height: trayResize.height,
+                  cardRef: trayResize.cardRef,
+                  onResizeStart: trayResize.startResize,
+                  onResizeBy: trayResize.resizeBy,
+                  onResizeReset: trayResize.reset,
+                  editing: trayEditing,
+                  setEditing: setTrayEditing,
+                  onSaveEdit: saveTrayEdit,
+                  onPasteImages: pasteTrayImages,
+                  onClear: () => setConfirmClear(true),
+                  onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
+                  onRemove: setPendingRemove,
+                  onOpenImage: openImage,
+                  onError: (text) => flash({ kind: 'error', text }),
+                  locked: selecting,
+                  workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
+                  workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
+                }),
+                selecting && summaryOpen
+                  ? h(SummaryComposer, {
+                      entries: summaryEntries,
+                      mode: summaryMode,
+                      note: summaryNote,
+                      height: summaryHeight,
+                      busy: summaryBusy,
+                      onMode: setSummaryMode,
+                      onNote: setSummaryNote,
+                      onClose: closeSummary,
+                      onConfirm: confirmSummary,
+                      onOpenImage: openImage,
+                    })
+                  : renderSummaryStrip({
+                      entries: summaryEntries,
+                      onEnter: enterSummary,
+                      blocked: trayCount > 0,
+                      blockedHint: translate('summary.queueLocked', { n: trayCount }),
+                    }),
+              )
             : null,
           h(ImageLightbox, { preview, onClose: closeImage }),
         ),
@@ -11040,34 +10980,19 @@ window.__ModuleLoader__.load({
           current.indexOf(item.id) >= 0 ? current.filter((id) => id !== item.id) : current.concat([item.id])
         ));
       };
-      const queueSelection = () => {
-        if (selectedCount === 0) return;
-        const start = pool.get().tray.length;
-        for (const item of selectedItems) poolActions.addToTray(item.id, currentWorkspaceId, props.sessionId);
-        const added = pool.get().tray.slice(start);
-        exitSelection();
-        if (added.length === 0) return;
-        flash({
-          kind: 'ok',
-          text: translate('status.queuedCount', { n: added.length }),
-          undo: () => {
-            poolActions.removeTrayKeys(added.map((entry) => entry.key));
-            setStatus(null);
-          },
-        });
-      };
       // The summary is a mode, not a second queue: while it is open the queue
-      // is frozen, so one entry can never sit in two outboxes at once.
-      const openSummary = () => {
-        if (selectedCount < 2 || tray.length > 0) return;
+      // is frozen, so one entry can never sit in two outboxes at once. Picks are
+      // kept while the mode is open (re-picking after a close is easy; losing a
+      // half-built batch is not).
+      const enterSummary = () => {
+        if (tray.length > 0) return;
         setReviewOpen(false);
         setReviewProcessing(false);
         setSelecting(true);
         setSummaryOpen(true);
       };
       const closeSummary = () => {
-        setSummaryOpen(false);
-        setSummaryBusy(false);
+        exitSelection();
       };
       const confirmSummary = async (summaryText) => {
         if (summaryBusy) return;
@@ -11515,14 +11440,6 @@ window.__ModuleLoader__.load({
               onChange: (event) => setQuery(event.target.value),
             }),
             h('span', { className: 'pp-grow' }),
-            scope !== 'notes' && !selecting
-              ? h('button', {
-                  type: 'button',
-                  className: 'pp-note-btn pp-select-enter',
-                  title: translate('select.enterHint'),
-                  onClick: () => { setSettingsOpen(false); setReviewOpen(false); setSelecting(true); },
-                }, translate('select.enter'))
-              : null,
             scope === 'notes'
               ? null
               : (selecting
@@ -11668,60 +11585,54 @@ window.__ModuleLoader__.load({
               onPark: parkReviewTodos,
             })
           : null,
-        selecting && summaryOpen
-          ? h(SummarizeCard, {
-              entries: summaryEntries,
-              mode: summaryMode,
-              note: summaryNote,
-              height: summaryHeight,
-              busy: summaryBusy,
-              onMode: setSummaryMode,
-              onNote: setSummaryNote,
-              onClose: closeSummary,
-              onConfirm: confirmSummary,
-              onOpenImage: openImage,
-            })
-          : null,
         !settingsOpen && scope !== 'notes'
-          ? renderTrayCard({
-              entries: tray,
-              items: state.items,
-              collapsed: queueCollapsed,
-              busy,
-              sessionId: props.sessionId,
-              height: trayResize.height,
-              cardRef: trayResize.cardRef,
-              onResizeStart: trayResize.startResize,
-              onResizeBy: trayResize.resizeBy,
-              onResizeReset: trayResize.reset,
-              editing: trayEditing,
-              setEditing: setTrayEditing,
-              onSaveEdit: saveTrayEdit,
-              onPasteImages: pasteTrayImages,
-              onClear: () => setConfirmClear(true),
-              onRelease: release,
-              onRemove: setPendingRemove,
-              onOpenImage: openImage,
-              onError: (text) => flash({ kind: 'error', text }),
-              locked: selecting,
-              workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
-              workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
-            })
-          : null,
-        selecting && !summaryOpen
-          ? renderSelectBar({
-              count: selectedCount,
-              total: items.length,
-              onAll: () => setSelection(items.map((item) => item.id)),
-              onNone: () => setSelection([]),
-              onQueue: queueSelection,
-              onSummarize: openSummary,
-              queueLocked: '',
-              summarizeLocked: tray.length > 0
-                ? translate('select.queueLocked', { n: tray.length })
-                : (selectedCount < 2 ? translate('select.needTwo') : ''),
-              onExit: exitSelection,
-            })
+          ? h(
+              'div',
+              { className: 'pp-foot-stack' },
+              renderTrayCard({
+                entries: tray,
+                items: state.items,
+                collapsed: queueCollapsed,
+                busy,
+                sessionId: props.sessionId,
+                height: trayResize.height,
+                cardRef: trayResize.cardRef,
+                onResizeStart: trayResize.startResize,
+                onResizeBy: trayResize.resizeBy,
+                onResizeReset: trayResize.reset,
+                editing: trayEditing,
+                setEditing: setTrayEditing,
+                onSaveEdit: saveTrayEdit,
+                onPasteImages: pasteTrayImages,
+                onClear: () => setConfirmClear(true),
+                onRelease: release,
+                onRemove: setPendingRemove,
+                onOpenImage: openImage,
+                onError: (text) => flash({ kind: 'error', text }),
+                locked: selecting,
+                workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
+                workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
+              }),
+              selecting && summaryOpen
+                ? h(SummaryComposer, {
+                    entries: summaryEntries,
+                    mode: summaryMode,
+                    note: summaryNote,
+                    height: summaryHeight,
+                    busy: summaryBusy,
+                    onMode: setSummaryMode,
+                    onNote: setSummaryNote,
+                    onClose: closeSummary,
+                    onConfirm: confirmSummary,
+                    onOpenImage: openImage,
+                  })
+                : renderSummaryStrip({
+                    entries: summaryEntries,
+                    onEnter: enterSummary,
+                    blocked: tray.length > 0,
+                    blockedHint: translate('summary.queueLocked', { n: tray.length }),
+                  }),
+            )
           : null,
         ),
         h(ImageLightbox, { preview, onClose: closeImage }),
@@ -12448,11 +12359,10 @@ window.__ModuleLoader__.load({
       '.pp-review-actions .pp-review-cancel:hover:not([disabled]){border-color:transparent;background:var(--pp-note-hover);color:var(--pp-note-ink)}' +
       '.pp-review-actions .pp-note-btn[disabled]{opacity:.5;cursor:not-allowed}' +
       '.pp-review .pp-notes-empty{margin:8px 12px}' +
-      // The selection mode: picking is one action, and both exits sit together.
-      '.pp-select-bar{display:flex;align-items:center;gap:8px;flex:none;margin:0 10px 10px;padding:7px 10px;border:1px solid var(--pp-line);border-radius:9px;background:var(--pp-queue-head-bg);font-size:11.5px;line-height:1.4}' +
-      '.pp-select-count{color:var(--pp-ink-2);white-space:nowrap}' +
-      '.pp-select-enter{height:26px;padding:0 10px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}' +
-      '.pp-select-enter:hover{border-color:var(--pp-line-2);background:var(--pp-hover)}' +
+      // Two cards live at the foot: the queue on top, the summary under it.
+      // The summary strip's right-hand action is the only way into that mode.
+      '.pp-foot-stack{display:flex;flex-direction:column;flex:none;min-height:0;width:100%}' +
+      '.pp-summary-strip .pp-queue-strip-action{display:inline-flex;align-items:center;color:var(--pp-ink-2)}' +
       '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-right:2px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:5px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
       '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
       '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +

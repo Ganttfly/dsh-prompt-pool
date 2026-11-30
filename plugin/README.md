@@ -34,12 +34,14 @@ sequence to run. The pool keeps the note, the wording and the next action next t
   fallback for hosts without a sidebar
 - Prompts carry one optional type (decision / question / opinion / idea / supplement / to-do /
   inspiration) shown as a badge before the title
-- One **Select** button opens checkboxes on the prompt rows; the selection bar has two exits — **Add to
-  queue** in list order, or **Summarize into one** with an editable body, an optional note on how the
-  parts relate, and a **Plan first** / **Execute now** choice; only one exit runs at a time
-- Send queue for prompts only: **+** adds, rows move, edit or remove (a queued row is a pending send, so it
-  cannot create or copy), a release shows progress and Stop, anything unsent goes back to the pool, and an
-  empty queue stays as a one-line strip instead of vanishing
+- Two cards sit at the foot of the prompt list: the send queue, and a **Prompt summary** card; its right-hand
+  **Select** is the only way into summary mode — press it, and checkboxes appear on the rows while the card
+  opens with **Plan first** / **Execute now** above an editable body, an optional note on how the parts
+  relate; the preview rebuilds from the ticks in list order, only one exit runs at a time, and cancelling
+  leaves the mode and drops the ticks
+- Send queue for prompts only: **+** adds a row at a time, rows move, edit or remove (a queued row is a
+  pending send, so it cannot create or copy), a release shows progress and Stop, anything unsent goes back
+  to the pool, and an empty queue stays as a one-line strip instead of vanishing
 - Shared pool keeps the built-in and custom groups; a family can be expanded, folded into one tab with its
   groups as chips, or hidden, and mixed lists name each row's group
 - Starter prompts follow the host language; Settings can reset them in the current interface language,

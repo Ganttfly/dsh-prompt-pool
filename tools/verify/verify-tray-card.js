@@ -136,9 +136,8 @@ const ITEMS = [
 // 1. No entries: the strip stays, and it is not the full card.
 {
   const tree = load({}, ITEMS, []);
-  const strip = byClass(tree, 'pp-queue-strip');
-  if (strip.length !== 1) fail(`empty queue rendered ${strip.length} strip(s), expected 1`);
-  if (byClass(tree, 'pp-queue-strip-empty').length !== 1) fail('the empty strip is missing its own class');
+  if (byClass(tree, 'pp-queue-strip-empty').length !== 1) fail('the empty queue lost its strip');
+  if (byClass(tree, 'pp-summary-strip').length !== 1) fail('the foot does not offer the summary strip');
   if (!texts(tree, []).includes('tray.emptyStrip')) fail('the empty strip does not say how to fill it');
   if (byClass(tree, 'pp-tray').length !== 0) fail('the empty queue still renders the full tray');
   if (texts(tree, []).includes('tray.release')) fail('the empty queue still offers a send button');
@@ -215,34 +214,34 @@ const ITEMS = [
   if (source.includes('duplicateTray')) fail('the duplicate action survived in the actions object');
 }
 
-// 7. One selection, one exit: picking rows and queueing them appends them in
-//    list order, keeps the pool rows, and closes the selection.
+// 7. The summary strip is the only way into summary mode: ticking rows there is
+//    the only way to pick, and closing the card drops both the picks and the
+//    checkboxes.
 {
   let tree = load({ queueCollapsed: false }, ITEMS, []);
+  if (byClass(tree, 'pp-summary-strip').length !== 1) fail('the foot did not offer the summary strip');
   const enter = nodes(tree, []).find((node) => node.type === 'button'
-    && String((node.props || {}).className || '').split(' ').indexOf('pp-select-enter') >= 0);
-  if (!enter) fail('the select entry is missing from the header');
+    && texts(node, []).indexOf('summary.enter') >= 0);
+  if (!enter) fail('the summary strip has no entry button');
   else {
     enter.props.onClick();
     tree = paint();
     const checks = nodes(tree, []).filter((node) => node.type === 'button'
       && String((node.props || {}).className || '').split(' ').indexOf('pp-check') >= 0);
-    if (checks.length !== 2) fail(`selection mode offered ${checks.length} checkbox(es), expected 2`);
-    else {
-      checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));
+    if (checks.length !== 2) fail(`summary mode offered ${checks.length} checkbox(es), expected 2`);
+    if (byClass(tree, 'pp-summary-strip').length !== 0) fail('the summary strip stayed collapsed after entering the mode');
+    checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));
+    tree = paint();
+    const card = nodes(tree, []).find((node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer');
+    if (!card) fail('the open summary card was not found');
+    else if ((card.props.entries || []).length !== 2) fail(`the card carried ${(card.props.entries || []).length} entries, expected 2`);
+    if (byClass(tree, 'pp-check').length !== 2) fail('the ticks did not survive the repaint');
+    if (byClass(tree, 'pp-summary-strip').length !== 0) fail('the strip stayed next to the open card');
+    if (card) {
+      card.props.onClose();
       tree = paint();
-      const queueButton = nodes(tree, []).find((node) => node.type === 'button' && texts(node, []).indexOf('select.queue') >= 0);
-      if (!queueButton) fail('the select bar has no queue action');
-      else {
-        queueButton.props.onClick();
-        const current = global.window.__dshPromptPoolStoreV1.get();
-        if (current.tray.length !== 2) fail(`queueing left ${current.tray.length} row(s), expected 2`);
-        if (current.tray.map((row) => row.body).join('|') !== '第一条|第二条') fail('queueing did not keep the list order');
-        if (current.items.length !== 2) fail('queueing removed the rows from the pool');
-        tree = paint();
-        if (byClass(tree, 'pp-select-bar').length !== 0) fail('the select bar stayed open after queueing');
-        if (byClass(tree, 'pp-tray').length !== 1) fail('the queue card did not come back after queueing');
-      }
+      if (byClass(tree, 'pp-check').length !== 0) fail('closing the card kept the checkboxes');
+      if (byClass(tree, 'pp-summary-strip').length !== 1) fail('closing the card did not restore the strip');
     }
   }
 }
