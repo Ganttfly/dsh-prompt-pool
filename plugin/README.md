@@ -38,8 +38,9 @@ sequence to run. The pool keeps the note, the wording and the next action next t
   **Select** is the only way into summary mode — press it, and checkboxes appear on the rows while the card
   opens. Ticked rows each grow a **Plan first** / **Execute now** pair, so one batch can mix both: marked
   entries carry an inline tag and the opening contract switches to the execute form. The preview rebuilds
-  from the ticks and those choices in list order, with an optional note on how the parts relate; only one
-  exit runs at a time, and cancelling leaves the mode and drops the ticks
+  from the ticks and those choices in list order, with an optional note on how the parts relate; the header
+  carries **Clear selection** plus **Cancel** / **Save as prompt** / **Send**, so a batch can be parked in the
+  pool before it is sent. Only one exit runs at a time, and cancelling leaves the mode and drops the ticks
 - Send queue for prompts only: **+** adds a row at a time, rows move, edit or remove (a queued row is a
   pending send, so it cannot create or copy), a release shows progress and Stop, anything unsent goes back
   to the pool, and an empty queue stays as a one-line strip instead of vanishing

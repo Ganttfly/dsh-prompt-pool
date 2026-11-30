@@ -93,7 +93,10 @@ the conversation, so the agent gets a precise instruction and you do not lose th
   inline marker and the opening contract switches to match; the plan-first contract then says the marked
   ones are the exception. The body is regenerated as the selection or the per-row choice changes,
   unless you edited it yourself, in which case the card offers **Regenerate** instead of overwriting your
-  words. The card sends directly, never through the composer, and the toast offers **Undo** for the prompts
+  words. The card is laid out like the annotation preview: title, **N selected** and **Clear selection** on
+  the left, **Cancel** / **Save as prompt** / **Send** on the right, and a one-line hint above the body.
+  **Save as prompt** parks the compiled batch as a prompt in the pool; the card stays open either way.
+  Sending goes straight out, never through the composer, and the toast offers **Undo** for the prompts
   it used up. Cancelling leaves the mode and drops the ticks. Only one exit works at a time: while the queue
   holds a pending send, **Select** is disabled with the reason in its tooltip; while the summary card is
   open, the queue is frozen.

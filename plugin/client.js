@@ -244,14 +244,19 @@ window.__ModuleLoader__.load({
       'summary.count': '已选 {n} 条',
       'summary.queueLocked': '先发送或清空队列（队列里还有 {n} 条）',
       'summary.title': '汇总提示词',
-      'summary.chip': '{n} 条 · 约 {m} 字',
       'summary.note': '本次汇总说明（可选）',
       'summary.notePlaceholder': '例如：先做第 2 条，第 3 条依赖它的结果',
+      'summary.previewHint': '按当前勾选和每行的选项生成；可直接修改。',
+      'summary.clear': '清空选择',
+      'summary.savePrompt': '存成提示词',
+      'summary.saved': '已存成提示词',
       'summary.stale': '正文已手动改过，上面这处改动还没并进去',
       'summary.regenerate': '重新生成',
       'summary.mode': '怎么做',
       'summary.mode.plan': '先出方案（不改文件）',
+      'summary.mode.plan.short': '先出方案',
       'summary.mode.execute': '立即实施（并报告结果）',
+      'summary.mode.execute.short': '立即实施',
       'summary.mark.execute': '【立即实施】',
       'summary.send': '发送',
       'summary.sending': '正在发送…',
@@ -610,14 +615,19 @@ window.__ModuleLoader__.load({
       'summary.count': '{n} selected',
       'summary.queueLocked': 'Send or clear the queue first ({n} still in it)',
       'summary.title': 'Prompt summary',
-      'summary.chip': '{n} item(s) · about {m} words',
       'summary.note': 'Note for this batch (optional)',
       'summary.notePlaceholder': 'e.g. do #2 first, #3 depends on its result',
+      'summary.previewHint': "Built from your ticks and each row's route; edit freely.",
+      'summary.clear': 'Clear selection',
+      'summary.savePrompt': 'Save as prompt',
+      'summary.saved': 'Saved as a prompt',
       'summary.stale': 'You edited the text, so this change is not merged in yet',
       'summary.regenerate': 'Regenerate',
       'summary.mode': 'How',
       'summary.mode.plan': 'Plan first (no file changes)',
+      'summary.mode.plan.short': 'Plan first',
       'summary.mode.execute': 'Do it now (and report)',
+      'summary.mode.execute.short': 'Do it now',
       'summary.mark.execute': '[Do it now]',
       'summary.send': 'Send',
       'summary.sending': 'Sending…',
@@ -3171,12 +3181,13 @@ window.__ModuleLoader__.load({
                     role: 'radio',
                     className: 'pp-summary-mode',
                     'data-active': on ? 'true' : 'false',
+                    title: value === 'plan' ? translate('summary.mode.plan') : translate('summary.mode.execute'),
                     'aria-checked': on ? 'true' : 'false',
                     onClick: (event) => {
                       event.stopPropagation();
                       if (onSummaryMode) onSummaryMode(item, value);
                     },
-                  }, h('span', { className: 'pp-radio', 'aria-hidden': true }), value === 'plan' ? translate('summary.mode.plan') : translate('summary.mode.execute'));
+                  }, h('span', { className: 'pp-radio', 'aria-hidden': true }), value === 'plan' ? translate('summary.mode.plan.short') : translate('summary.mode.execute.short'));
                 }),
               )
             : null,
@@ -3323,16 +3334,40 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'pp-review-headline' },
                   h('strong', null, translate('summary.title')),
-                  h('span', { className: 'pp-review-chip' }, translate('summary.chip', { n: entries.length, m: summaryChars(text) })),
+                  h('span', { className: 'pp-review-chip' }, translate('summary.count', { n: entries.length })),
+                  entries.length > 0
+                    ? h('button', {
+                        type: 'button',
+                        className: 'pp-note-link pp-review-select-link',
+                        disabled: props.busy,
+                        onClick: () => { if (!props.busy && props.onClear) props.onClear(); },
+                      }, translate('summary.clear'))
+                    : null,
                 ),
               ),
               h('span', { className: 'pp-notes-grow' }),
-              h('button', {
-                type: 'button',
-                className: 'pp-review-close',
-                title: translate('note.cancel'),
-                onClick: props.onClose,
-              }, icon('close')),
+              h(
+                'span',
+                { className: 'pp-review-head-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'pp-note-link pp-review-select-link pp-review-cancel',
+                  disabled: props.busy,
+                  onClick: () => { if (!props.busy) props.onClose(); },
+                }, translate('note.cancel')),
+                h('button', {
+                  type: 'button',
+                  className: 'pp-note-btn pp-review-secondary',
+                  disabled: props.busy || entries.length === 0 || text.trim() === '',
+                  onClick: () => { if (props.onSave) props.onSave(text); },
+                }, translate('summary.savePrompt')),
+                h('button', {
+                  type: 'button',
+                  className: 'pp-note-btn pp-note-btn-primary',
+                  disabled: props.busy || entries.length === 0 || text.trim() === '',
+                  onClick: () => props.onConfirm(text),
+                }, props.busy ? translate('summary.sending') : translate('summary.send')),
+              ),
             ),
           ),
           h(
@@ -3343,18 +3378,23 @@ window.__ModuleLoader__.load({
               : h(
                   'div',
                   { className: 'pp-review-preview-wrap' },
-                  stale
-                    ? h(
-                        'div',
-                        { className: 'pp-review-preview-hint pp-summary-stale' },
-                        h('span', null, translate('summary.stale')),
-                        h('button', {
-                          type: 'button',
-                          className: 'pp-link',
-                          onClick: () => { setManual(null); setManualFrom(null); },
-                        }, translate('summary.regenerate')),
-                      )
-                    : null,
+                  h(
+                    'div',
+                    { className: 'pp-review-preview-hint' },
+                    h(
+                      'span',
+                      { className: stale ? 'pp-review-stale' : 'pp-review-hint-text' },
+                      stale ? translate('summary.stale') : translate('summary.previewHint'),
+                    ),
+                    entries.length > 8
+                      ? h('span', { className: 'pp-hint pp-summary-batch' }, translate('summary.batch', { n: entries.length }))
+                      : null,
+                    h('button', {
+                      type: 'button',
+                      className: 'pp-note-link pp-review-refresh',
+                      onClick: () => { setManual(null); setManualFrom(null); },
+                    }, translate('summary.regenerate')),
+                  ),
                   images.length > 0
                     ? h(
                         'div',
@@ -3389,25 +3429,6 @@ window.__ModuleLoader__.load({
                     },
                   }),
                 ),
-          ),
-          h(
-            'div',
-            { className: 'pp-review-actions' },
-            entries.length > 8
-              ? h('span', { className: 'pp-hint pp-summary-batch' }, translate('summary.batch', { n: entries.length }))
-              : null,
-            h('span', { className: 'pp-grow' }),
-            h('button', {
-              type: 'button',
-              className: 'pp-note-btn pp-review-cancel',
-              onClick: props.onClose,
-            }, translate('note.cancel')),
-            h('button', {
-              type: 'button',
-              className: 'pp-note-btn pp-note-btn-primary',
-              disabled: props.busy || entries.length === 0 || text.trim() === '',
-              onClick: () => props.onConfirm(text),
-            }, props.busy ? translate('summary.sending') : translate('summary.send')),
           ),
         ),
       );
@@ -5135,6 +5156,36 @@ window.__ModuleLoader__.load({
       const setSummaryModeOf = (item, mode) => {
         setSummaryModes((current) => ({ ...current, [item.id]: mode === 'execute' ? 'execute' : 'plan' }));
       };
+      const clearSelection = () => {
+        setSelection([]);
+        setSummaryModes({});
+      };
+      // Save the compiled batch as one prompt. The card stays open so a batch
+      // can be parked first, sent later, or sent twice from the same picks.
+      const saveSummaryPrompt = (summaryText) => {
+        const body = typeof summaryText === 'string' ? summaryText.trim() : '';
+        if (!body) return;
+        const now = Date.now();
+        const item = {
+          id: uid(),
+          group: currentWorkspaceId ? 'workspace:' + currentWorkspaceId : '',
+          title: '',
+          body,
+          type: '',
+          images: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        poolActions.add(item);
+        flash({
+          kind: 'ok',
+          text: translate('summary.saved'),
+          undo: () => {
+            poolActions.remove(item.id);
+            setStatus(null);
+          },
+        });
+      };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
       // kept while the mode is open (re-picking after a close is easy; losing a
@@ -5900,6 +5951,8 @@ window.__ModuleLoader__.load({
                       busy: summaryBusy,
                       onNote: setSummaryNote,
                       onClose: closeSummary,
+                      onClear: clearSelection,
+                      onSave: saveSummaryPrompt,
                       onConfirm: confirmSummary,
                       onOpenImage: openImage,
                     })
@@ -11013,6 +11066,36 @@ window.__ModuleLoader__.load({
       const setSummaryModeOf = (item, mode) => {
         setSummaryModes((current) => ({ ...current, [item.id]: mode === 'execute' ? 'execute' : 'plan' }));
       };
+      const clearSelection = () => {
+        setSelection([]);
+        setSummaryModes({});
+      };
+      // Save the compiled batch as one prompt. The card stays open so a batch
+      // can be parked first, sent later, or sent twice from the same picks.
+      const saveSummaryPrompt = (summaryText) => {
+        const body = typeof summaryText === 'string' ? summaryText.trim() : '';
+        if (!body) return;
+        const now = Date.now();
+        const item = {
+          id: uid(),
+          group: currentWorkspaceId ? 'workspace:' + currentWorkspaceId : '',
+          title: '',
+          body,
+          type: '',
+          images: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        poolActions.add(item);
+        flash({
+          kind: 'ok',
+          text: translate('summary.saved'),
+          undo: () => {
+            poolActions.remove(item.id);
+            setStatus(null);
+          },
+        });
+      };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
       // kept while the mode is open (re-picking after a close is easy; losing a
@@ -11657,6 +11740,8 @@ window.__ModuleLoader__.load({
                     busy: summaryBusy,
                     onNote: setSummaryNote,
                     onClose: closeSummary,
+                    onClear: clearSelection,
+                    onSave: saveSummaryPrompt,
                     onConfirm: confirmSummary,
                     onOpenImage: openImage,
                   })
@@ -12408,11 +12493,11 @@ window.__ModuleLoader__.load({
       '.pp-summary-options .pp-input{flex:1 1 200px;min-width:120px}' +
       // Routing sits inside the ticked row: two pills under the prompt's text,
       // one of them on, the same shape the annotation card uses per note.
-      '.pp-row-exec{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}' +
-      '.pp-summary-mode{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink-2);font:inherit;font-size:11.5px;cursor:pointer}' +
-      '.pp-summary-mode[data-active="true"]{border-color:color-mix(in srgb,var(--pp-note-accent) 45%,var(--pp-line));color:var(--pp-ink);background:color-mix(in srgb,var(--pp-note-accent) 8%,transparent)}' +
-      '.pp-radio{width:9px;height:9px;flex:none;border:1.5px solid currentColor;border-radius:50%}' +
-      '.pp-summary-mode[data-active="true"] .pp-radio{border-color:var(--pp-note-accent);background:var(--pp-note-accent);box-shadow:inset 0 0 0 1.5px var(--pp-surface)}' +
+      '.pp-row-exec{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:6px;padding:2px;border:1px solid var(--pp-line);border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 2%,transparent)}' +
+      '.pp-summary-mode{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border:none;border-radius:999px;background:transparent;color:var(--pp-ink-2);font:inherit;font-size:10.5px;cursor:pointer;transition:background .15s,color .15s}' +
+      '.pp-summary-mode[data-active="true"]{color:var(--pp-accent);background:color-mix(in srgb,var(--pp-accent) 10%,transparent)}' +
+      '.pp-radio{width:11px;height:11px;flex:none;border:1.5px solid currentColor;border-radius:50%}' +
+      '.pp-summary-mode[data-active="true"] .pp-radio{border-color:var(--pp-accent);background:var(--pp-accent);box-shadow:inset 0 0 0 1.5px var(--pp-surface)}' +
       '.pp-summary-batch{color:var(--pp-note-ink-2);font-size:10.5px}' +
       '.pp-tray-ws{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}' +
       '.pp-note-bubble .pp-hint,.pp-notes .pp-hint{color:var(--pp-note-ink-2);font-size:11px;line-height:1.5}' +

@@ -191,9 +191,13 @@ const failures = [];
           resetHooks();
           const Composer = routed.type;
           let confirmed = null;
+          let saved = null;
+          let cleared = false;
           const cardProps = {
             ...routed.props,
             onConfirm: (text) => { confirmed = text; },
+            onSave: (text) => { saved = text; },
+            onClear: () => { cleared = true; },
           };
           const cardNodes = (props) => {
             resetHooks();
@@ -211,6 +215,17 @@ const failures = [];
           if (initial.indexOf('1. first') < 0 || initial.indexOf('2. summary.mark.execute second') < 0) {
             failures.push('the summary draft does not mark the entries in order');
           }
+          const hint = preview.find(
+            (node) => Array.isArray(node.children) && node.children.indexOf('summary.previewHint') >= 0,
+          );
+          if (!hint) failures.push('the summarize card does not say how the text is built');
+          const clear = preview.find(
+            (node) => node.type === 'button'
+              && Array.isArray(node.children) && node.children.indexOf('summary.clear') >= 0,
+          );
+          if (!clear) failures.push('the summarize card has no clear-selection action');
+          else clear.props.onClick();
+          if (!cleared) failures.push('clearing the selection did not reach the page');
           const edit = preview.find((node) => node.type === 'textarea');
           if (!edit) failures.push('the summary draft is not editable');
           else {
@@ -223,6 +238,14 @@ const failures = [];
               (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
             );
             if (!stale) failures.push('a rewritten draft does not offer to regenerate');
+            const save = preview.find(
+              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-review-secondary') >= 0,
+            );
+            if (!save) failures.push('the summarize card cannot save the batch as a prompt');
+            else {
+              save.props.onClick();
+              if (saved !== 'edited summary') failures.push('saving the batch did not take the edited text');
+            }
             const send = preview.find(
               (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
             );

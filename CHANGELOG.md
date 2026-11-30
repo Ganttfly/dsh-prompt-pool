@@ -17,7 +17,10 @@ All notable changes to this project are documented here. The format follows
   character total, an editable body built one numbered block per prompt, an optional note on how the parts
   relate. The routing lives on the rows rather than the card: entries switched to **Execute now** carry an
   inline **【立即实施】** tag and the opening contract switches to the execute form, while a plan-only batch says
-  the plan is the default. It regenerates as the selection or a row's route changes unless
+  the plan is the default. The card now mirrors the annotation preview card: count and **Clear selection** in the
+  header, **Cancel** / **Save as prompt** / **Send** on the right, and a one-line hint plus **Regenerate** above
+  the body — **Save as prompt** parks the compiled batch in the pool without closing the card.
+  It regenerates as the selection or a row's route changes unless
   the body was edited by hand, in which case it offers **Regenerate**; it sends directly, never through the
   composer, and offers **Undo** for the prompts it used up.
 - `tools/verify/verify-release-failure.js` — a release whose host refuses the submission drains the queue
