@@ -42,6 +42,16 @@ The header row above spells out the scope of the destination in view — **Promp
 **Annotations · This session only**, **Shared · Shared across workspaces** — in the amber or blue of the tab
 it describes.
 
+![The help card built into the plugin: annotations on the left, prompts on the right](docs/images/help-card.zh.png)
+
+**The help card ships with the plugin.** **How it works**, in the page and panel headers, opens this two-column
+card whenever the pool needs explaining. The left half is annotation: a long reply is hard to read and the
+questions, decisions and ideas in it scatter — select the words and right-click **Select to annotate**, or start
+**Continuous** and keep clicking passages, then summarize the checked notes into one prompt. The right half is the
+pool: jot an idea down as it comes, save an instruction once and send it whenever, and line several steps up in an
+ordered queue so multi-step work stays manageable. (The screenshot shows the Chinese UI; the card is localized,
+and so is everything around it.)
+
 ## Why a prompt pool?
 
 Working with an agent is rarely one prompt. The friction sits between messages:
