@@ -1,6 +1,5 @@
-// Proves a failed release does not leave dead rows in the queue: a queue that
-// fails has to drain, otherwise it locks the summary forever. Rows go home to
-// the pool, and a row with no pool item of its own (an annotation) gets one.
+// Proves a failed release touches nothing: rows it never sent stay queued, and
+// no source row is retired, because each source was settled when its copy was taken.
 const fs = require('fs');
 const path = require('path');
 
@@ -162,22 +161,17 @@ const failures = [];
       // the wrong reason; the refusing host is what this check is about.
       failures.push('the release took the composer path instead of the refusing host');
     }
-    if (current.tray.length !== 0) {
-      failures.push(`the failed queue ended as [${current.tray.map((row) => row.key).join(', ')}], expected empty`);
+    const keys = current.tray.map((row) => row.key).join(', ');
+    if (keys !== 'k1, k2, k3') {
+      failures.push(`the failed queue ended as [${keys}], expected [k1, k2, k3]`);
     }
     const bodies = current.items.map((item) => item.body);
-    if (bodies.indexOf('first') < 0 || bodies.indexOf('second') < 0) {
-      failures.push('the failed rows did not keep their pool items');
-    }
-    if (bodies.indexOf('a note that was never sent') < 0) {
-      failures.push('a failed annotation was dropped instead of landing in the pool');
-    }
-    if (current.items.length !== 3) {
-      failures.push(`the pool ended with ${current.items.length} items, expected 3`);
+    if (bodies.length !== 2 || bodies.indexOf('first') < 0 || bodies.indexOf('second') < 0) {
+      failures.push(`a failed release changed the pool: [${bodies.join(', ')}]`);
     }
   }
 
   for (const failure of failures) console.error('[fail]', failure);
-  console.log(failures.length === 0 ? '[ok] a failed release drains the queue back into the pool' : `[fail] ${failures.length} check(s)`);
+  console.log(failures.length === 0 ? '[ok] a failed release leaves the queue and the pool untouched' : `[fail] ${failures.length} check(s)`);
   if (failures.length > 0) process.exitCode = 1;
 })();

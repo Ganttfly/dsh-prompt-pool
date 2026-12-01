@@ -133,28 +133,37 @@ const ITEMS = [
   { id: 'i2', group: 'workspace:w1', title: '二', body: '第二条', images: [], type: '' },
 ];
 
-// 1. No entries: the strip stays, and it is not the full card.
+// The composer at the foot is the only card: the queue lists above it, the
+// body below it, and nothing is hidden behind a mode switch.
+
+const TAIL = [
+  { key: 'k1', itemId: 'i1', body: '第一条', images: [], type: 'prompt', source: null },
+  { key: 'k2', itemId: 'i2', body: '第二条', images: [], type: 'prompt', source: null },
+];
+const textareaOf = (tree) => byClass(tree, 'pp-compose-text')[0] || null;
+const checkboxes = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
+  && String((node.props || {}).className || '').split(' ').indexOf('pp-check') >= 0);
+const pills = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
+  && String((node.props || {}).className || '').split(' ').indexOf('pp-summary-mode') >= 0);
+
+// 1. An empty queue keeps the composer, with no rows and no send.
 {
   const tree = load({}, ITEMS, []);
-  if (byClass(tree, 'pp-queue-strip-empty').length !== 1) fail('the empty queue lost its strip');
-  if (byClass(tree, 'pp-summary-strip').length !== 1) fail('the foot does not offer the summary strip');
-  if (!texts(tree, []).includes('tray.emptyStrip')) fail('the empty strip does not say how to fill it');
-  if (byClass(tree, 'pp-tray').length !== 0) fail('the empty queue still renders the full tray');
-  if (texts(tree, []).includes('tray.release')) fail('the empty queue still offers a send button');
+  if (byClass(tree, 'pp-chip').length !== 0) fail('an empty queue rendered rows');
+  const area = textareaOf(tree);
+  if (!area) fail('the empty queue lost the composer');
+  else if (area.props.value !== '') fail('the empty composer is not empty');
+  if (!area || area.props.placeholder !== 'summary.idleHint') fail('the idle composer does not say how to fill it');
+  const send = nodes(tree, []).find((node) => node.type === 'button'
+    && String((node.props || {}).className || '').indexOf('pp-primary') >= 0
+    && texts(node, []).indexOf('summary.send') >= 0);
+  if (!send) fail('the composer has no send button');
+  else if (!send.props.disabled) fail('the empty composer offers to send');
 }
 
-// 2. The strip does not depend on the collapse switch: an expanded preference
-//    cannot open an empty card.
+// 2. A queued prompt wears its type mark, not a word chip.
 {
-  const tree = load({ queueCollapsed: false }, ITEMS, []);
-  if (byClass(tree, 'pp-queue-strip-empty').length !== 1) fail('an empty queue opened as a card although nothing is queued');
-  if (byClass(tree, 'pp-tray').length !== 0) fail('an empty queue with queueCollapsed=false rendered the tray body');
-}
-
-// 3. A queued prompt wears its type mark, not the word chip.
-{
-  const tray = [{ key: 'k1', itemId: 'i1', body: '第一条', images: [], type: 'prompt', source: null }];
-  const tree = load({ queueCollapsed: false }, ITEMS, tray);
+  const tree = load({}, ITEMS, [TAIL[0]]);
   const marks = chipMarks(tree);
   if (marks.length !== 1) fail(`a one-row queue rendered ${marks.length} type mark(s), expected 1`);
   else {
@@ -163,16 +172,15 @@ const ITEMS = [
     if (marks[0].props.title !== 'prompt.type.idea') fail(`the idea mark titled "${marks[0].props.title}"`);
   }
   if (byClass(tree, 'pp-chip-source').length !== 0) fail('the word chip is still rendered next to the mark');
-  if (texts(tree, []).includes('tray.source.prompt')) fail('the row still spells out "Prompt" beside the mark');
 }
 
-// 4. An annotation row wears the annotation's own kind.
+// 3. An annotation row wears the annotation's own kind.
 {
   const tray = [{
     key: 'k2', itemId: '', body: '【原文】x', images: [], type: 'annotation',
     source: { noteId: 'n1', kind: 'disagree', quote: 'x', body: 'y', order: 1 },
   }];
-  const tree = load({ queueCollapsed: false }, ITEMS, tray);
+  const tree = load({}, ITEMS, tray);
   const mark = chipMarks(tree)[0];
   if (!mark) fail('the annotation row rendered no mark');
   else {
@@ -181,29 +189,25 @@ const ITEMS = [
   }
 }
 
-// 5. A reviewed batch wears the summary mark; a prompt whose pool item is gone
-//    falls back to the plain prompt glyph instead of guessing a type.
+// 4. A reviewed batch wears the summary mark; a prompt whose pool item is gone
+//    falls back to the plain prompt glyph.
 {
   const tray = [
     { key: 'k3', itemId: '', body: '【原文】x', images: [], type: 'review', source: null },
     { key: 'k4', itemId: 'gone', body: '脱离池子的一条', images: [], type: 'prompt', source: null },
   ];
-  const tree = load({ queueCollapsed: false }, ITEMS, tray);
-  const chipNodes = byClass(tree, 'pp-chip');
+  const tree = load({}, ITEMS, tray);
   const marks = chipMarks(tree);
-  if (chipNodes.length !== 2) fail(`two queued rows rendered ${chipNodes.length} chip(s)`);
   if (marks.length !== 2) fail(`two queued rows rendered ${marks.length} mark(s)`);
   else {
     if (marks[0].props.name !== 'review') fail(`the reviewed batch wore "${marks[0].props.name}"`);
     if (marks[1].props.name !== 'prompt') fail(`the orphaned prompt wore "${marks[1].props.name}", expected prompt`);
-    if (marks[1].props.title !== 'tray.source.prompt') fail(`the orphaned prompt titled "${marks[1].props.title}"`);
   }
 }
 
-// 6. A queued row can be reordered, edited and dropped — never duplicated. A
-//    second copy of a prompt is a new intent, and the queue's source is the pool.
+// 5. A queued row can be reordered, edited and dropped — never duplicated.
 {
-  const tree = load({ queueCollapsed: false }, ITEMS, [{ key: 'k1', itemId: 'i1', body: '第一条', images: [], type: 'prompt', source: null }]);
+  const tree = load({}, ITEMS, [TAIL[0]]);
   const chip = byClass(tree, 'pp-chip')[0];
   const actions = nodes(chip, []).filter((node) => typeof node.type === 'function' && node.type.name === 'IconButton' && node.props);
   const names = actions.map((node) => node.props.label);
@@ -214,47 +218,57 @@ const ITEMS = [
   if (source.includes('duplicateTray')) fail('the duplicate action survived in the actions object');
 }
 
-// 7. The summary strip is the only way into summary mode: ticking rows there is
-//    the only way to pick, and closing the card drops both the picks and the
-//    checkboxes.
+// 6. Ticking rows fills the composer in list order; the row's route marks its
+//    line; taking a pick back keeps the typed text and offers a regenerate.
 {
-  let tree = load({ queueCollapsed: false }, ITEMS, []);
-  if (byClass(tree, 'pp-summary-strip').length !== 1) fail('the foot did not offer the summary strip');
-  const enter = nodes(tree, []).find((node) => node.type === 'button'
-    && texts(node, []).indexOf('summary.enter') >= 0);
-  if (!enter) fail('the summary strip has no entry button');
+  let tree = load({}, ITEMS, []);
+  const checks = checkboxes(tree);
+  if (checks.length !== 2) fail(`the list offered ${checks.length} checkbox(es), expected 2`);
+  checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));
+  tree = paint();
+  let area = textareaOf(tree);
+  if (!area) fail('the composer vanished after ticking');
   else {
-    enter.props.onClick();
+    const value = String(area.props.value || '');
+    if (value.indexOf('1. 第一条') < 0) fail('the first pick is missing from the draft');
+    if (value.indexOf('2. 第二条') < 0) fail('the second pick is not numbered second');
+  }
+  const route = pills(tree).filter((pill) => texts(pill, []).indexOf('summary.mode.execute.short') >= 0);
+  if (route.length !== 2) fail(`the ticked rows rendered ${route.length} immediate pills, expected 2`);
+  else {
+    route[1].props.onClick({ stopPropagation() {} });
     tree = paint();
-    const checks = nodes(tree, []).filter((node) => node.type === 'button'
-      && String((node.props || {}).className || '').split(' ').indexOf('pp-check') >= 0);
-    if (checks.length !== 2) fail(`summary mode offered ${checks.length} checkbox(es), expected 2`);
-    if (byClass(tree, 'pp-summary-strip').length !== 0) fail('the summary strip stayed collapsed after entering the mode');
-    checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));
+    area = textareaOf(tree);
+    const value = String((area && area.props.value) || '');
+    if (value.indexOf('2. summary.mark.execute 第二条') < 0) fail('the second line lost its immediate mark');
+    if (value.indexOf('summary.mark.execute 第一条') >= 0) fail('the first line picked up the second row route');
+  }
+  area = textareaOf(tree);
+  area.props.onChange({ target: { value: 'edited draft' } });
+  tree = paint();
+  checks[0].props.onClick({ stopPropagation() {} });
+  tree = paint();
+  area = textareaOf(tree);
+  if (!area || area.props.value !== 'edited draft') fail('a fresh tick overwrote the typed draft');
+  const regenerate = nodes(tree, []).find((node) => node.type === 'button' && texts(node, []).indexOf('summary.regenerate') >= 0);
+  if (!regenerate) fail('a stale draft offers no way to regenerate');
+  else {
+    regenerate.props.onClick();
     tree = paint();
-    const card = nodes(tree, []).find((node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer');
-    if (!card) fail('the open summary card was not found');
-    else if ((card.props.entries || []).length !== 2) fail(`the card carried ${(card.props.entries || []).length} entries, expected 2`);
-    if (byClass(tree, 'pp-check').length !== 2) fail('the ticks did not survive the repaint');
-    if (byClass(tree, 'pp-summary-strip').length !== 0) fail('the strip stayed next to the open card');
-    if (card) {
-      card.props.onClose();
-      tree = paint();
-      if (byClass(tree, 'pp-check').length !== 0) fail('closing the card kept the checkboxes');
-      if (byClass(tree, 'pp-summary-strip').length !== 1) fail('closing the card did not restore the strip');
-    }
+    area = textareaOf(tree);
+    if (!area || String(area.props.value).indexOf('1. summary.mark.execute 第二条') < 0) fail('regenerating did not rebuild the draft');
   }
 }
 
-// 8. Source-level: the pieces this relies on are still in one place.
+// 7. Source-level: the pieces this relies on are still in one place.
 {
   if (!source.includes('function trayMarkOf(entry, items)')) fail('trayMarkOf is missing');
-  if (!source.includes('const mark = trayMarkOf(entry, items);')) fail('the row no longer asks trayMarkOf for its mark');
+  if (!source.includes('const mark = trayMarkOf(entry, props.items);')) fail('the row no longer asks trayMarkOf for its mark');
   if (source.includes('pp-chip-source')) fail('the word chip markup or its CSS survived');
-  if (!source.includes("'tray.emptyStrip'")) fail('the empty-strip copy is missing');
-  if (!source.includes("'.pp-queue-strip-empty{")) fail('the empty strip has no style of its own');
+  if (!source.includes("'.pp-compose{")) fail('the composer shell has no style of its own');
+  if (source.includes('pp-queue-strip-empty')) fail('the old empty-queue strip survived');
 }
 
 for (const message of failures) console.error('[fail]', message);
-console.log(failures.length === 0 ? '[ok] the empty queue keeps its strip and a row wears one mark' : '[fail] ' + failures.length + ' check(s)');
+console.log(failures.length === 0 ? '[ok] the composer is the one card, and a row wears one mark' : '[fail] ' + failures.length + ' check(s)');
 if (failures.length > 0) process.exitCode = 1;

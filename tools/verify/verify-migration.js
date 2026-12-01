@@ -105,7 +105,8 @@ check(!('hiddenWorkspaces' in cleaned.settings), 'hiddenWorkspaces survived the 
 check(!('workspace' in cleaned.settings.display), 'display.workspace survived the settings cleanup');
 check(cleaned.settings.order.join(',') === 'builtin,custom', `settings order is ${cleaned.settings.order.join(',')}`);
 check(cleaned.settings.showAllTab === false, 'unrelated settings were not preserved');
-check(cleaned.settings.keepAfterSend === false, 'the retention setting was not preserved');
+check(cleaned.settings.keepAfterInsert === false && cleaned.settings.keepAfterQueue === false && cleaned.settings.keepAfterSummary === false, 'a stored "delete" answer did not carry over to the three switches');
+check(!('keepAfterSend' in cleaned.settings), 'the retired keepAfterSend key survived the cleanup');
 console.log('[ok] old workspace-tab settings are cleaned and written back');
 
 const v2Raw = JSON.stringify({

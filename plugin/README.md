@@ -34,22 +34,24 @@ sequence to run. The pool keeps the note, the wording and the next action next t
   fallback for hosts without a sidebar
 - Prompts carry one optional type (decision / question / opinion / idea / supplement / to-do /
   inspiration) shown as a badge before the title
-- Two cards sit at the foot of the prompt list: the send queue, and a **Prompt summary** card; its right-hand
-  **Select** is the only way into summary mode — press it, and checkboxes appear on the rows while the card
-  opens. Ticked rows each grow a **Plan first** / **Execute now** pair, so one batch can mix both: marked
-  entries carry an inline tag and the opening contract switches to the execute form. The preview rebuilds
-  from the ticks and those choices in list order, with an optional note on how the parts relate; the header
-  carries **Clear selection** plus **Cancel** / **Save as prompt** / **Send**, so a batch can be parked in the
-  pool before it is sent. Only one exit runs at a time, and cancelling leaves the mode and drops the ticks
+- One always-open card at the foot of the prompt list: a status line (**N queued**, the workspace, **Clear**,
+  **Send**), the queue row by row, and an input box shaped like the composer. Every prompt row carries a
+  checkbox; ticked rows compile into the box in list order and each grows a **Plan first** / **Execute now**
+  pair, so one batch can mix both — marked entries carry an inline tag and the opening contract switches to
+  the execute form. The body rebuilds from the ticks and those choices unless you edited it, in which case it
+  offers **Regenerate**; an optional note says how the parts relate. **Add to queue** folds the box into one
+  queued entry, **Send** sends it, **Save as prompt** parks it in the pool, and **Undo** puts the used prompts
+  back
 - Send queue for prompts only: **+** adds a row at a time, rows move, edit or remove (a queued row is a
-  pending send, so it cannot create or copy), a release shows progress and Stop, anything unsent goes back
-  to the pool, and an empty queue stays as a one-line strip instead of vanishing
+  pending send, so it cannot create or copy), a release shows progress and Stop, anything unsent stays in the
+  queue, and an empty queue keeps only the status line
 - Shared pool keeps the built-in and custom groups; a family can be expanded, folded into one tab with its
   groups as chips, or hidden, and mixed lists name each row's group
 - Starter prompts follow the host language; Settings can reset them in the current interface language,
   keeping edited built-ins as ordinary items
 - Settings is one page with **Annotations** (three retention switches, each with Undo) and **Prompts**
-  (one retention switch for inserted and queued items, built-in reset, group order and display) sections
+  (three retention switches — insert, add to queue, send — all off by default, plus built-in reset, group
+  order and display) sections
 - Right-click on selected conversation text to copy it or save it into a group (the last destination leads
   the menu), and confirmations with undo for deletes and clears
 

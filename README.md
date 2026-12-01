@@ -19,20 +19,21 @@ destinations — **Annotations**, **Prompts** and **Shared**.
 a note to those exact words, or pick **Continuous** and click assistant blocks one after another: an amber
 outline and a `Paragraph · 42 chars` label mark the block before the note lands, and the pick keeps running,
 so the next block is one click away. The **Annotations** page lists the session's notes in transcript order —
-locate a passage, insert one note, edit a note in place, file it as a prompt. Select notes and choose
-**Summarize in one click** to open the **Prompt preview** card: checked rows, immediate execution and to-do
-routing, an editable prompt built from every annotation, and **Cancel** / **Save as prompt** / **Send** in
-its status bar.
+locate a passage, insert one note, edit a note in place, file it as a prompt. Open the annotation review card
+in the composer panel to send the batch: every note starts on **Plan first**, a note routed to **Execute now**
+carries an inline marker, the prompt is editable, and **Cancel** / **Save as prompt** / **Send** sit in the
+card's header.
 
 ![The Prompts destination: the current workspace's prompts and the send queue](docs/images/prompts-send-queue.png)
 
-**Prompts belong to the current workspace, and the queue is where they line up.** Each row leads with its
-optional type badge — Decision, Question, Opinion, Idea, Supplement, To-do or Inspiration — and carries
-insert, queue, duplicate and delete; clicking the title opens the editor. Two cards sit at the foot of the
-page: the **send queue** and a **Prompt summary** card. The queue starts as a one-line strip and always sends
-one at a time; the summary strip's **Select** button is the way into summary mode. A queued row wears the
-mark of what it is — a prompt's own type, the review glyph for a summarized batch, an annotation's kind —
-instead of repeating the word.
+**Prompts belong to the current workspace, and the foot of the page is where they go.** Each row leads with
+its optional type badge — Decision, Question, Opinion, Idea, Supplement, To-do or Inspiration — and carries a
+checkbox, insert, queue (`+`), duplicate and delete; clicking the title opens the editor. One card sits at the
+foot of the page and never collapses: a status line (`N queued`, the workspace, **Clear**, **Send**), the queue
+listed row by row, and an input box shaped like the composer. Ticked rows compile into that box in list order;
+`[Add to queue]` folds the box into a single queued entry, `[Send]` sends it. A queued row wears the mark of
+what it is — a prompt's own type, the review glyph for a summarized batch, an annotation's kind — instead of
+repeating the word.
 
 ![The Shared destination: the cross-workspace pool and its groups](docs/images/shared-pool.png)
 
@@ -75,31 +76,30 @@ the conversation, so the agent gets a precise instruction and you do not lose th
   text in place. The page header carries no copy action of its own, so the command sits beside the text it
   copies.
 - **The send queue** — prompts only, and only where prompts live: the **Prompts** and **Shared**
-  destinations and the panel's **Prompts** mode. **+** on a row adds it, one at a time; rows can be moved up
-  or down, edited or removed — a queued row is a pending send, not a second place to file prompts, so it
-  cannot create or copy anything. The queue belongs to the current workspace, so a prompt added while a
-  session is open still waits for whichever session you send from; the collapsed strip names that workspace
-  once you are in the shared view. Sending writes each prompt to the host's session queue and waits for the
-  previous one to be accepted; on a host without that queue it types into the composer instead. A release
-  shows progress and a **Stop** control, and the queue is locked until it finishes. Anything that does not
-  make it — a refused submission, a composer left occupied or edited — goes back to the pool rather than
-  disappearing, with the text you edited in the queue. Empty, the card collapses to a dashed one-line strip —
-  **Empty — use the ＋ control on a prompt row** — so the bottom of the list never shifts under the pointer.
-- **Two cards at the foot, two exits** — the queue strip sits above a summary strip whose right-hand
-  **Select** is the only way into summary mode. Press it and the card opens with a checkbox before every
-  prompt row; ticked rows also grow a **Plan first** / **Execute now** pair, defaulting to the plan, plus an
-  optional note on how the parts relate, and an editable body built one numbered block per prompt. The
-  choice sits inside the row it governs, so a batch can mix both. Entries marked **Execute now** carry an
-  inline marker and the opening contract switches to match; the plan-first contract then says the marked
-  ones are the exception. The body is regenerated as the selection or the per-row choice changes,
-  unless you edited it yourself, in which case the card offers **Regenerate** instead of overwriting your
-  words. The card is laid out like the annotation preview: title, **N selected** and **Clear selection** on
-  the left, **Cancel** / **Save as prompt** / **Send** on the right, and a one-line hint above the body.
-  **Save as prompt** parks the compiled batch as a prompt in the pool; the card stays open either way.
-  Sending goes straight out, never through the composer, and the toast offers **Undo** for the prompts
-  it used up. Cancelling leaves the mode and drops the ticks. Only one exit works at a time: while the queue
-  holds a pending send, **Select** is disabled with the reason in its tooltip; while the summary card is
-  open, the queue is frozen.
+  destinations and the panel's **Prompts** mode. **+** on a row adds it, one at a time; **Add to queue** in the
+  composer folds the box's text into one entry. Rows can be moved up or down, edited or removed — a queued row
+  is a pending send, not a second place to file prompts, so it cannot create or copy anything. The queue
+  belongs to the current workspace, so a prompt added while a session is open still waits for whichever
+  session you send from; the status line names that workspace once you are in the shared view. Sending writes
+  each prompt to the host's session queue and waits for the previous one to be accepted; on a host without that
+  queue it types into the composer instead. A release shows progress and a **Stop** control. Anything that does
+  not make it stays in the queue — nothing is moved back into the pool behind your back. Empty, the card keeps
+  only the status line, so the bottom of the list never shifts under the pointer.
+- **One box, two exits** — the foot of the page is a single always-open card: a status line, the queue, and an
+  input box shaped like the composer. Every prompt row carries a checkbox; ticked rows compile into the box in
+  list order, and enough rows grow a **Plan first** / **Execute now** pair on the row itself, defaulting to the
+  plan. The choice sits inside the row it governs, so a batch can mix both. Entries marked **Execute now**
+  carry an inline marker and the opening contract switches to match; the plan-first contract then says the
+  marked ones are the exception. The body is regenerated as ticks or per-row choices change, unless you edited
+  it yourself, in which case the box offers **Regenerate** instead of overwriting your words. **+ Note** adds
+  an optional line on how the parts relate. **Save as prompt** parks the compiled batch as a prompt in the
+  pool. **Send** goes straight out, never through the host's composer, and the toast offers **Undo** for the
+  prompts it used up. Ticks and a queued entry may overlap: sending twice sends twice, and the retention
+  switches decide what leaves the pool, not the plugin.
+- **Retention switches** — three, one per way a prompt can be used: after **insert**, after **add to queue**,
+  after **send**. All three are off by default: each action consumes the entry and removes it from the pool at
+  that moment, with an **Undo** toast. Turn one on to keep a copy — handy for a standing instruction you insert
+  over and over.
 - **Annotate while you read** — select a passage in an assistant reply and right-click **Select to
   annotate**, then pick a kind from the submenu: note, question, agree, disagree, idea, additional info or
   to-do. Write up to 500 full-width or 1,000 half-width characters, or leave the body empty for a
@@ -125,19 +125,18 @@ the conversation, so the agent gets a precise instruction and you do not lose th
   passage stays read-only. A newly added note scrolls into view and wears an amber **Just added** marker for
   a few seconds; saved notes keep a green marker. Notes belong to their session, survive reloads, and never
   appear in another conversation.
-- **Prompt preview** — **Summarize in one click** in the bottom bar opens the review card, which sits at the
-  bottom like the send queue, collapses to a strip and can be resized by dragging its top edge (double-click
-  to reset). Rows gain checkboxes, **Plan first** / **Execute now** routing and to-do routing; **Locate the
-  passage** stays, while insert / save / delete hide. The card is the prompt composer: it builds one numbered
-  block per checked annotation (its ID kept as `Agree-1`, `Question-2`, …), previews and edits the result, and
-  **Refresh** rebuilds it. The prompt opens with the response contract, one instruction per line: answer every
-  annotation by kind and keep its ID; respond only, never touch files or tasks, unless the item carries an
+- **Prompt preview** — **Summarize in one click** in the bottom bar opens the annotation review card. It sits
+  in the composer panel's dock, and its layout mirrors the prompt composer at the foot of the page. Rows gain
+  checkboxes and a per-note **Plan first** / **Execute now** pair (default plan); **Locate the passage** stays,
+  while insert / save / delete hide. The card is the prompt composer: it builds one numbered block per checked
+  annotation (its ID kept as `Agree-1`, `Question-2`, …), previews and edits the result, and **Refresh**
+  rebuilds it. The prompt opens with the response contract, one instruction per line: answer every annotation
+  by kind and keep its ID; respond only, never touch files or tasks, unless the item carries an
   【Execute now…】 marker — every note starts on **Plan first**, so only the ones you route to **Execute now**
   get the marker; when executing, finish that item's answer first, then do exactly what was asked and
   report; ask instead of guessing when a quote is only an option or an incomplete fragment. The header
-  splits by purpose — chips and **Select all** / **Clear** on the left, shown only when they can act;
-  **Cancel**, **Save as prompt** and **Send** on the right. Cancel leaves summary mode, collapses the card
-  and changes nothing else. Annotations never enter the send queue, and no single note has a send button.
+  splits by purpose — chips and **Clear selection** on the left; **Cancel**, **Save as prompt** and **Send**
+  on the right. Annotations never enter the send queue, and no single note has a send button.
 - **Filing a note as a prompt** — with a sidebar page present, the pool switches to **Prompts** and opens its
   own editor with the draft written: a two-line 【原文】 / 【批注】 body, a blank title, the type that answers
   the note's kind (an agreement files as a decision, a disagreement or a comment as an opinion, the rest by
@@ -179,9 +178,10 @@ the conversation, so the agent gets a precise instruction and you do not lose th
 - **Settings** — one destination page with two sections, opening on **Annotations**. **Annotations** holds
   the three retention switches — keep a note after it is inserted into the composer (on by default), after a
   summary sends it away (off by default), and after it is filed as a prompt; when a switch is off the marks
-  leave the list and the toast offers **Undo**. **Prompts** holds one retention switch — keep an item in the
-  pool after using it, whether it was inserted or sent from the queue (on by default) — the built-in reset,
-  and the shared pool's group order and display. The plugin card carries only the
+  leave the list and the toast offers **Undo**. **Prompts** holds three retention switches — keep an item in
+  the pool after inserting it, after adding it to the queue, and after sending a summary; all three are off by
+  default, so each action consumes the entry at that moment and the toast offers **Undo** — plus the built-in
+  reset, and the shared pool's group order and display. The plugin card carries only the
   credits — author and repository — with the version beside its heading. Workspaces no longer have their own
   settings page: save and capture destinations are the current workspace plus the shared pool.
 - **Guarded destructive actions** — deleting an item, clearing the queue and removing a queued entry all ask
@@ -221,15 +221,15 @@ does not turn it on.
    in place. Tick the notes and press **Summarize** on the card; route each one to **Plan first** or
    **Execute now** in the card, edit the prompt if needed, then **Save as prompt** or **Send**. **Cancel**
    backs out with nothing changed.
-5. Press **+** on a prompt row to queue it — one row at a time, in the order you add them. Click the
-   collapsed queue strip to open it and reorder with the arrows, then **Send**.
-6. Or press **Select** on the summary strip at the foot: checkboxes appear on the prompt rows and the card
-   opens. Ticked rows grow their own **Plan first** / **Execute now** pair — leave a row on the plan and it
-   only asks for an approach, switch it and the entry is marked for immediate execution. The preview
-   rebuilds from the ticks and those choices as you change them — one numbered block per prompt, plus an
-   optional note on how the parts relate. Edit the body
-   if you like, then **Send**; the prompts it used leave the pool unless you kept them. A release can be
-   stopped while it runs, and anything not sent goes back to the pool.
+5. Press **+** on a prompt row to queue it — one row at a time, in the order you add them — or tick several
+   rows and press **Add to queue** in the box to fold them into one entry. The queue lists under the status
+   line; reorder with the arrows, then **Send**. Anything refused stays in the queue.
+6. Or tick prompts and let the input box at the foot build the batch: ticked rows grow their own **Plan
+   first** / **Execute now** pair — leave a row on the plan and it only asks for an approach, switch it and
+   the entry is marked for immediate execution. The box rebuilds from the ticks and those choices as you
+   change them — one numbered block per prompt, plus an optional note on how the parts relate. Edit the body
+   if you like, then **Send** (or **Save as prompt** to park it); the prompts it used leave the pool unless
+   the matching retention switch is on.
 
 ## Compatibility
 

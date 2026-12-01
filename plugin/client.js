@@ -166,8 +166,13 @@ window.__ModuleLoader__.load({
       'settings.tab.prompts': '提示词',
       'settings.back': '返回提示池',
       'settings.keep': '用过之后',
-      'settings.keepSend': '使用后，仍旧保留在池子中',
-      'settings.keepSendHint': '关闭后，插入成功的条目、以及队列里发送成功的条目都会从池子移出；提示条上的「撤销」可以恢复。',
+        'settings.keepInsert': '插入到输入框后，仍旧保留在池子中',
+        'settings.keepInsertHint': '关闭后，条目被插入到输入框就从池子移出；提示条上的「撤销」可以恢复。',
+        'settings.keepQueue': '加入队列后，仍旧保留在池子中',
+        'settings.keepQueueHint': '关闭后，条目一进队列就从池子移出——队列里那份就是唯一副本，清空队列前想清楚。',
+        'settings.keepSummary': '汇总发送或入队后，仍旧保留在池子中',
+        'settings.keepSummaryHint': '关闭后，参与这次汇总的条目在发送成功或加入队列后从池子移出。',
+        'status.queuedAndRemoved': '已加入待发送队列，并从池子移出',
       'settings.seedCard': '内置提示词',
       'settings.seedHint': '当前有 {builtin} 条内置提示词，其中 {edited} 条已编辑。重置只影响内置条目，自定义条目和队列不受影响。',
       'settings.seedLanguageZh': '中文',
@@ -231,53 +236,40 @@ window.__ModuleLoader__.load({
 
       'row.noCategory': '未分组',
       'tray.title': '待发送队列',
-      'tray.titleHint': '这里只放提示词；批注在「预览提示词」卡里直接发送或存成提示词。',
       'tray.source.prompt': '提示词',
       'tray.source.review': '汇总',
       'tray.source.annotation': '批注',
       'tray.selected': '共 {n} 条',
       'tray.release': '发送',
-      'tray.workspace': '队列 · 当前工作区：{name}',
-      'summary.enter': '选择',
-      'summary.enterTitle': '进入汇总模式：勾选提示词，汇总成一条',
       'summary.idleHint': '选中几条提示词，汇总成一条',
-      'summary.count': '已选 {n} 条',
-      'summary.queueLocked': '先发送或清空队列（队列里还有 {n} 条）',
       'summary.title': '汇总提示词',
-      'summary.note': '本次汇总说明（可选）',
       'summary.notePlaceholder': '例如：先做第 2 条，第 3 条依赖它的结果',
       'summary.previewHint': '按当前勾选和每行的选项生成；可直接修改。',
-      'summary.clear': '清空选择',
       'summary.savePrompt': '存成提示词',
       'summary.saved': '已存成提示词',
-      'summary.stale': '正文已手动改过，上面这处改动还没并进去',
       'summary.regenerate': '重新生成',
       'summary.mode': '怎么做',
       'summary.mode.plan': '先出方案（不改文件）',
       'summary.mode.plan.short': '先出方案',
       'summary.mode.execute': '立即实施（并报告结果）',
       'summary.mode.execute.short': '立即实施',
+      'summary.queueOne': '加入队列',
+      'summary.foot': '已选 {n} 条 · 约 {m} 字',
+      'summary.noteOpen': '＋说明',
+      'summary.noteClose': '收起说明',
+      'status.summaryQueued': '已加入待发送队列（{n} 条来源）',
       'summary.mark.execute': '【立即实施】',
       'summary.send': '发送',
-      'summary.sending': '正在发送…',
-      'summary.empty': '没有可汇总的条目',
-      'summary.attachments': '图片附件（{n}）：作为附件随汇总消息发送，不写入正文。',
-      'summary.batch': '已选 {n} 条，建议分批',
       'summary.intro.plan': '请在读完以下 {n} 条后，按编号顺序逐条回应。\n默认只给方案：说明你打算怎么做（改哪些文件、分几步），不要修改任何文件或执行任务。\n标了【立即实施】的条目例外——先说明你要做什么，再动手，再报告结果；条件不满足就不要动手，说明原因。\n若某条依赖前一条的结果，说明依赖关系；若某条信息不足，说明缺什么，不要猜。',
       'summary.intro.execute': '请在读完以下 {n} 条后，按编号顺序逐条处理。\n标了【立即实施】的条目先说明你要做什么，再执行，再报告结果；其余条目只给方案，不改文件、不执行。\n某条若因某种原因无法完成，应说明原因并继续下一条，不要因为一条失败就停下整个批次。',
       'summary.relation': '本批条目之间存在依赖或优先级关系，请综合考虑。汇总者的说明：',
       'tray.clearTitle': '清空待发送队列',
       'tray.clearConfirm': '队列里的 {n} 条会被一起移出。',
       'tray.clearAction': '清空',
-      'tray.emptyStrip': '空着；在提示词行点「＋」加入。',
       'tray.remove': '移出',
       'tray.removeTitle': '移出这一条',
       'tray.removeConfirm': '移出后不可撤销；这条如果在队列里改过，改动不会保留。',
       'tray.removeAction': '移出',
-
-      'tray.collapseTitle': '收起待发送队列',
-      'tray.resize': '拖动调整高度，双击复位',
-      'tray.expandTitle': '展开待发送队列',
       'status.saved': '已存入池子',
       'status.savedPartial': '已存入池子，但这 {n} 个附件没有一起保存',
       'status.savedTo': '已存入「{group}」',
@@ -432,7 +424,7 @@ window.__ModuleLoader__.load({
       'status.insertFailed': '输入框刚被改动，请重试',
       'status.released': '已释放 {n} 条',
       'status.summarySent': '已发送汇总（{n} 条）',
-      'status.releaseStopped': '已释放 {n} 条；其余 {rest} 条没发出去，已退回池子',
+      'status.releaseStopped': '已释放 {n} 条；其余 {rest} 条仍在队列里',
       'status.draftBusy': '输入框里还有内容，先清空或存进池子再释放',
       'status.deleted': '已删除这条提示词',
       'status.cleared': '已清空 {n} 条待发送',
@@ -443,7 +435,7 @@ window.__ModuleLoader__.load({
       'release.stop': '停止',
       'release.stopping': '正在停止…',
       'status.releaseHalted': '已停止：发送了 {n} 条，剩余 {rest} 条还在队列里',
-      'status.releaseFailed': '队列提交失败：已发送 {n} 条，其余 {rest} 条已退回池子',
+      'status.releaseFailed': '队列提交失败：已发送 {n} 条，其余 {rest} 条仍在队列里',
       'status.queueFailed': '提交到队列失败',
       'status.releasing': '正在释放 {n} 条…',
     };
@@ -538,8 +530,13 @@ window.__ModuleLoader__.load({
       'settings.tab.prompts': 'Prompts',
       'settings.back': 'Back to prompt pool',
       'settings.keep': 'After use',
-      'settings.keepSend': 'Keep it in the pool after using it',
-      'settings.keepSendHint': 'Turned off, an item leaves the pool once it is inserted, or once the queue has sent it; the toast offers an undo.',
+        'settings.keepInsert': 'Keep it in the pool after inserting it',
+        'settings.keepInsertHint': 'Turned off, an item leaves the pool as soon as it is inserted; the toast offers an undo.',
+        'settings.keepQueue': 'Keep it in the pool after queueing it',
+        'settings.keepQueueHint': 'Turned off, an item leaves the pool the moment it is queued — the queued copy is then the only one.',
+        'settings.keepSummary': 'Keep it in the pool after a summary',
+        'settings.keepSummaryHint': 'Turned off, the rows behind a summary leave the pool once it is sent or queued.',
+        'status.queuedAndRemoved': 'Queued, and removed from the pool',
       'settings.seedCard': 'Built-in prompts',
       'settings.seedHint': 'The pool has {builtin} built-in prompts, {edited} of them edited. Resetting only touches built-ins; custom items and the queue are left alone.',
       'settings.seedLanguageZh': 'Chinese',
@@ -602,53 +599,40 @@ window.__ModuleLoader__.load({
 
       'row.noCategory': 'Ungrouped',
       'tray.title': 'Send queue',
-      'tray.titleHint': 'Prompts only; annotations are sent or saved from the Prompt preview card.',
       'tray.source.prompt': 'Prompt',
       'tray.source.review': 'Summary',
       'tray.source.annotation': 'Annotation',
       'tray.selected': '{n} prompt(s)',
       'tray.release': 'Send',
-      'tray.workspace': 'Queue · workspace: {name}',
-      'summary.enter': 'Select',
-      'summary.enterTitle': 'Enter summary mode: tick prompts and fold them into one',
       'summary.idleHint': 'Tick a few prompts to fold them into one',
-      'summary.count': '{n} selected',
-      'summary.queueLocked': 'Send or clear the queue first ({n} still in it)',
       'summary.title': 'Prompt summary',
-      'summary.note': 'Note for this batch (optional)',
       'summary.notePlaceholder': 'e.g. do #2 first, #3 depends on its result',
       'summary.previewHint': "Built from your ticks and each row's route; edit freely.",
-      'summary.clear': 'Clear selection',
       'summary.savePrompt': 'Save as prompt',
       'summary.saved': 'Saved as a prompt',
-      'summary.stale': 'You edited the text, so this change is not merged in yet',
       'summary.regenerate': 'Regenerate',
       'summary.mode': 'How',
       'summary.mode.plan': 'Plan first (no file changes)',
       'summary.mode.plan.short': 'Plan first',
       'summary.mode.execute': 'Do it now (and report)',
       'summary.mode.execute.short': 'Do it now',
+      'summary.queueOne': 'Add to queue',
+      'summary.foot': '{n} picked · about {m} chars',
+      'summary.noteOpen': '+ Note',
+      'summary.noteClose': 'Hide note',
+      'status.summaryQueued': 'Queued ({n} sources)',
       'summary.mark.execute': '[Do it now]',
       'summary.send': 'Send',
-      'summary.sending': 'Sending…',
-      'summary.empty': 'Nothing to summarize',
-      'summary.attachments': '{n} image(s) attached to the summary; not part of the text.',
-      'summary.batch': '{n} selected — consider splitting the batch',
       'summary.intro.plan': 'After reading the {n} items below, answer them in numbered order.\nBy default, plan only: say how you would do it (which files, which steps); do not modify any file or run any task.\nItems marked [Do it now] are the exception — say what you are going to do, then do it, then report the result; if the conditions are not met, do not act and explain why.\nIf an item depends on an earlier one, say so; if an item lacks information, say what is missing instead of guessing.',
       'summary.intro.execute': 'After reading the {n} items below, handle them in numbered order.\nItems marked [Do it now] first say what you are going to do, then do it, then report the result; all other items get a plan only, with no file changes and no execution.\nIf an item cannot be done for some reason, explain why and continue with the next one — do not stop the whole batch for a single failure.',
       'summary.relation': 'The items in this batch depend on each other or have a priority order. The note from whoever assembled them:',
       'tray.clearTitle': 'Clear the send queue',
       'tray.clearConfirm': 'All {n} queued items are removed at once.',
       'tray.clearAction': 'Clear',
-      'tray.emptyStrip': 'Empty — use the ＋ control on a prompt row.',
       'tray.remove': 'Remove',
       'tray.removeTitle': 'Remove this queued item',
       'tray.removeConfirm': 'This cannot be undone. Edits made to this queued copy are lost.',
       'tray.removeAction': 'Remove',
-
-      'tray.collapseTitle': 'Collapse the send queue',
-      'tray.resize': 'Drag to resize; double-click to reset',
-      'tray.expandTitle': 'Expand the send queue',
       'status.saved': 'Saved to the pool',
       'status.savedPartial': 'Saved to the pool; {n} attachment(s) were not captured',
       'status.savedTo': 'Saved to {group}',
@@ -803,7 +787,7 @@ window.__ModuleLoader__.load({
       'status.insertFailed': 'The composer changed underneath; try again',
       'status.released': 'Released {n}',
       'status.summarySent': 'Sent a summary of {n} item(s)',
-      'status.releaseStopped': 'Released {n}; {rest} went back to the pool because the composer was busy or edited',
+      'status.releaseStopped': 'Released {n}; {rest} are still in the queue',
       'status.draftBusy': 'The composer still has text. Clear it or save it to the pool first.',
       'status.deleted': 'Deleted this item',
       'status.cleared': 'Cleared {n} queued items',
@@ -814,7 +798,7 @@ window.__ModuleLoader__.load({
       'release.stop': 'Stop',
       'release.stopping': 'Stopping…',
       'status.releaseHalted': 'Stopped: {n} sent, {rest} left in the queue',
-      'status.releaseFailed': 'Queueing failed: {n} sent, {rest} went back to the pool',
+      'status.releaseFailed': 'Queueing failed: {n} sent, {rest} are still in the queue',
       'status.queueFailed': 'Could not queue the prompt',
       'status.releasing': 'Releasing {n}…',
     };
@@ -2287,12 +2271,29 @@ window.__ModuleLoader__.load({
       return (tail || (typeof entry.name === 'string' ? entry.name : '')).slice(0, 24);
     }
 
-    /** One retention answer, migrated from the two switches it replaced. */
-    function keepAfterSendOf(settings) {
-      if (settings.keepAfterSend !== undefined) return settings.keepAfterSend !== false;
-      // Either switch saying "keep" wins: a surplus row is easy to delete, a
-      // lost one is not recoverable.
-      return settings.keepAfterInsert !== false || settings.keepAfterQueue !== false;
+    /**
+     * Each exit takes a copy, then asks whether the source row stays. Three
+     * answers now, all off by default: inserting into the composer, queueing,
+     * and compiling a summary. A stored answer wins; older shapes migrate to
+     * "keep", because a surplus row is easy to delete and a lost one is not.
+     */
+    function retentionOf(settings) {
+      // A stored pair from an older build keeps whatever it decided; a fresh
+      // profile starts with all three off, so every exit takes its copy away.
+      const stored = settings.keepAfterSend !== undefined
+        || settings.keepAfterInsert !== undefined
+        || settings.keepAfterQueue !== undefined;
+      const fallback = stored
+        ? (settings.keepAfterSend !== undefined
+          ? settings.keepAfterSend !== false
+          : settings.keepAfterInsert !== false || settings.keepAfterQueue !== false)
+        : false;
+      const pick = (value) => (value === undefined ? fallback : value !== false);
+      return {
+        insert: pick(settings.keepAfterInsert),
+        queue: pick(settings.keepAfterQueue),
+        summary: pick(settings.keepAfterSummary),
+      };
     }
 
     function normalizeSettings(raw) {
@@ -2301,6 +2302,7 @@ window.__ModuleLoader__.load({
       const modes = ['tabs', 'nested', 'hidden'];
       const defaults = { builtin: 'tabs', custom: 'tabs' };
       const stored = settings.display && typeof settings.display === 'object' ? settings.display : {};
+      const retention = retentionOf(settings);
       const display = {};
       for (const family of leaders) {
         const value = stored[family];
@@ -2311,8 +2313,6 @@ window.__ModuleLoader__.load({
       return {
         // The "all" tab is the catch-all view; hiding it leaves the group tabs.
         showAllTab: settings.showAllTab !== false,
-        // A queued batch starts as one quiet strip; expanding it is a choice.
-        queueCollapsed: settings.queueCollapsed !== false,
         // The group the right-click menu offered last, so it can lead the list.
         lastCaptureGroup: typeof settings.lastCaptureGroup === 'string' ? settings.lastCaptureGroup : '',
         // Annotations: where their markers draw, not what they hold.
@@ -2328,10 +2328,10 @@ window.__ModuleLoader__.load({
         // The kind the block picker stamps on a new annotation; the picker bar
         // lets the user change it, and the choice carries over next time.
         pickKind: typeof settings.pickKind === 'string' ? settings.pickKind : 'comment',
-        // Whether an item leaves the pool after it is used. Inserting and
-        // queueing used to ask separately; one answer covers both now, and a
-        // stored pair migrates as "keep it if either said keep".
-        keepAfterSend: keepAfterSendOf(settings),
+        // Each exit keeps or takes its source row, answered on its own line.
+        keepAfterInsert: retention.insert,
+        keepAfterQueue: retention.queue,
+        keepAfterSummary: retention.summary,
         // 0 keeps the default height; anything else is a dragged height in px.
         panelHeight: (() => {
           const value = Number(settings.panelHeight);
@@ -2345,11 +2345,6 @@ window.__ModuleLoader__.load({
         // 0 keeps the review card's default height; else a dragged px height.
         reviewHeight: (() => {
           const value = Number(settings.reviewHeight);
-          return Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 900) : 0;
-        })(),
-        // 0 keeps the Outbox card's default height; else a dragged px height.
-        trayHeight: (() => {
-          const value = Number(settings.trayHeight);
           return Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 900) : 0;
         })(),
         // A pinned panel ignores outside clicks and stays over the conversation.
@@ -3149,7 +3144,7 @@ window.__ModuleLoader__.load({
           : null,
         h(
           'div',
-          { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => { if (!selectable) (onMain || onStartEdit)(item); } },
+          { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => (onMain || onStartEdit)(item) },
           h(
             'div',
             { className: 'pp-title' },
@@ -3195,16 +3190,14 @@ window.__ModuleLoader__.load({
         // A list that mixes groups (the All tab, or a folded family) says which
         // group each row came from; a single group's list does not need it.
         showTag ? h('span', { className: 'pp-tag' }, clipLabel(groupLabelOf(item, categories, workspaces))) : null,
-        selectable
-          ? null
-          : h(
-              'div',
-              { className: 'pp-row-actions' },
-              h(RowActionIcon, { name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
-              h(RowActionIcon, { name: 'plus', label: translate('row.select'), onClick: () => onQueue(item) }),
-              h(RowActionIcon, { name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
-              h(RowActionIcon, { name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
-            ),
+        h(
+          'div',
+          { className: 'pp-row-actions' },
+          h(RowActionIcon, { name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
+          h(RowActionIcon, { name: 'plus', label: translate('row.select'), onClick: () => onQueue(item) }),
+          h(RowActionIcon, { name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
+          h(RowActionIcon, { name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
+        ),
       );
     }
 
@@ -3259,363 +3252,171 @@ window.__ModuleLoader__.load({
       return parts.join('\n\n');
     }
 
-    /**
-     * A batch of prompts, one message. The text is generated from the selection
-     * but the card owns it: editing is the point, and a later change offers to
-     * regenerate rather than silently overwriting what the user wrote.
-     */
-    /**
-     * The summary card, closed: a one-line strip whose right-hand action is the
-     * only way into summary mode. Picks exist only inside that mode, so closing
-     * the card drops them — there is no idle "selection" state to fall out of.
-     * It is plain markup, not a component, so the foot can render it without
-     * adding a hook scope that only exists in one state.
-     */
-    function renderSummaryStrip(props) {
+    /** The queue as a list: one row per message, in the order they will go. */
+    function renderQueueList(props) {
       const entries = Array.isArray(props.entries) ? props.entries : [];
-      const blocked = props.blocked === true;
+      if (entries.length === 0) return null;
       return h(
         'div',
-        { className: 'pp-queue-strip pp-summary-strip' },
-        h('span', { className: 'pp-queue-strip-action', 'aria-hidden': true }, icon('edit')),
-        h('span', { className: 'pp-queue-strip-title' }, translate('summary.title')),
-        h('span', { className: 'pp-hint' }, entries.length > 0
-          ? translate('summary.count', { n: entries.length })
-          : translate('summary.idleHint')),
-        h('button', {
-          type: 'button',
-          className: 'pp-primary pp-queue-send',
-          disabled: blocked,
-          title: blocked ? (props.blockedHint || '') : translate('summary.enterTitle'),
-          onClick: props.onEnter,
-        }, translate('summary.enter')),
-      );
-    }
-
-    /**
-     * The open summary card. Routing lives on each row (the way the annotation
-     * card routes each note), so the card itself only carries the note field,
-     * the preview and the actions.
-     */
-    function SummaryComposer(props) {
-      const entries = Array.isArray(props.entries) ? props.entries : [];
-      const height = Number(props.height) || 0;
-      const modes = props.modes && typeof props.modes === 'object' ? props.modes : {};
-      const generated = composePromptSummary(entries, { modes, note: props.note });
-      const [manual, setManual] = useState(null);
-      const [manualFrom, setManualFrom] = useState(null);
-      const text = manual == null ? generated : manual;
-      const stale = manual != null && manualFrom !== generated;
-      const images = normalizeImages(
-        entries.reduce((list, entry) => list.concat(entry.images || []), []),
-        Number.MAX_SAFE_INTEGER,
-      );
-      return h(
-        'div',
-        {
-          className: 'pp-page-foot pp-review-foot pp-merge-foot',
-          style: height ? { height: Math.round(height) + 'px', maxHeight: 'calc(100vh - 160px)' } : undefined,
-        },
-        h(
-          'div',
-          { className: 'pp-notes pp-notes-embedded pp-review' },
-          h('style', { key: 'css' }, NOTES_CSS),
-          h(
-            'div',
-            { className: 'pp-review-top' },
-            h(
+        { className: 'pp-tray' },
+        entries.map((entry, index) => {
+          if (props.editing && props.editing.key === entry.key) {
+            return h(
               'div',
-              { className: 'pp-review-head' },
-              h('span', { className: 'pp-review-mark', 'aria-hidden': true }, icon('edit')),
+              { key: entry.key, className: 'pp-edit', style: { margin: '4px 0' } },
+              h(MentionField, {
+                value: props.editing.body,
+                placeholder: translate('row.bodyPlaceholder'),
+                rows: 3,
+                autoFocus: true,
+                sessionId: props.sessionId,
+                onChange: (event) => props.setEditing((current) => (current ? { ...current, body: event.target.value } : current)),
+                onPasteImages: props.onPasteImages,
+                onKeyDown: (event) => {
+                  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                    event.preventDefault();
+                    props.onSaveEdit();
+                  }
+                },
+              }),
+              h(ImagePicker, {
+                images: props.editing.images || [],
+                onChange: (images) => props.setEditing((current) => (current ? { ...current, images } : current)),
+                onError: props.onError,
+                onOpen: props.onOpenImage,
+              }),
               h(
                 'div',
-                { className: 'pp-review-title' },
-                h(
-                  'div',
-                  { className: 'pp-review-headline' },
-                  h('strong', null, translate('summary.title')),
-                  h('span', { className: 'pp-review-chip' }, translate('summary.count', { n: entries.length })),
-                  entries.length > 0
-                    ? h('button', {
-                        type: 'button',
-                        className: 'pp-note-link pp-review-select-link',
-                        disabled: props.busy,
-                        onClick: () => { if (!props.busy && props.onClear) props.onClear(); },
-                      }, translate('summary.clear'))
-                    : null,
-                ),
+                { className: 'pp-edit-actions' },
+                h('button', { type: 'button', className: 'pp-mini', onClick: () => props.setEditing(null) }, translate('row.cancel')),
+                h('button', { type: 'button', className: 'pp-primary', onClick: props.onSaveEdit }, translate('row.save')),
               ),
-              h('span', { className: 'pp-notes-grow' }),
-              h(
-                'span',
-                { className: 'pp-review-head-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'pp-note-link pp-review-select-link pp-review-cancel',
-                  disabled: props.busy,
-                  onClick: () => { if (!props.busy) props.onClose(); },
-                }, translate('note.cancel')),
-                h('button', {
-                  type: 'button',
-                  className: 'pp-note-btn pp-review-secondary',
-                  disabled: props.busy || entries.length === 0 || text.trim() === '',
-                  onClick: () => { if (props.onSave) props.onSave(text); },
-                }, translate('summary.savePrompt')),
-                h('button', {
-                  type: 'button',
-                  className: 'pp-note-btn pp-note-btn-primary',
-                  disabled: props.busy || entries.length === 0 || text.trim() === '',
-                  onClick: () => props.onConfirm(text),
-                }, props.busy ? translate('summary.sending') : translate('summary.send')),
-              ),
-            ),
-          ),
-          h(
+            );
+          }
+          const mark = trayMarkOf(entry, props.items);
+          return h(
             'div',
-            { className: 'pp-review-pane', 'data-active': 'true' },
-            entries.length === 0
-              ? h('div', { className: 'pp-notes-empty' }, translate('summary.empty'))
-              : h(
-                  'div',
-                  { className: 'pp-review-preview-wrap' },
-                  h(
-                    'div',
-                    { className: 'pp-review-preview-hint' },
-                    h(
-                      'span',
-                      { className: stale ? 'pp-review-stale' : 'pp-review-hint-text' },
-                      stale ? translate('summary.stale') : translate('summary.previewHint'),
-                    ),
-                    entries.length > 8
-                      ? h('span', { className: 'pp-hint pp-summary-batch' }, translate('summary.batch', { n: entries.length }))
-                      : null,
-                    h('button', {
-                      type: 'button',
-                      className: 'pp-note-link pp-review-refresh',
-                      onClick: () => { setManual(null); setManualFrom(null); },
-                    }, translate('summary.regenerate')),
-                  ),
-                  images.length > 0
-                    ? h(
-                        'div',
-                        { className: 'pp-merge-attachments' },
-                        h('div', { className: 'pp-merge-attachments-label' }, translate('summary.attachments', { n: images.length })),
-                        h(ImageStrip, { images, compact: true, max: 8, onOpen: props.onOpenImage }),
-                      )
-                    : null,
-                  h(
-                    'div',
-                    { className: 'pp-summary-options' },
-                    h(
-                      'label',
-                      { className: 'pp-summary-field' },
-                      h('span', { className: 'pp-summary-label' }, translate('summary.note')),
-                      h('input', {
-                        className: 'pp-input',
-                        value: props.note || '',
-                        placeholder: translate('summary.notePlaceholder'),
-                        onChange: (event) => { if (props.onNote) props.onNote(event.target.value); },
-                      }),
-                    ),
-                  ),
-                  h('textarea', {
-                    className: 'pp-review-text',
-                    'aria-label': translate('summary.title'),
-                    value: text,
-                    spellCheck: false,
-                    onChange: (event) => {
-                      setManual(event.target.value);
-                      if (manualFrom == null) setManualFrom(generated);
-                    },
-                  }),
-                ),
-          ),
-        ),
+            { key: entry.key, className: 'pp-chip' },
+            h('span', { className: 'pp-chip-n' }, String(index + 1) + '.'),
+            h(TypeMark, { name: mark.name, title: mark.title, tone: mark.tone }),
+            h('div', { className: 'pp-chip-t', title: entry.body }, entry.body),
+            h(ImageStrip, { images: entry.images, compact: true, max: 4, onOpen: props.onOpenImage }),
+            h(
+              'div',
+              { className: 'pp-chip-actions' },
+              h(IconButton, { name: 'up', label: translate('row.up'), disabled: index === 0, onClick: () => poolActions.moveTray(entry.key, -1) }),
+              h(IconButton, { name: 'down', label: translate('row.down'), disabled: index === entries.length - 1, onClick: () => poolActions.moveTray(entry.key, 1) }),
+              h(IconButton, { name: 'edit', label: translate('row.edit'), onClick: () => props.setEditing({ key: entry.key, body: entry.body || '', images: normalizeImages(entry.images) }) }),
+              h(IconButton, { name: 'close', label: translate('tray.remove'), onClick: () => props.onRemove(entry) }),
+            ),
+          );
+        }),
       );
     }
 
-    /** The send-queue card, shared by the panel and the page. */
-    function renderTrayCard(props) {
-      const {
-        collapsed, busy, sessionId, trayRef, items,
-        height, cardRef, onResizeStart, onResizeBy, onResizeReset,
-        editing, setEditing, onSaveEdit, onPasteImages, onClear, onRelease,
-        onRemove, onOpenImage, onError, workspaceName, workspaceShort, locked,
-      } = props;
+    /**
+     * The one place a message is composed: the queue on top, the body below.
+     * Picking rows fills the body; typing takes it over, and a later change to
+     * the picks only offers to regenerate instead of overwriting what was typed.
+     */
+    function renderComposeShell(props) {
+      const note = props.note || '';
+      const noteOpen = props.noteOpen === true;
+      const editing = props.editing || null;
 
       const entries = Array.isArray(props.entries) ? props.entries : [];
+      const pickedEntries = Array.isArray(props.picked) ? props.picked : [];
+      const generated = pickedEntries.length > 0 ? composePromptSummary(pickedEntries, { modes: props.modes, note }) : '';
+      const text = props.manual == null ? generated : props.manual;
+      const stale = props.manual != null && props.manualFrom !== generated;
+      const picked = props.selectionCount || 0;
+      const busy = props.busy === true;
+      const canSend = text.trim() !== '';
 
-      // An empty queue keeps its place at the bottom. A card that vanishes and
-      // comes back makes the list jump under the pointer, and one line saying
-      // how to fill it is worth more than emptiness that looks like a bug.
-      if (entries.length === 0) {
-        return h(
-          'div',
-          { className: 'pp-queue-strip pp-queue-strip-empty' },
-          h('span', { className: 'pp-queue-strip-action', 'aria-hidden': true }, icon('queue')),
-          h('span', { className: 'pp-queue-strip-title' }, translate('tray.title')),
-          h('span', { className: 'pp-hint' }, translate('tray.emptyStrip')),
-        );
-      }
-
-      if (collapsed) {
-        return h(
-          'div',
-          { className: 'pp-queue-strip' },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pp-queue-open',
-              title: translate('tray.expandTitle'),
-              'aria-label': translate('tray.expandTitle'),
-              'aria-expanded': 'false',
-              onClick: () => poolActions.setSetting('queueCollapsed', false),
-            },
-            h('span', { className: 'pp-queue-strip-action' }, icon('chevronUp')),
-            h('span', { className: 'pp-queue-strip-title' }, workspaceShort ? translate('tray.workspace', { name: workspaceShort }) : translate('tray.title')),
-            h('span', { className: 'pp-hint' }, translate('tray.selected', { n: entries.length })),
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pp-primary pp-queue-send',
-              disabled: busy === true || locked === true,
-              onClick: onRelease,
-            },
-            translate('tray.release'),
-          ),
-        );
-      }
+      const editText = (value) => props.onEdit(value, generated);
+      const clearDraft = () => props.onReset();
+      const send = () => {
+        if (!canSend) return;
+        props.onSend(text);
+        clearDraft();
+      };
+      const enqueue = () => {
+        if (!canSend) return;
+        props.onQueue(text);
+        clearDraft();
+      };
 
       return h(
         'div',
-        {
-          className: 'pp-page-foot pp-tray-foot',
-          'data-resized': height > 0 ? 'true' : 'false',
-          ref: cardRef,
-          style: height ? { height: Math.round(height) + 'px', maxHeight: 'calc(100vh - 160px)' } : undefined,
-        },
-        h(
-          'div',
-          {
-            className: 'pp-tray-grip',
-            role: 'separator',
-            tabIndex: 0,
-            'aria-orientation': 'horizontal',
-            'aria-label': translate('tray.resize'),
-            'aria-valuemin': TRAY_MIN_HEIGHT,
-            'aria-valuemax': TRAY_MAX_HEIGHT,
-            'aria-valuenow': height || 0,
-            title: translate('tray.resize'),
-            onPointerDown: onResizeStart,
-            onDoubleClick: onResizeReset,
-            onKeyDown: (event) => {
-              if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                onResizeBy(20);
-              } else if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                onResizeBy(-20);
-              }
-            },
-          },
-          h('span', { className: 'pp-grip-bar' }),
-        ),
+        { className: 'pp-page-foot pp-compose' },
         h(
           'div',
           { className: 'pp-foot-head' },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pp-queue-toggle',
-              title: translate('tray.collapseTitle'),
-              'aria-label': translate('tray.collapseTitle'),
-              'aria-expanded': 'true',
-              onClick: () => poolActions.setSetting('queueCollapsed', true),
-            },
-            h('span', { className: 'pp-queue-toggle-icon' }, icon('chevronDown')),
-          ),
-          h('span', { className: 'pp-foot-title', title: translate('tray.titleHint') }, translate('tray.title')),
-          workspaceName ? h('span', { className: 'pp-hint pp-tray-ws' }, translate('tray.workspace', { name: workspaceName })) : null,
+          h('span', { className: 'pp-foot-title' }, translate('tray.title')),
+          props.workspaceName ? h('span', { className: 'pp-hint pp-tray-ws' }, props.workspaceName) : null,
           h('span', { className: 'pp-hint' }, translate('tray.selected', { n: entries.length })),
           h('span', { className: 'pp-grow' }),
           entries.length > 0
-            ? h('button', {
-                type: 'button',
-                className: 'pp-icon-btn',
-                title: translate('tray.clearTitle'),
-                'aria-label': translate('tray.clearTitle'),
-                disabled: locked === true,
-                onClick: onClear,
-              }, icon('trash'))
+            ? h('button', { type: 'button', className: 'pp-icon-btn', title: translate('tray.clearTitle'), 'aria-label': translate('tray.clearTitle'), onClick: props.onClearQueue }, icon('trash'))
             : null,
-          entries.length > 0
-            ? h('button', {
-                type: 'button',
-                className: 'pp-primary',
-                disabled: busy || locked === true,
-                onClick: onRelease,
-              }, translate('tray.release'))
+          h(
+            'button',
+            { type: 'button', className: 'pp-primary pp-queue-send', disabled: busy || entries.length === 0, onClick: props.onRelease },
+            translate('tray.release'),
+          ),
+        ),
+        renderQueueList({
+          entries,
+          items: props.items,
+          editing,
+          setEditing: props.setEditing,
+          sessionId: props.sessionId,
+          onPasteImages: props.onPasteImages,
+          onSaveEdit: () => {
+            if (!editing) return;
+            poolActions.patchTray(editing.key, { body: editing.body, images: normalizeImages(editing.images) });
+            props.setEditing(null);
+          },
+          onRemove: props.onRemove,
+          onOpenImage: props.onOpenImage,
+          onError: props.onError,
+        }),
+        h(
+          'div',
+          { className: 'pp-compose-box' },
+          h('textarea', {
+            className: 'pp-compose-text',
+            'aria-label': translate('summary.title'),
+            value: text,
+            rows: 3,
+            placeholder: picked > 0 ? translate('summary.previewHint') : translate('summary.idleHint'),
+            onChange: (event) => editText(event.target.value),
+            onKeyDown: (event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                event.preventDefault();
+                send();
+              }
+            },
+          }),
+          noteOpen
+            ? h('input', {
+                className: 'pp-compose-note',
+                value: note,
+                placeholder: translate('summary.notePlaceholder'),
+                onChange: (event) => props.onNote(event.target.value),
+              })
             : null,
         ),
         h(
           'div',
-          { className: 'pp-tray', ref: trayRef },
-          entries.map((entry, index) => {
-              if (editing && editing.key === entry.key) {
-                return h(
-                  'div',
-                  { key: entry.key, className: 'pp-edit', style: { margin: '4px 0' } },
-                  h(MentionField, {
-                    value: editing.body,
-                    placeholder: translate('row.bodyPlaceholder'),
-                    rows: 4,
-                    autoFocus: true,
-                    sessionId,
-                    onChange: (event) => setEditing((current) => (current ? { ...current, body: event.target.value } : current)),
-                    onPasteImages,
-                    onKeyDown: (event) => {
-                      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-                        event.preventDefault();
-                        onSaveEdit();
-                      }
-                    },
-                  }),
-                  h(ImagePicker, {
-                    images: editing.images || [],
-                    onChange: (images) => setEditing((current) => (current ? { ...current, images } : current)),
-                    onError,
-                    onOpen: onOpenImage,
-                  }),
-                  h(
-                    'div',
-                    { className: 'pp-edit-actions' },
-                    h('button', { type: 'button', className: 'pp-mini', onClick: () => setEditing(null) }, translate('row.cancel')),
-                    h('button', { type: 'button', className: 'pp-primary', onClick: onSaveEdit }, translate('row.save')),
-                  ),
-                );
-              }
-              const mark = trayMarkOf(entry, items);
-              return h(
-                'div',
-                { key: entry.key, className: 'pp-chip' },
-                h('span', { className: 'pp-chip-n' }, String(index + 1) + '.'),
-                h(TypeMark, { name: mark.name, title: mark.title, tone: mark.tone }),
-                h('div', { className: 'pp-chip-t', title: entry.body }, entry.body),
-                h(ImageStrip, { images: entry.images, compact: true, max: 4, onOpen: onOpenImage }),
-                h(
-                  'div',
-                  { className: 'pp-chip-actions' },
-                  h(IconButton, { name: 'up', label: translate('row.up'), disabled: locked === true || index === 0, onClick: () => poolActions.moveTray(entry.key, -1) }),
-                  h(IconButton, { name: 'down', label: translate('row.down'), disabled: locked === true || index === entries.length - 1, onClick: () => poolActions.moveTray(entry.key, 1) }),
-                  h(IconButton, { name: 'edit', label: translate('row.edit'), disabled: locked === true, onClick: () => setEditing({ key: entry.key, body: entry.body || '', images: normalizeImages(entry.images) }) }),
-                  h(IconButton, { name: 'close', label: translate('tray.remove'), disabled: locked === true, onClick: () => onRemove(entry) }),
-                ),
-              );
-            }),
+          { className: 'pp-compose-bar' },
+          h('span', { className: 'pp-hint' }, translate('summary.foot', { n: picked, m: summaryChars(text) })),
+          stale ? h('button', { type: 'button', className: 'pp-link', onClick: clearDraft }, translate('summary.regenerate')) : null,
+          h('span', { className: 'pp-grow' }),
+          h('button', { type: 'button', className: 'pp-link', onClick: () => props.onToggleNote() }, translate(noteOpen ? 'summary.noteClose' : 'summary.noteOpen')),
+          h('button', { type: 'button', className: 'pp-mini', disabled: !canSend, onClick: () => props.onSave(text) }, translate('summary.savePrompt')),
+          h('button', { type: 'button', className: 'pp-note-btn', disabled: !canSend, onClick: enqueue }, translate('summary.queueOne')),
+          h('button', { type: 'button', className: 'pp-primary', disabled: !canSend, onClick: send }, translate('summary.send')),
         ),
       );
     }
@@ -4990,11 +4791,9 @@ window.__ModuleLoader__.load({
       useLocaleTick();
       const state = usePoolState();
       const reviewResize = useDockResize(normalizeSettings(state.settings).reviewHeight, 'reviewHeight', REVIEW_MIN_HEIGHT, REVIEW_MAX_HEIGHT);
-      const trayResize = useDockResize(normalizeSettings(state.settings).trayHeight, 'trayHeight', TRAY_MIN_HEIGHT, TRAY_MAX_HEIGHT);
       const storage = useStorageState();
       const releaseInfo = useReleaseState();
       const noteBar = useNoteStatus();
-      const queueCollapsed = normalizeSettings(state.settings).queueCollapsed;
       const publishedWorkspaces = useWorkspaceDir();
       const sessionHint = useSessionDir().sessionId;
       const pageSessionId = (props && ((props.scope && props.scope.sessionId) || props.sessionId)) || '';
@@ -5052,13 +4851,12 @@ window.__ModuleLoader__.load({
       const [reviewOpen, setReviewOpen] = useState(false);
       const [reviewProcessing, setReviewProcessing] = useState(false);
       const [reviewVersion, setReviewVersion] = useState(0);
-      const [selecting, setSelecting] = useState(false);
       const [selection, setSelection] = useState([]);
-      const [summaryOpen, setSummaryOpen] = useState(false);
-      const [summaryHeight, setSummaryHeight] = useState(0);
-      const [summaryBusy, setSummaryBusy] = useState(false);
       const [summaryModes, setSummaryModes] = useState({});
-      const [summaryNote, setSummaryNote] = useState('');
+      const [composeNote, setComposeNote] = useState('');
+      const [composeNoteOpen, setComposeNoteOpen] = useState(false);
+      const [composeManual, setComposeManual] = useState(null);
+      const [composeManualFrom, setComposeManualFrom] = useState(null);
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
@@ -5103,10 +4901,7 @@ window.__ModuleLoader__.load({
         setSettingsOpen(false);
         setReviewOpen(false);
         setReviewProcessing(false);
-        setSelecting(false);
         setSelection([]);
-        setSummaryOpen(false);
-        setSummaryNote('');
         setConfirmClear(false);
         setPendingRemove(null);
         if (next === 'global' && !globalTabs.some((entry) => entry.id === tab)) setTab(activeGlobalTab);
@@ -5141,12 +4936,12 @@ window.__ModuleLoader__.load({
         itemId: item.id,
       }));
       const exitSelection = () => {
-        setSelecting(false);
         setSelection([]);
         setSummaryModes({});
-        setSummaryOpen(false);
-        setSummaryNote('');
-        setSummaryBusy(false);
+        setComposeManual(null);
+        setComposeManualFrom(null);
+        setComposeNote('');
+        setComposeNoteOpen(false);
       };
       const toggleSelected = (item) => {
         setSelection((current) => (
@@ -5159,6 +4954,8 @@ window.__ModuleLoader__.load({
       const clearSelection = () => {
         setSelection([]);
         setSummaryModes({});
+        setComposeManual(null);
+        setComposeManualFrom(null);
       };
       // Save the compiled batch as one prompt. The card stays open so a batch
       // can be parked first, sent later, or sent twice from the same picks.
@@ -5190,24 +4987,18 @@ window.__ModuleLoader__.load({
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
       // kept while the mode is open (re-picking after a close is easy; losing a
       // half-built batch is not).
-      const enterSummary = () => {
-        if (trayCount > 0) return;
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setSelecting(true);
-        setSummaryOpen(true);
-      };
       const closeSummary = () => {
         exitSelection();
       };
+      const summaryBusyRef = useRef(false);
       const confirmSummary = async (summaryText) => {
-        if (summaryBusy) return;
+        if (summaryBusyRef.current) return;
         const items = selectedItems.slice();
         if (items.length === 0) return;
         const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
         const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
         if (!text.trim()) return;
-        setSummaryBusy(true);
+        summaryBusyRef.current = true;
         const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
         let result;
         try {
@@ -5215,14 +5006,14 @@ window.__ModuleLoader__.load({
         } catch (error) {
           result = { ok: false, reason: String((error && error.message) || error) };
         }
-        setSummaryBusy(false);
+        summaryBusyRef.current = false;
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
           return;
         }
         // A summary uses up its sources the way a release does.
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSend) {
+        if (!normalizeSettings(state.settings).keepAfterSummary) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -5243,6 +5034,37 @@ window.__ModuleLoader__.load({
               setStatus(null);
             }
             : undefined,
+        });
+      };
+
+      /** Queue the message being written as one more row, then settle its sources. */
+      const queueComposerText = (text) => {
+        const body = typeof text === 'string' ? text.trim() : '';
+        if (!body) return;
+        const items = selectedItems.slice();
+        const row = poolActions.addTextToTray({ body, targetWorkspaceId: currentWorkspaceId, targetSessionId: activeSessionId });
+        if (!row) return;
+        const spent = [];
+        if (!normalizeSettings(state.settings).keepAfterSummary) {
+          for (const item of items) {
+            const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+            if (index < 0) continue;
+            spent.push({ item: pool.get().items[index], index });
+            poolActions.remove(item.id);
+          }
+        }
+        exitSelection();
+        flash({
+          kind: 'ok',
+          text: translate('status.summaryQueued', { n: items.length }),
+          undo: () => {
+            poolActions.removeTray(row.key);
+            spent
+              .slice()
+              .sort((left, right) => left.index - right.index)
+              .forEach((entry) => poolActions.restore(entry.item, entry.index));
+            setStatus(null);
+          },
         });
       };
 
@@ -5526,13 +5348,29 @@ window.__ModuleLoader__.load({
         });
       };
 
-      /** Queue one occurrence; it leaves the pool only once it has been sent. */
+      /** Queue one occurrence; the copy is taken now, so the source is decided now. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
         const before = pool.get().tray.length;
         poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
         if (pool.get().tray.length === before) return;
-        flash({ kind: 'ok', text: translate('status.queued') });
+        if (normalizeSettings(state.settings).keepAfterQueue) {
+          flash({ kind: 'ok', text: translate('status.queued') });
+          return;
+        }
+        const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+        const spent = index >= 0 ? pool.get().items[index] : null;
+        if (spent) poolActions.remove(item.id);
+        flash({
+          kind: 'ok',
+          text: translate('status.queuedAndRemoved'),
+          undo: spent
+            ? () => {
+              poolActions.restore(spent, index);
+              setStatus(null);
+            }
+            : undefined,
+        });
       };
 
       /**
@@ -5642,7 +5480,7 @@ window.__ModuleLoader__.load({
           { type: 'insert', text: entry.body, images: normalizeImages(entry.images) },
           entry.body.trim() ? translate('status.inserted') : translate('image.inserted'),
           () => {
-            if (!normalizeSettings(state.settings).keepAfterSend) removeItem(entry, translate('status.insertedAndRemoved'));
+            if (!normalizeSettings(state.settings).keepAfterInsert) removeItem(entry, translate('status.insertedAndRemoved'));
           },
         ),
         onMain: requestStart,
@@ -5654,7 +5492,7 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
-        selectable: selecting,
+        selectable: true,
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
         summaryMode: summaryModes[item.id],
@@ -5759,10 +5597,8 @@ window.__ModuleLoader__.load({
                     notePickActions.start(activeSessionId, 'page');
                   },
                 }, translate('note.pick.page'))
-              : (selecting
-                  ? null
-                  : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: create },
-                      translate('page.new'))),
+              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: create },
+                  translate('page.new')),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -5915,54 +5751,40 @@ window.__ModuleLoader__.load({
               })
             : null,
           !settingsOpen && scope !== 'notes'
-            ? h(
-                'div',
-                { className: 'pp-foot-stack' },
-                renderTrayCard({
-                  entries: sessionTray,
-                  items: state.items,
-                  collapsed: queueCollapsed,
-                  sessionId: activeSessionId,
-                  trayRef,
-                  height: trayResize.height,
-                  cardRef: trayResize.cardRef,
-                  onResizeStart: trayResize.startResize,
-                  onResizeBy: trayResize.resizeBy,
-                  onResizeReset: trayResize.reset,
-                  editing: trayEditing,
-                  setEditing: setTrayEditing,
-                  onSaveEdit: saveTrayEdit,
-                  onPasteImages: pasteTrayImages,
-                  onClear: () => setConfirmClear(true),
-                  onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
-                  onRemove: setPendingRemove,
-                  onOpenImage: openImage,
-                  onError: (text) => flash({ kind: 'error', text }),
-                  locked: selecting,
-                  workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
-                  workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
-                }),
-                selecting && summaryOpen
-                  ? h(SummaryComposer, {
-                      entries: summaryEntries,
-                      modes: summaryModes,
-                      note: summaryNote,
-                      height: summaryHeight,
-                      busy: summaryBusy,
-                      onNote: setSummaryNote,
-                      onClose: closeSummary,
-                      onClear: clearSelection,
-                      onSave: saveSummaryPrompt,
-                      onConfirm: confirmSummary,
-                      onOpenImage: openImage,
-                    })
-                  : renderSummaryStrip({
-                      entries: summaryEntries,
-                      onEnter: enterSummary,
-                      blocked: trayCount > 0,
-                      blockedHint: translate('summary.queueLocked', { n: trayCount }),
-                    }),
-              )
+            ? renderComposeShell({
+                entries: sessionTray,
+                picked: summaryEntries,
+                items: state.items,
+                modes: summaryModes,
+                selectionCount: selectedCount,
+                busy: releaseInfo.active,
+                note: composeNote,
+                noteOpen: composeNoteOpen,
+                manual: composeManual,
+                manualFrom: composeManualFrom,
+                editing: trayEditing,
+                setEditing: setTrayEditing,
+                onSaveEdit: saveTrayEdit,
+                onNote: setComposeNote,
+                onToggleNote: () => setComposeNoteOpen((open) => !open),
+                onEdit: (value, from) => {
+                  setComposeManual(value);
+                  setComposeManualFrom((prev) => (prev == null ? from : prev));
+                },
+                onReset: () => { setComposeManual(null); setComposeManualFrom(null); },
+                workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
+                workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
+                sessionId: activeSessionId,
+                onPasteImages: pasteTrayImages,
+                onSend: confirmSummary,
+                onQueue: queueComposerText,
+                onSave: saveSummaryPrompt,
+                onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
+                onClearQueue: () => setConfirmClear(true),
+                onRemove: setPendingRemove,
+                onOpenImage: openImage,
+                onError: (text) => flash({ kind: 'error', text }),
+              })
             : null,
           h(ImageLightbox, { preview, onClose: closeImage }),
         ),
@@ -6121,7 +5943,9 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pp-set-group pp-set-card', style: { display: section === 'prompts' ? '' : 'none' } },
           h('div', { className: 'pp-set-label' }, translate('settings.keep')),
-          check('keepAfterSend', 'settings.keepSend', 'settings.keepSendHint'),
+          check('keepAfterInsert', 'settings.keepInsert', 'settings.keepInsertHint'),
+          check('keepAfterQueue', 'settings.keepQueue', 'settings.keepQueueHint'),
+          check('keepAfterSummary', 'settings.keepSummary', 'settings.keepSummaryHint'),
         ),
         h(
           'div',
@@ -10000,8 +9824,6 @@ window.__ModuleLoader__.load({
     /** Bottom dock cards are draggable by their top edge; 0 means the CSS default. */
     const REVIEW_MIN_HEIGHT = 220;
     const REVIEW_MAX_HEIGHT = 720;
-    const TRAY_MIN_HEIGHT = 160;
-    const TRAY_MAX_HEIGHT = 640;
 
     function useDockResize(storedHeight, settingKey, minHeight, maxHeight) {
       const [dragHeight, setDragHeight] = useState(0);
@@ -10432,7 +10254,6 @@ window.__ModuleLoader__.load({
       useLocaleTick();
       const state = usePoolState();
       const reviewResize = useDockResize(normalizeSettings(state.settings).reviewHeight, 'reviewHeight', REVIEW_MIN_HEIGHT, REVIEW_MAX_HEIGHT);
-      const trayResize = useDockResize(normalizeSettings(state.settings).trayHeight, 'trayHeight', TRAY_MIN_HEIGHT, TRAY_MAX_HEIGHT);
       const storage = useStorageState();
       const releaseInfo = useReleaseState();
       const view = useUiState();
@@ -10509,13 +10330,12 @@ window.__ModuleLoader__.load({
       const [reviewOpen, setReviewOpen] = useState(false);
       const [reviewProcessing, setReviewProcessing] = useState(false);
       const [reviewVersion, setReviewVersion] = useState(0);
-      const [selecting, setSelecting] = useState(false);
       const [selection, setSelection] = useState([]);
-      const [summaryOpen, setSummaryOpen] = useState(false);
-      const [summaryHeight, setSummaryHeight] = useState(0);
-      const [summaryBusy, setSummaryBusy] = useState(false);
       const [summaryModes, setSummaryModes] = useState({});
-      const [summaryNote, setSummaryNote] = useState('');
+      const [composeNote, setComposeNote] = useState('');
+      const [composeNoteOpen, setComposeNoteOpen] = useState(false);
+      const [composeManual, setComposeManual] = useState(null);
+      const [composeManualFrom, setComposeManualFrom] = useState(null);
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
@@ -10679,7 +10499,7 @@ window.__ModuleLoader__.load({
         const onKey = (event) => {
           if (event.key !== 'Escape') return;
           if (editing) {
-            setEditing(null);
+            props.setEditing(null);
           } else {
             ui.set({ open: false });
           }
@@ -10751,7 +10571,7 @@ window.__ModuleLoader__.load({
             }
           }
           flash({ kind: 'ok', text: added > 0 && !body.trim() ? translate('image.inserted') : translate('status.inserted') });
-          if (!normalizeSettings(state.settings).keepAfterSend) deleteItem(item, translate('status.insertedAndRemoved'));
+          if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
           return { ok: true };
         } catch (error) {
           flash({ kind: 'error', text: String((error && error.message) || error) });
@@ -10853,13 +10673,24 @@ window.__ModuleLoader__.load({
         });
       };
 
-      /** Queue one occurrence; it leaves the pool only once it has been sent. */
+      /** Queue one occurrence; the copy is taken now, so the source is decided now. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
         const before = pool.get().tray.length;
         poolActions.addToTray(item.id, currentWorkspaceId, notesSessionId);
         if (pool.get().tray.length === before) return;
-        showToast(translate('status.queued'), 'ok');
+        if (normalizeSettings(state.settings).keepAfterQueue) {
+          showToast(translate('status.queued'), 'ok');
+          return;
+        }
+        const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+        const spent = index >= 0 ? pool.get().items[index] : null;
+        if (spent) poolActions.remove(item.id);
+        showToast(
+          translate('status.queuedAndRemoved'),
+          'ok',
+          spent ? () => poolActions.restore(spent, index) : undefined,
+        );
       };
 
       const release = async () => {
@@ -10882,8 +10713,6 @@ window.__ModuleLoader__.load({
         // Keys finished by this run; the queue is filtered by key afterwards so
         // rows queued (or removed) meanwhile are not overwritten.
         const done = [];
-        // Keys the host actually took, so retention only retires what was sent.
-        const sentKeys = [];
         try {
           for (const entry of entries) {
             if (releaseCancel) {
@@ -10908,7 +10737,6 @@ window.__ModuleLoader__.load({
               }
               sent += 1;
               done.push(entry.key);
-              sentKeys.push(entry.key);
               releaseState.set({ active: true, sent, total: entries.length, stopping: releaseCancel });
               if (releaseCancel) {
                 canceled = true;
@@ -10966,77 +10794,17 @@ window.__ModuleLoader__.load({
           releaseCancel = false;
         }
         poolActions.removeTrayKeys(done);
-        // One dead row must not pin the summary shut: whatever the host did not
-        // take goes home to the pool, where it can be fixed and picked again.
-        // A stop is the user's own choice, so those rows stay queued.
-        const unsent = canceled ? [] : entries.filter((entry) => done.indexOf(entry.key) < 0);
-        let returned = 0;
-        if (unsent.length > 0) {
-          const keys = [];
-          for (const entry of unsent) {
-            if (!pool.get().tray.some((row) => row.key === entry.key)) continue;
-            const item = entry.itemId ? pool.get().items.find((row) => row.id === entry.itemId) : null;
-            const images = normalizeImages(entry.images);
-            if (item) {
-              // An edit made in the queue is the same intent; it comes home with it.
-              if (entry.body !== item.body || JSON.stringify(images) !== JSON.stringify(normalizeImages(item.images))) {
-                poolActions.patch(item.id, { body: entry.body, images });
-              }
-            } else {
-              // An annotation or a review has no pool row of its own; returning
-              // it means giving it one rather than dropping the text.
-              poolActions.add({
-                id: uid(),
-                group: workspaceGroup || 'builtin:note',
-                title: '',
-                body: entry.body,
-                type: '',
-                images,
-                createdAt: Date.now(),
-                updatedAt: Date.now(),
-              });
-            }
-            keys.push(entry.key);
-            returned += 1;
-          }
-          if (keys.length > 0) poolActions.removeTrayKeys(keys);
-        }
-        // Retention is settled at send time: only an entry the host took retires
-        // its pool row, and one undo puts the whole batch back.
-        const spent = [];
-        if (sentKeys.length > 0 && !normalizeSettings(state.settings).keepAfterSend) {
-          const byKey = new Map(entries.map((entry) => [entry.key, entry]));
-          const items = pool.get().items;
-          const seen = new Set();
-          for (const key of sentKeys) {
-            const entry = byKey.get(key);
-            const itemId = entry ? entry.itemId : '';
-            if (!itemId || seen.has(itemId)) continue;
-            seen.add(itemId);
-            const index = items.findIndex((candidate) => candidate.id === itemId);
-            if (index < 0) continue;
-            spent.push({ item: items[index], index });
-            poolActions.remove(itemId);
-          }
-        }
-        const undoSpent = spent.length > 0
-          ? () => {
-            spent
-              .slice()
-              .sort((left, right) => left.index - right.index)
-              .forEach((entry) => poolActions.restore(entry.item, entry.index));
-            setStatus(null);
-          }
-          : undefined;
+        // Nothing is retired here: every source row was settled when its copy
+        // was taken. A failed or stopped run simply leaves its rows queued.
         if (canceled) {
-          flash({ kind: 'info', text: translate('status.releaseHalted', { n: sent, rest: entries.length - sent }), undo: undoSpent });
+          flash({ kind: 'info', text: translate('status.releaseHalted', { n: sent, rest: entries.length - sent }) });
         } else if (failed) {
-          flash({ kind: 'error', text: translate('status.releaseFailed', { n: sent, rest: returned }), undo: undoSpent });
+          flash({ kind: 'error', text: translate('status.releaseFailed', { n: sent, rest: entries.length - sent }) });
         } else {
           flash(
             sent === entries.length
-              ? { kind: 'ok', text: translate('status.released', { n: sent }), undo: undoSpent }
-              : { kind: 'error', text: translate('status.releaseStopped', { n: sent, rest: returned }), undo: undoSpent },
+              ? { kind: 'ok', text: translate('status.released', { n: sent }) }
+              : { kind: 'error', text: translate('status.releaseStopped', { n: sent, rest: entries.length - sent }) },
           );
         }
       };
@@ -11051,12 +10819,12 @@ window.__ModuleLoader__.load({
         itemId: item.id,
       }));
       const exitSelection = () => {
-        setSelecting(false);
         setSelection([]);
         setSummaryModes({});
-        setSummaryOpen(false);
-        setSummaryNote('');
-        setSummaryBusy(false);
+        setComposeManual(null);
+        setComposeManualFrom(null);
+        setComposeNote('');
+        setComposeNoteOpen(false);
       };
       const toggleSelected = (item) => {
         setSelection((current) => (
@@ -11069,6 +10837,8 @@ window.__ModuleLoader__.load({
       const clearSelection = () => {
         setSelection([]);
         setSummaryModes({});
+        setComposeManual(null);
+        setComposeManualFrom(null);
       };
       // Save the compiled batch as one prompt. The card stays open so a batch
       // can be parked first, sent later, or sent twice from the same picks.
@@ -11100,34 +10870,28 @@ window.__ModuleLoader__.load({
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
       // kept while the mode is open (re-picking after a close is easy; losing a
       // half-built batch is not).
-      const enterSummary = () => {
-        if (tray.length > 0) return;
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setSelecting(true);
-        setSummaryOpen(true);
-      };
       const closeSummary = () => {
         exitSelection();
       };
+      const summaryBusyRef = useRef(false);
       const confirmSummary = async (summaryText) => {
-        if (summaryBusy) return;
+        if (summaryBusyRef.current) return;
         const items = selectedItems.slice();
         if (items.length === 0) return;
         const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
         const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
         if (!text.trim()) return;
-        setSummaryBusy(true);
+        summaryBusyRef.current = true;
         const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
         const result = await queueReviewText(text, props.sessionId, images);
-        setSummaryBusy(false);
+        summaryBusyRef.current = false;
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
           return;
         }
         // A summary uses up its sources the way a release does.
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSend) {
+        if (!normalizeSettings(state.settings).keepAfterSummary) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -11150,6 +10914,32 @@ window.__ModuleLoader__.load({
             : undefined,
         });
       };
+      /** Queue the message being written as one more row, then settle its sources. */
+      const queueComposerText = (text) => {
+        const body = typeof text === 'string' ? text.trim() : '';
+        if (!body) return;
+        const items = selectedItems.slice();
+        const row = poolActions.addTextToTray({ body, targetWorkspaceId: currentWorkspaceId, targetSessionId: props.sessionId });
+        if (!row) return;
+        const spent = [];
+        if (!normalizeSettings(state.settings).keepAfterSummary) {
+          for (const item of items) {
+            const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
+            if (index < 0) continue;
+            spent.push({ item: pool.get().items[index], index });
+            poolActions.remove(item.id);
+          }
+        }
+        exitSelection();
+        showToast(translate('status.summaryQueued', { n: items.length }), 'ok', () => {
+          poolActions.removeTray(row.key);
+          spent
+            .slice()
+            .sort((left, right) => left.index - right.index)
+            .forEach((entry) => poolActions.restore(entry.item, entry.index));
+        });
+      };
+
 
       const rowOf = (item, index) => renderPoolRow({
         key: item.id,
@@ -11173,7 +10963,7 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
-        selectable: selecting,
+        selectable: true,
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
         summaryMode: summaryModes[item.id],
@@ -11190,7 +10980,6 @@ window.__ModuleLoader__.load({
       const tray = state.tray.filter(trayInWorkspace);
       const annotationEntries = tray.filter((entry) => entry.type === 'annotation' && entry.source && entry.source.kind);
       const annotationQueue = tray.length > 0 && annotationEntries.length === tray.length;
-      const queueCollapsed = normalizeSettings(state.settings).queueCollapsed;
 
       // A capture appends to the end of the list; keep the new row in view.
       const listRef = useRef(null);
@@ -11451,10 +11240,7 @@ window.__ModuleLoader__.load({
         setSettingsOpen(false);
         setReviewOpen(false);
         setReviewProcessing(false);
-        setSelecting(false);
         setSelection([]);
-        setSummaryOpen(false);
-        setSummaryNote('');
         setConfirmClear(false);
         setPendingRemove(null);
       };
@@ -11560,10 +11346,8 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pp-grow' }),
             scope === 'notes'
               ? null
-              : (selecting
-                  ? null
-                  : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: newItem },
-                      translate('page.new'))),
+              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: newItem },
+                  translate('page.new')),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -11704,54 +11488,40 @@ window.__ModuleLoader__.load({
             })
           : null,
         !settingsOpen && scope !== 'notes'
-          ? h(
-              'div',
-              { className: 'pp-foot-stack' },
-              renderTrayCard({
-                entries: tray,
-                items: state.items,
-                collapsed: queueCollapsed,
-                busy,
-                sessionId: props.sessionId,
-                height: trayResize.height,
-                cardRef: trayResize.cardRef,
-                onResizeStart: trayResize.startResize,
-                onResizeBy: trayResize.resizeBy,
-                onResizeReset: trayResize.reset,
-                editing: trayEditing,
-                setEditing: setTrayEditing,
-                onSaveEdit: saveTrayEdit,
-                onPasteImages: pasteTrayImages,
-                onClear: () => setConfirmClear(true),
-                onRelease: release,
-                onRemove: setPendingRemove,
-                onOpenImage: openImage,
-                onError: (text) => flash({ kind: 'error', text }),
-                locked: selecting,
-                workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
-                workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
-              }),
-              selecting && summaryOpen
-                ? h(SummaryComposer, {
-                    entries: summaryEntries,
-                    modes: summaryModes,
-                    note: summaryNote,
-                    height: summaryHeight,
-                    busy: summaryBusy,
-                    onNote: setSummaryNote,
-                    onClose: closeSummary,
-                    onClear: clearSelection,
-                    onSave: saveSummaryPrompt,
-                    onConfirm: confirmSummary,
-                    onOpenImage: openImage,
-                  })
-                : renderSummaryStrip({
-                    entries: summaryEntries,
-                    onEnter: enterSummary,
-                    blocked: tray.length > 0,
-                    blockedHint: translate('summary.queueLocked', { n: tray.length }),
-                  }),
-            )
+          ? renderComposeShell({
+              entries: tray,
+              picked: summaryEntries,
+              items: state.items,
+              modes: summaryModes,
+              selectionCount: selectedCount,
+              busy,
+              note: composeNote,
+              noteOpen: composeNoteOpen,
+              manual: composeManual,
+              manualFrom: composeManualFrom,
+              editing: trayEditing,
+              setEditing: setTrayEditing,
+              onSaveEdit: saveTrayEdit,
+              onNote: setComposeNote,
+              onToggleNote: () => setComposeNoteOpen((open) => !open),
+              onEdit: (value, from) => {
+                setComposeManual(value);
+                setComposeManualFrom((prev) => (prev == null ? from : prev));
+              },
+              onReset: () => { setComposeManual(null); setComposeManualFrom(null); },
+              workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
+              workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
+              sessionId: props.sessionId,
+              onPasteImages: pasteTrayImages,
+              onSend: confirmSummary,
+              onQueue: queueComposerText,
+              onSave: saveSummaryPrompt,
+              onRelease: release,
+              onClearQueue: () => setConfirmClear(true),
+              onRemove: setPendingRemove,
+              onOpenImage: openImage,
+              onError: (text) => flash({ kind: 'error', text }),
+            })
           : null,
         ),
         h(ImageLightbox, { preview, onClose: closeImage }),
@@ -12100,9 +11870,6 @@ window.__ModuleLoader__.load({
       '.pp-page-foot.pp-tray-foot .pp-foot-head{margin:0 -12px 0}' +
       '.pp-tray-foot[data-resized="true"] .pp-tray{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}' +
       '.pp-panel .pp-tray-foot[data-resized="true"] .pp-tray{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}' +
-      '.pp-tray-grip{flex:none;display:flex;align-items:center;justify-content:center;height:11px;margin:-10px -12px 0;cursor:ns-resize;touch-action:none}' +
-      '.pp-tray-grip:hover .pp-grip-bar,.pp-tray-grip:active .pp-grip-bar{background:var(--pp-accent)}' +
-      '.pp-tray-grip:focus-visible{outline:2px solid var(--pp-accent-line);outline-offset:-2px}' +
       '.pp-review-foot{padding:0;gap:0;height:min(360px,48vh);max-height:min(360px,48vh)}' +
       '.pp-review-dock{display:flex;flex-direction:column;flex:none;min-width:0}' +
       '.pp-review-dock-body[hidden]{display:none}' +
@@ -12142,9 +11909,6 @@ window.__ModuleLoader__.load({
       '.pp-queue-strip{width:calc(100% - 24px);margin:0 auto 10px;box-sizing:border-box}' +
       // An empty queue keeps its strip: a status line, not a button, so nothing
       // invites a click that would only reveal the same sentence.
-      '.pp-queue-strip-empty{border-style:dashed;background:transparent;color:var(--pp-ink-2)}' +
-      '.pp-queue-strip-empty .pp-queue-strip-title{color:var(--pp-ink-2);font-weight:600}' +
-      '.pp-queue-strip-empty .pp-queue-strip-action{opacity:.7}' +
       '.pp-page-item{padding:10px 12px;border-radius:10px;border:1px solid transparent}' +
       '.pp-page-item:hover{background:var(--pp-surface);border-color:var(--pp-line)}' +
       '.pp-page-item .pp-actions{opacity:.35}' +
@@ -12480,8 +12244,15 @@ window.__ModuleLoader__.load({
       '.pp-review .pp-notes-empty{margin:8px 12px}' +
       // Two cards live at the foot: the queue on top, the summary under it.
       // The summary strip's right-hand action is the only way into that mode.
-      '.pp-foot-stack{display:flex;flex-direction:column;flex:none;min-height:0;width:100%}' +
-      '.pp-summary-strip .pp-queue-strip-action{display:inline-flex;align-items:center;color:var(--pp-ink-2)}' +
+      '.pp-compose{display:flex;flex-direction:column;gap:8px;flex:none;min-width:0}' +
+      '.pp-compose .pp-tray{max-height:min(240px,32vh);gap:4px}' +
+      '.pp-compose-box{display:flex;flex-direction:column;gap:6px;min-width:0}' +
+      '.pp-compose-text{width:100%;box-sizing:border-box;min-height:72px;max-height:240px;resize:vertical;padding:8px 10px;border:1px solid var(--pp-line);border-radius:9px;background:var(--dsw-alias-bg-base,var(--pp-surface));color:var(--pp-ink);font:inherit;font-size:12.5px;line-height:1.6;outline:none}' +
+      '.pp-compose-text:focus{border-color:var(--pp-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pp-accent) 16%,transparent)}' +
+      '.pp-compose-note{width:100%;box-sizing:border-box;height:28px;padding:0 9px;border:1px solid var(--pp-line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;outline:none}' +
+      '.pp-compose-note:focus{border-color:var(--pp-accent)}' +
+      '.pp-compose-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}' +
+      '.pp-compose-bar .pp-grow{flex:1;min-width:8px}' +
       '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-right:2px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:5px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
       '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
       '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +

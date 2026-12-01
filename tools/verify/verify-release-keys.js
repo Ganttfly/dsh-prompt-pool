@@ -131,134 +131,74 @@ const failures = [];
 
 (async () => {
   let tree = render();
-  const trayGrip = nodes(tree, []).find((node) => String(node.props && node.props.className || '').indexOf('pp-tray-grip') >= 0);
-  if (!trayGrip) failures.push('the Outbox card has no height grip');
-  else {
-    trayGrip.props.onKeyDown({ key: 'ArrowUp', preventDefault: () => {} });
-    if (!(storeRef.get().settings.trayHeight > 0)) failures.push('the Outbox grip did not save a height');
-    trayGrip.props.onDoubleClick();
-    if (storeRef.get().settings.trayHeight !== 0) failures.push('double-click did not reset the Outbox height');
-  }
-  // The summary is the other exit of the same picks. Its strip is the only way
-  // in, and it only opens on an empty queue, so an entry can never sit in two
-  // outboxes at once.
-  storeRef.set({ ...storeRef.get(), tray: [] });
-  tree = render();
-  const selectEntry = nodes(tree, []).find(
-    (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('summary.enter') >= 0,
+  // The composer is the only card now: ticking a row fills it, and the row's
+  // route marks that line. There is no separate summary card to open.
+  const checkOf = (current) => nodes(current, []).filter(
+    (node) => node.type === 'button' && String(node.props && node.props.className || '') === 'pp-check',
   );
-  if (!selectEntry) failures.push('the summary entry was not found');
+  const pillsOf = (current) => nodes(current, []).filter(
+    (node) => node.type === 'button' && String(node.props && node.props.className || '') === 'pp-summary-mode',
+  );
+  const areaOf = (current) => nodes(current, []).find((node) => node.type === 'textarea'
+    && String(node.props && node.props.className || '') === 'pp-compose-text');
+  const pick = { stopPropagation: () => {} };
+  const checks = checkOf(tree);
+  if (checks.length < 2) failures.push('the rows have no selection checkbox');
   else {
-    selectEntry.props.onClick();
+    checks[0].props.onClick(pick);
     tree = render();
-    const checkOf = () => nodes(tree, []).filter(
-      (node) => node.type === 'button' && String(node.props && node.props.className || '') === 'pp-check',
-    );
-    const checks = checkOf();
-    if (checks.length < 2) failures.push('the rows have no selection checkbox');
+    checkOf(tree)[1].props.onClick(pick);
+    tree = render();
+    let pills = pillsOf(tree);
+    if (pills.length !== 4) failures.push('a ticked row does not carry both routing pills');
+    else if (pills[0].props['aria-checked'] !== 'true' || pills[1].props['aria-checked'] !== 'false') {
+      failures.push('a ticked row does not start on plan');
+    }
+    if (pills.length === 4) {
+      pills[3].props.onClick(pick);
+      tree = render();
+    }
+    const area = areaOf(tree);
+    if (!area) failures.push('the composer is missing');
     else {
-      const pick = { stopPropagation: () => {} };
-      checks[0].props.onClick(pick);
+      const initial = String(area.props.value);
+      if (initial.indexOf('summary.intro.execute') < 0) {
+        failures.push('one execute entry did not switch the batch to the execute contract');
+      }
+      if (initial.indexOf('1. first') < 0 || initial.indexOf('2. summary.mark.execute second') < 0) {
+        failures.push('the summary draft does not mark the entries in order');
+      }
+      if (area.props.placeholder !== 'summary.previewHint') failures.push('the composer does not say how the text is built');
+      area.props.onChange({ target: { value: 'edited summary' } });
       tree = render();
-      checkOf()[1].props.onClick(pick);
-      tree = render();
-      const shell = nodes(tree, []).find(
-        (node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer',
-      );
-      if (!shell) failures.push('the summary card did not open');
+      let edited = areaOf(tree);
+      if (!edited || String(edited.props.value) !== 'edited summary') failures.push('the summary draft did not keep the edit');
+      pills = pillsOf(tree);
+      if (pills.length !== 4) failures.push('the routed rows lost their pills');
       else {
-        // Routing lives inside the ticked row, not on the card: two pills per
-        // pick, both starting on plan, and the compiled text follows them.
-        const pillsOf = () => nodes(tree, []).filter(
-          (node) => node.type === 'button' && String(node.props.className || '') === 'pp-summary-mode',
-        );
-        let pills = pillsOf();
-        if (pills.length !== 4) failures.push('a ticked row does not carry both routing pills');
-        else if (pills[0].props['aria-checked'] !== 'true' || pills[1].props['aria-checked'] !== 'false') {
-          failures.push('a ticked row does not start on plan');
-        }
-        if (pills.length === 4) {
-          pills[3].props.onClick({ stopPropagation: () => {} });
-          tree = render();
-        }
-        const routed = nodes(tree, []).find(
-          (node) => typeof node.type === 'function' && node.type.name === 'SummaryComposer',
-        );
-        if (!routed) failures.push('the summary card closed when a row was routed');
-        else {
-          const pageCells = cells;
-          cells = [];
-          resetHooks();
-          const Composer = routed.type;
-          let confirmed = null;
-          let saved = null;
-          let cleared = false;
-          const cardProps = {
-            ...routed.props,
-            onConfirm: (text) => { confirmed = text; },
-            onSave: (text) => { saved = text; },
-            onClear: () => { cleared = true; },
-          };
-          const cardNodes = (props) => {
-            resetHooks();
-            return nodes(Composer(props || cardProps), []);
-          };
-          const textOf = (list) => {
-            const area = list.find((node) => node.type === 'textarea');
-            return area ? String(area.props.value) : '';
-          };
-          let preview = cardNodes();
-          const initial = textOf(preview);
-          if (initial.indexOf('summary.intro.execute') < 0) {
-            failures.push('one execute entry did not switch the batch to the execute contract');
-          }
-          if (initial.indexOf('1. first') < 0 || initial.indexOf('2. summary.mark.execute second') < 0) {
-            failures.push('the summary draft does not mark the entries in order');
-          }
-          const hint = preview.find(
-            (node) => Array.isArray(node.children) && node.children.indexOf('summary.previewHint') >= 0,
-          );
-          if (!hint) failures.push('the summarize card does not say how the text is built');
-          const clear = preview.find(
-            (node) => node.type === 'button'
-              && Array.isArray(node.children) && node.children.indexOf('summary.clear') >= 0,
-          );
-          if (!clear) failures.push('the summarize card has no clear-selection action');
-          else clear.props.onClick();
-          if (!cleared) failures.push('clearing the selection did not reach the page');
-          const edit = preview.find((node) => node.type === 'textarea');
-          if (!edit) failures.push('the summary draft is not editable');
-          else {
-            edit.props.onChange({ target: { value: 'edited summary' } });
-            // Re-routing the batch rewrites the generated text; the hand-edited
-            // body must survive and only offer to regenerate.
-            preview = cardNodes({ ...cardProps, modes: {} });
-            if (textOf(preview) !== 'edited summary') failures.push('the summary draft did not keep the edit');
-            const stale = preview.find(
-              (node) => Array.isArray(node.children) && node.children.indexOf('summary.stale') >= 0,
-            );
-            if (!stale) failures.push('a rewritten draft does not offer to regenerate');
-            const save = preview.find(
-              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-review-secondary') >= 0,
-            );
-            if (!save) failures.push('the summarize card cannot save the batch as a prompt');
-            else {
-              save.props.onClick();
-              if (saved !== 'edited summary') failures.push('saving the batch did not take the edited text');
-            }
-            const send = preview.find(
-              (node) => node.type === 'button' && String(node.props.className || '').indexOf('pp-note-btn-primary') >= 0,
-            );
-            if (!send) failures.push('the summarize card has no send action');
-            else {
-              send.props.onClick();
-              if (confirmed !== 'edited summary') failures.push('the summary did not keep the edited text');
-            }
-          }
-          cells = pageCells;
-          resetHooks();
+        pills[1].props.onClick(pick);
+        tree = render();
+      }
+      edited = areaOf(tree);
+      if (!edited || String(edited.props.value) !== 'edited summary') failures.push('a re-route overwrote the typed draft');
+      const regenerate = nodes(tree, []).find((node) => node.type === 'button'
+        && Array.isArray(node.children) && node.children.indexOf('summary.regenerate') >= 0);
+      if (!regenerate) failures.push('a rewritten draft does not offer to regenerate');
+      const save = nodes(tree, []).find((node) => node.type === 'button'
+        && Array.isArray(node.children) && node.children.indexOf('summary.savePrompt') >= 0);
+      if (!save) failures.push('the composer cannot save the batch as a prompt');
+      else {
+        const before = storeRef.get().items.length;
+        save.props.onClick();
+        const added = storeRef.get().items.slice(before);
+        if (added.length !== 1 || String(added[0].body) !== 'edited summary') {
+          failures.push('saving the batch did not take the edited text');
         }
       }
+      const send = nodes(tree, []).find((node) => node.type === 'button'
+        && Array.isArray(node.children) && node.children.indexOf('summary.send') >= 0);
+      if (!send) failures.push('the composer has no send action');
+      else if (send.props.disabled) failures.push('a filled composer cannot send');
     }
   }
   // Back to a queue for the release check: two entries, then a row is queued and

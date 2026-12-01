@@ -1,5 +1,5 @@
-// Checks the one retention switch: with it off, an item leaves the pool when it
-// is inserted (and can be undone); queueing keeps it until the queue has sent it.
+// Checks the three retention switches, all off by default: with one off, that
+// exit takes its source row out of the pool, and the toast offers an undo.
 const fs = require('fs');
 const path = require('path');
 
@@ -145,9 +145,9 @@ const load = (settings, slotName, props, dataOverride) => {
 const failures = [];
 
 const main = async () => {
-  // 1. Switch off: inserting takes the item out of the pool, and undo restores it.
+  // 1. Inserting with its switch off: the row leaves the pool, undo brings it back.
   {
-    const run = load({ keepAfterSend: false }, 'conversation.input.overlay', panelProps);
+    const run = load({ keepAfterInsert: false }, 'conversation.input.overlay', panelProps);
     await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
     const afterInsert = run.tree();
     if (run.pool.get().items.length !== 1) failures.push('off/insert: ' + run.pool.get().items.length + ' item(s) left, expected 1');
@@ -159,42 +159,49 @@ const main = async () => {
     }
   }
 
-  // 2. Default: inserting keeps the item and shows no undo.
+  // 2. A fresh profile starts with all three off, so inserting already takes the row.
   {
     const run = load({}, 'conversation.input.overlay', panelProps);
+    await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
+    if (run.pool.get().items.length !== 1) failures.push('default/insert: ' + run.pool.get().items.length + ' item(s) left, expected 1');
+    if (!findUndo(run.tree())) failures.push('default/insert: the undo action is missing');
+  }
+
+  // 3. Its switch on: the row stays and no undo is offered.
+  {
+    const run = load({ keepAfterInsert: true }, 'conversation.input.overlay', panelProps);
     await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
     if (run.pool.get().items.length !== 2) failures.push('on/insert: ' + run.pool.get().items.length + ' item(s) left, expected 2');
     if (findUndo(run.tree())) failures.push('on/insert: an undo toast appeared although nothing was removed');
   }
 
-  // 3. Retention is settled at send time: queueing never takes the item out of
-  // the pool, even with the switch off.
+  // 3b. A stored answer from an older build migrates to "keep", so an upgrade
+  // does not start deleting rows the user was used to keeping.
   {
-    const run = load({ keepAfterSend: false }, 'betterSidebar.tab', { initialScope: 'global' });
-    findQueue(run.tree()).props.onClick();
-    if (run.pool.get().tray.length !== 1) failures.push('off/queue: tray has ' + run.pool.get().tray.length + ' entry, expected 1');
-    if (run.pool.get().items.length !== 2) failures.push('off/queue: queueing left ' + run.pool.get().items.length + ' item(s), expected 2');
-  }
-
-  // 3b. The two switches it replaced migrate as a union: either "keep" wins, so
-  // a stored pair of on/off still keeps the item after inserting.
-  {
-    const run = load({ keepAfterInsert: true, keepAfterQueue: false }, 'conversation.input.overlay', panelProps);
+    const run = load({ keepAfterSend: true }, 'conversation.input.overlay', panelProps);
     await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
     if (run.pool.get().items.length !== 2) failures.push('legacy/insert: ' + run.pool.get().items.length + ' item(s) left, expected 2');
     if (findUndo(run.tree())) failures.push('legacy/insert: an undo toast appeared although nothing was removed');
   }
 
-  // 4. Default: queueing keeps the item.
+  // 4. Queueing with its switch off takes the row at once: the queued copy is
+  // then the only one. Its undo travels the same toast path as an insert.
   {
-    const run = load({}, 'betterSidebar.tab', { initialScope: 'global' });
+    const run = load({}, 'conversation.input.overlay', panelProps);
+    findQueue(run.tree()).props.onClick();
+    if (run.pool.get().tray.length !== 1) failures.push('off/queue: tray has ' + run.pool.get().tray.length + ' entry, expected 1');
+    if (run.pool.get().items.length !== 1) failures.push('off/queue: queueing left ' + run.pool.get().items.length + ' item(s), expected 1');
+  }
+
+  // 4b. Its switch on: the row survives queueing, and a double click adds one row.
+  {
+    const run = load({ keepAfterQueue: true }, 'conversation.input.overlay', panelProps);
     const queue = findQueue(run.tree());
     queue.props.onClick();
     queue.props.onClick();
     if (run.pool.get().tray.length !== 1) failures.push('on/queue: a double click added ' + run.pool.get().tray.length + ' entries, expected 1');
     if (run.pool.get().items.length !== 2) failures.push('on/queue: ' + run.pool.get().items.length + ' item(s) left, expected 2');
   }
-
   // 5. The workspace scope follows the current workspace; prompts are not copied
   // between workspaces and no data migration is needed.
   {
@@ -309,4 +316,3 @@ main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
-

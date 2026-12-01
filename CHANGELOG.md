@@ -8,23 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Two cards at the foot of the prompt list** — the send queue and the **Prompt summary** card — with the summary
-  strip's **Select** as the only way into summary mode. Pressing it opens the card and puts checkboxes on the
-  prompt rows; each ticked row grows its own **Plan first** / **Execute now** pair, so one batch can mix both
-  and the contract changes in view as you route a row. Queuing is the row's **＋** only, and cancelling leaves
-  the mode with the ticks dropped.
-- **The summary card** — a new bottom card for prompts, modelled on the annotation card: count and rough
-  character total, an editable body built one numbered block per prompt, an optional note on how the parts
-  relate. The routing lives on the rows rather than the card: entries switched to **Execute now** carry an
-  inline **【立即实施】** tag and the opening contract switches to the execute form, while a plan-only batch says
-  the plan is the default. The card now mirrors the annotation preview card: count and **Clear selection** in the
-  header, **Cancel** / **Save as prompt** / **Send** on the right, and a one-line hint plus **Regenerate** above
-  the body — **Save as prompt** parks the compiled batch in the pool without closing the card.
-  It regenerates as the selection or a row's route changes unless
-  the body was edited by hand, in which case it offers **Regenerate**; it sends directly, never through the
-  composer, and offers **Undo** for the prompts it used up.
-- `tools/verify/verify-release-failure.js` — a release whose host refuses the submission drains the queue
-  back into the pool instead of losing the prompts.
+- **One always-open card at the foot of the prompt list** — a status line (**N queued**, the workspace,
+  **Clear**, **Send**), the queue listed row by row, and an input box shaped like the composer. Every prompt
+  row carries a checkbox; ticked rows compile into the box in list order, and each ticked row grows its own
+  **Plan first** / **Execute now** pair, so one batch can mix both and the opening contract switches as you
+  route a row. **Add to queue** folds the box's text into a single queued entry; **Send** sends it directly,
+  never through the host composer; **Save as prompt** parks the batch in the pool. Editing the body by hand
+  turns later tick changes into a **Regenerate** offer instead of an overwrite.
+- **Three retention switches, one per way a prompt is used** — after **insert**, after **add to queue**, after
+  **send**. All three default to off: each action consumes the entry at that moment and removes it from the
+  pool, with an **Undo** toast; turn one on to keep a copy.
+- `tools/verify/verify-release-failure.js` — a release whose host refuses the submission leaves the queue and
+  the pool untouched instead of claiming success.
 - `docs/RELEASE.md` — a release manual written from the 2.2.x runs: the ten steps in order, the copy-paste
   PowerShell for each, the two GitHub API fields that reject the obvious value, and a failure table.
 - `AGENTS.md` — the invariants a fresh session needs before touching a release (two version fields,
@@ -32,23 +27,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- **The summary card no longer routes the whole batch.** The single **Plan first** / **Execute now** choice moved
-  onto the rows: a ticked row picks its own route, defaults to the plan, and a mixed batch is expressed by the
-  inline **【立即实施】** tags plus an opening contract that covers both cases.
-- **The header Select button and the selection bar are gone.** Selection now exists only inside summary mode,
-  so there is one entrance (the summary strip) instead of two, and **Add to queue** is no longer a batch
-  action — a queued row is added with the row's own **＋**.
+- **The two bottom cards became one shell.** The queue and the summary card no longer split the foot: the queue
+  is a list above the box, and the box is both the summary preview and the place you type. Selection is no
+  longer a mode — checkboxes are always on the rows, and the **Select** button, the selection bar and the batch
+  **Add to queue** action are gone.
+- **Removal now follows three switches instead of one.** `keepAfterSend` is replaced by **keepAfterInsert**,
+  **keepAfterQueue** and **keepAfterSummary**, all off by default; each action settles at the moment it
+  happens. A profile that stored the old switch (or the older insert/queue pair) migrates to "keep".
+- **A refused release stays in the queue.** Nothing is rebuilt back into the pool; the toast says how many rows
+  did not go out.
 - **The send queue belongs to the workspace, not the session.** A prompt queued from any session of a
-  workspace is sent from any session of that workspace; the collapsed strip names the workspace once the
-  shared view is in front. Rows written by an older version keep their session scope.
-- **Queuing no longer removes the prompt from the pool.** The pool gives up an item only after the queue has
-  actually sent it, so a prompt that never goes out stays where it was.
-- **The two retention switches are one.** `keepAfterSend` covers both "inserted" and "sent from the queue";
-  a profile that had either old switch on migrates with it on.
+  workspace is sent from any session of that workspace; the status line names the workspace once the shared
+  view is in front. Rows written by an older version keep their session scope.
 - **The queue is one-at-a-time only.** The one-by-one / merge switch is gone, and a queued row can no longer
   duplicate itself — a queued row is a pending send, not a second place to file prompts.
-- **Anything unsent returns to the pool.** A refused submission or a composer left occupied no longer strands
-  the remaining rows in a queue that can never drain; text edited in the queue comes back with them.
+- **A queued row and a ticked row may now be the same prompt.** Sending twice sends twice; the retention
+  switches decide what leaves the pool, not the plugin.
 - **The annotation review card routes each note with radios.** **Plan first** / **Execute now** replaces the
   immediate-execution checkbox, starts on **Plan first**, and only the notes routed to execute carry the
   【Execute now…】 marker.
@@ -62,6 +56,8 @@ All notable changes to this project are documented here. The format follows
 - The merge preview card and its direct send path; the send queue no longer has a second mode.
 - The old summary dialog — its menu entry, its per-batch `keepNotes` / `allowImmediate` checkboxes, and the
   `funnel` tray mark.
+- The header **Select** button, the selection bar, and the two collapsed strips at the foot.
+- The single `keepAfterSend` switch, replaced by the three per-action switches.
 
 ## [2.2.2] — 2026-11-30
 

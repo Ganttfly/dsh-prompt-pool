@@ -194,13 +194,13 @@ const panelSearch = panelNodes.some((node) => node.type === 'input' && hasClass(
 const panelClose = panelNodes.some((node) => node.type === 'button' && node.props && node.props.title === 'panel.close');
 const panelRows = panelNodes.filter((node) => hasClass(node, 'pp-page-item')).length;
 const panelGrip = panelNodes.some((node) => hasClass(node, 'pp-panel-grip'));
-const panelQueueStrip = panelNodes.some((node) => hasClass(node, 'pp-queue-strip'));
+const panelComposer = panelNodes.some((node) => hasClass(node, 'pp-compose'));
 const panelQueueToggle = panelNodes.some((node) => node.type === 'button' && hasClass(node, 'pp-queue-toggle'));
 const panelBrand = panelNodes.some((node) => hasClass(node, 'pp-panel-brand'))
   && panelNodes.some((node) => hasClass(node, 'pp-panel-brand-name'));
 const panelSettings = panelNodes.some((node) => node.type === 'button' && node.props && node.props.title === 'settings.open');
-console.log(`[check] panel header brand=${panelBrand} search=${panelSearch} close=${panelClose} grip=${panelGrip} queueStrip=${panelQueueStrip} queueToggle=${panelQueueToggle} settings=${panelSettings} page-item rows=${panelRows}`);
-if (!panelBrand || !panelSearch || !panelClose || !panelGrip || !panelQueueStrip || panelQueueToggle || !panelSettings || panelRows === 0) process.exitCode = 1;
+console.log(`[check] panel header brand=${panelBrand} search=${panelSearch} close=${panelClose} grip=${panelGrip} composer=${panelComposer} queueToggle=${panelQueueToggle} settings=${panelSettings} page-item rows=${panelRows}`);
+if (!panelBrand || !panelSearch || !panelClose || !panelGrip || !panelComposer || panelQueueToggle || !panelSettings || panelRows === 0) process.exitCode = 1;
 
 // The composer trigger names itself and no longer carries a queue badge.
 const triggerEntry = registrations.find((entry) => entry.slot === 'conversation.input.right');
