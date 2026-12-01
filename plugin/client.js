@@ -12286,7 +12286,7 @@ window.__ModuleLoader__.load({
       // bottom border), and the card reuses the composer's tokens, radii and
       // control sizes so the two read as the same component.
       '.pp-compose{display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
-      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 8px -1px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-bottom:none;border-radius:12px 12px 0 0;background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
+      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 0 6px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
       '.pp-compose-dock.is-empty{margin:0 0 2px;padding:0;border:none;background:transparent;box-shadow:none}' +
       '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;min-width:0;font-size:12px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
       '.pp-compose-dock.is-empty .pp-compose-dock-head{height:24px;padding:0 2px}' +
@@ -12308,7 +12308,7 @@ window.__ModuleLoader__.load({
       '.pp-compose-action:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-action svg{width:15px;height:15px}' +
       '.pp-compose-card{display:flex;flex-direction:column;min-width:0;padding-top:8px;border:0.5px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
-      '.pp-compose-dock:not(.is-empty) + .pp-compose-card{border-top-left-radius:0;border-top-right-radius:0}' +
+      
       '.pp-compose-text{display:block;box-sizing:border-box;width:100%;min-height:36px;max-height:var(--dsh-composer-text-max-height,240px);padding:4px 14px 0;border:none;background:transparent;color:var(--dsw-alias-label-primary,var(--pp-ink));font:inherit;line-height:inherit;white-space:pre-wrap;word-break:break-word;overflow-y:auto;outline:none;resize:none;field-sizing:content}' +
       '.pp-compose-text::placeholder{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
       '.pp-compose-note{box-sizing:border-box;height:28px;margin:6px 14px 0;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;outline:none}' +
