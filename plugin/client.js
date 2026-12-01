@@ -12286,13 +12286,13 @@ window.__ModuleLoader__.load({
       // bottom border), and the card reuses the composer's tokens, radii and
       // control sizes so the two read as the same component.
       '.pp-compose{display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
-      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 0 6px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
+      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 8px -12px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-bottom:none;border-radius:var(--dsw-radius-panel,16px) var(--dsw-radius-panel,16px) 0 0;background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
       '.pp-compose-dock.is-empty{margin:0 0 2px;padding:0;border:none;background:transparent;box-shadow:none}' +
       '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;min-width:0;font-size:12px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
       '.pp-compose-dock.is-empty .pp-compose-dock-head{height:24px;padding:0 2px}' +
       '.pp-compose-dock-title{flex:none;color:var(--dsw-alias-label-primary,var(--pp-ink));font-size:13px;line-height:20px;font-weight:500;white-space:nowrap}' +
       '.pp-compose-dock-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
-      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 2px;max-height:180px;overflow-y:auto}' +
+      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 14px;max-height:180px;overflow-y:auto}' +
       '.pp-compose .pp-chip{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 4px 4px 8px;border:none;border-radius:8px;background:transparent}' +
       '.pp-compose .pp-chip + .pp-chip{box-shadow:inset 0 1px 0 var(--dsw-alias-border-l1,var(--pp-line))}' +
       '.pp-compose .pp-chip:hover,.pp-compose .pp-chip:focus-within{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
@@ -12307,7 +12307,7 @@ window.__ModuleLoader__.load({
       '.pp-compose-action{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));cursor:pointer}' +
       '.pp-compose-action:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-action svg{width:15px;height:15px}' +
-      '.pp-compose-card{display:flex;flex-direction:column;min-width:0;padding-top:8px;border:0.5px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
+      '.pp-compose-card{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding-top:8px;border:0.5px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
       
       '.pp-compose-text{display:block;box-sizing:border-box;width:100%;min-height:36px;max-height:var(--dsh-composer-text-max-height,240px);padding:4px 14px 0;border:none;background:transparent;color:var(--dsw-alias-label-primary,var(--pp-ink));font:inherit;line-height:inherit;white-space:pre-wrap;word-break:break-word;overflow-y:auto;outline:none;resize:none;field-sizing:content}' +
       '.pp-compose-text::placeholder{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
