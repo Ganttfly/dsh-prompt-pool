@@ -196,7 +196,7 @@ const failures = [];
         }
       }
       const send = nodes(tree, []).find((node) => node.type === 'button'
-        && Array.isArray(node.children) && node.children.indexOf('summary.send') >= 0);
+        && String((node.props || {}).className || '').indexOf('pp-compose-send') >= 0);
       if (!send) failures.push('the composer has no send action');
       else if (send.props.disabled) failures.push('a filled composer cannot send');
     }

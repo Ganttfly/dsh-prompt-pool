@@ -155,10 +155,10 @@ const pills = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
   else if (area.props.value !== '') fail('the empty composer is not empty');
   if (!area || area.props.placeholder !== 'summary.idleHint') fail('the idle composer does not say how to fill it');
   const send = nodes(tree, []).find((node) => node.type === 'button'
-    && String((node.props || {}).className || '').indexOf('pp-primary') >= 0
-    && texts(node, []).indexOf('summary.send') >= 0);
+    && String((node.props || {}).className || '').indexOf('pp-compose-send') >= 0);
   if (!send) fail('the composer has no send button');
   else if (!send.props.disabled) fail('the empty composer offers to send');
+  else if (send.props.title !== 'summary.send') fail('the send circle has no label');
 }
 
 // 2. A queued prompt wears its type mark, not a word chip.

@@ -120,7 +120,7 @@ const findUndo = (tree) => nodes(tree, []).find(
 );
 const findClearButton = (tree) => nodes(tree, []).find(
   (node) => node.type === 'button'
-    && String(node.props && node.props.className).indexOf('pp-icon-btn') >= 0
+    && String(node.props && node.props.className).indexOf('pp-compose-action') >= 0
     && node.props && node.props.title === 'tray.clearTitle',
 );
 // The row's duplicate action, not the one on a queued entry.

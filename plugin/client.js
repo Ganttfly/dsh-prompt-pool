@@ -3351,39 +3351,45 @@ window.__ModuleLoader__.load({
         { className: 'pp-page-foot pp-compose' },
         h(
           'div',
-          { className: 'pp-foot-head' },
-          h('span', { className: 'pp-foot-title' }, translate('tray.title')),
-          props.workspaceName ? h('span', { className: 'pp-hint pp-tray-ws' }, props.workspaceName) : null,
-          h('span', { className: 'pp-hint' }, translate('tray.selected', { n: entries.length })),
-          h('span', { className: 'pp-grow' }),
-          entries.length > 0
-            ? h('button', { type: 'button', className: 'pp-icon-btn', title: translate('tray.clearTitle'), 'aria-label': translate('tray.clearTitle'), onClick: props.onClearQueue }, icon('trash'))
-            : null,
+          { className: entries.length > 0 ? 'pp-compose-dock' : 'pp-compose-dock is-empty' },
           h(
-            'button',
-            { type: 'button', className: 'pp-primary pp-queue-send', disabled: busy || entries.length === 0, onClick: props.onRelease },
-            translate('tray.release'),
+            'div',
+            { className: 'pp-compose-dock-head' },
+            h('span', { className: 'pp-compose-dock-title' }, translate('tray.title')),
+            h('span', { className: 'pp-compose-dock-hint' }, translate('tray.selected', { n: entries.length })),
+            props.workspaceName ? h('span', { className: 'pp-compose-dock-hint' }, props.workspaceName) : null,
+            h('span', { className: 'pp-grow' }),
+            entries.length > 0
+              ? h('button', { type: 'button', className: 'pp-compose-action', title: translate('tray.clearTitle'), 'aria-label': translate('tray.clearTitle'), onClick: props.onClearQueue }, icon('trash'))
+              : null,
+            entries.length > 0
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pp-compose-chip pp-compose-release', disabled: busy, onClick: props.onRelease },
+                  translate('tray.release'),
+                )
+              : null,
           ),
+          renderQueueList({
+            entries,
+            items: props.items,
+            editing,
+            setEditing: props.setEditing,
+            sessionId: props.sessionId,
+            onPasteImages: props.onPasteImages,
+            onSaveEdit: () => {
+              if (!editing) return;
+              poolActions.patchTray(editing.key, { body: editing.body, images: normalizeImages(editing.images) });
+              props.setEditing(null);
+            },
+            onRemove: props.onRemove,
+            onOpenImage: props.onOpenImage,
+            onError: props.onError,
+          }),
         ),
-        renderQueueList({
-          entries,
-          items: props.items,
-          editing,
-          setEditing: props.setEditing,
-          sessionId: props.sessionId,
-          onPasteImages: props.onPasteImages,
-          onSaveEdit: () => {
-            if (!editing) return;
-            poolActions.patchTray(editing.key, { body: editing.body, images: normalizeImages(editing.images) });
-            props.setEditing(null);
-          },
-          onRemove: props.onRemove,
-          onOpenImage: props.onOpenImage,
-          onError: props.onError,
-        }),
         h(
           'div',
-          { className: 'pp-compose-box' },
+          { className: 'pp-compose-card' },
           h('textarea', {
             className: 'pp-compose-text',
             'aria-label': translate('summary.title'),
@@ -3406,17 +3412,34 @@ window.__ModuleLoader__.load({
                 onChange: (event) => props.onNote(event.target.value),
               })
             : null,
-        ),
-        h(
-          'div',
-          { className: 'pp-compose-bar' },
-          h('span', { className: 'pp-hint' }, translate('summary.foot', { n: picked, m: summaryChars(text) })),
-          stale ? h('button', { type: 'button', className: 'pp-link', onClick: clearDraft }, translate('summary.regenerate')) : null,
-          h('span', { className: 'pp-grow' }),
-          h('button', { type: 'button', className: 'pp-link', onClick: () => props.onToggleNote() }, translate(noteOpen ? 'summary.noteClose' : 'summary.noteOpen')),
-          h('button', { type: 'button', className: 'pp-mini', disabled: !canSend, onClick: () => props.onSave(text) }, translate('summary.savePrompt')),
-          h('button', { type: 'button', className: 'pp-note-btn', disabled: !canSend, onClick: enqueue }, translate('summary.queueOne')),
-          h('button', { type: 'button', className: 'pp-primary', disabled: !canSend, onClick: send }, translate('summary.send')),
+          h(
+            'div',
+            { className: 'pp-compose-row' },
+            h(
+              'div',
+              { className: 'pp-compose-tools' },
+              h('span', { className: 'pp-compose-count' }, translate('summary.foot', { n: picked, m: summaryChars(text) })),
+              stale
+                ? h('button', { type: 'button', className: 'pp-compose-chip pp-compose-quiet', onClick: clearDraft }, translate('summary.regenerate'))
+                : null,
+            ),
+            h(
+              'div',
+              { className: 'pp-compose-trailing' },
+              h(
+                'button',
+                { type: 'button', className: 'pp-compose-chip', onClick: () => props.onToggleNote() },
+                translate(noteOpen ? 'summary.noteClose' : 'summary.noteOpen'),
+              ),
+              h('button', { type: 'button', className: 'pp-compose-chip', disabled: !canSend, onClick: () => props.onSave(text) }, translate('summary.savePrompt')),
+              h('button', { type: 'button', className: 'pp-compose-chip', disabled: !canSend, onClick: enqueue }, translate('summary.queueOne')),
+              h(
+                'button',
+                { type: 'button', className: 'pp-compose-send', disabled: !canSend, title: translate('summary.send'), 'aria-label': translate('summary.send'), onClick: send },
+                icon('up'),
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -12244,15 +12267,46 @@ window.__ModuleLoader__.load({
       '.pp-review .pp-notes-empty{margin:8px 12px}' +
       // Two cards live at the foot: the queue on top, the summary under it.
       // The summary strip's right-hand action is the only way into that mode.
-      '.pp-compose{display:flex;flex-direction:column;gap:8px;flex:none;min-width:0}' +
-      '.pp-compose .pp-tray{max-height:min(240px,32vh);gap:4px}' +
-      '.pp-compose-box{display:flex;flex-direction:column;gap:6px;min-width:0}' +
-      '.pp-compose-text{width:100%;box-sizing:border-box;min-height:72px;max-height:240px;resize:vertical;padding:8px 10px;border:1px solid var(--pp-line);border-radius:9px;background:var(--dsw-alias-bg-base,var(--pp-surface));color:var(--pp-ink);font:inherit;font-size:12.5px;line-height:1.6;outline:none}' +
-      '.pp-compose-text:focus{border-color:var(--pp-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pp-accent) 16%,transparent)}' +
-      '.pp-compose-note{width:100%;box-sizing:border-box;height:28px;padding:0 9px;border:1px solid var(--pp-line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;outline:none}' +
-      '.pp-compose-note:focus{border-color:var(--pp-accent)}' +
-      '.pp-compose-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}' +
-      '.pp-compose-bar .pp-grow{flex:1;min-width:8px}' +
+      // The shell repeats the host's own composition: the queued messages dock
+      // above the input card as one attached surface (menu fill, hairline, no
+      // bottom border), and the card reuses the composer's tokens, radii and
+      // control sizes so the two read as the same component.
+      '.pp-compose{display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
+      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 8px -1px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-bottom:none;border-radius:12px 12px 0 0;background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
+      '.pp-compose-dock.is-empty{margin:0 0 2px;padding:0;border:none;background:transparent;box-shadow:none}' +
+      '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 10px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary,var(--pp-ink-2))}' +
+      '.pp-compose-dock.is-empty .pp-compose-dock-head{height:24px;padding:0 2px}' +
+      '.pp-compose-dock-title{flex:none;color:var(--dsw-alias-label-primary,var(--pp-ink));font-weight:500;white-space:nowrap}' +
+      '.pp-compose-dock-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
+      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 4px;max-height:180px;overflow-y:auto}' +
+      '.pp-compose .pp-chip{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 2px 2px 8px;border:none;border-radius:8px;background:transparent}' +
+      '.pp-compose .pp-chip + .pp-chip{box-shadow:inset 0 1px 0 var(--dsw-alias-border-l1,var(--pp-line))}' +
+      '.pp-compose .pp-chip:hover,.pp-compose .pp-chip:focus-within{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
+      '.pp-compose .pp-chip-n{flex:none;width:13px;padding-top:0;font-size:12px;line-height:20px}' +
+      '.pp-compose .pp-chip-t{flex:1;min-width:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary-dimmed,var(--pp-ink));-webkit-line-clamp:2}' +
+      '.pp-compose .pp-chip-actions{align-self:center;opacity:1}' +
+      '.pp-compose .pp-chip-actions .pp-icon{width:26px;height:26px;border-radius:999px}' +
+      '.pp-compose .pp-chip-actions .pp-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
+      '.pp-compose-action{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));cursor:pointer}' +
+      '.pp-compose-action:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
+      '.pp-compose-action svg{width:15px;height:15px}' +
+      '.pp-compose-card{display:flex;flex-direction:column;min-width:0;padding-top:8px;border:0.5px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
+      '.pp-compose-dock:not(.is-empty) + .pp-compose-card{border-top-left-radius:0;border-top-right-radius:0}' +
+      '.pp-compose-text{display:block;box-sizing:border-box;width:100%;min-height:36px;max-height:var(--dsh-composer-text-max-height,240px);padding:4px 14px 0;border:none;background:transparent;color:var(--dsw-alias-label-primary,var(--pp-ink));font:inherit;line-height:inherit;white-space:pre-wrap;word-break:break-word;overflow-y:auto;outline:none;resize:none;field-sizing:content}' +
+      '.pp-compose-text::placeholder{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
+      '.pp-compose-note{box-sizing:border-box;height:28px;margin:6px 14px 0;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;outline:none}' +
+      '.pp-compose-note:focus{border-color:var(--dsw-alias-state-business-primary,var(--pp-accent))}' +
+      '.pp-compose-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 12px;min-width:0}' +
+      '.pp-compose-tools,.pp-compose-trailing{display:flex;align-items:center;gap:8px;min-width:0}' +
+      '.pp-compose-trailing{margin-left:auto}' +
+      '.pp-compose-count{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:12px;line-height:20px;white-space:nowrap}' +
+      '.pp-compose-chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font:inherit;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}' +
+      '.pp-compose-chip:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
+      '.pp-compose-chip:disabled{opacity:.4;cursor:default}' +
+      '.pp-compose-send{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:none;border-radius:999px;background:var(--dsw-alias-button-info-fill,var(--pp-accent));color:var(--dsw-alias-label-on-color,#fff);cursor:pointer;transform:translateY(-2px)}' +
+      '.pp-compose-send:hover:not(:disabled){background:var(--dsw-alias-button-info-hover,var(--pp-accent))}' +
+      '.pp-compose-send:disabled{opacity:.4;cursor:default}' +
+      '.pp-compose-send svg{width:18px;height:18px}' +
       '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-right:2px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:5px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
       '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
       '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +
