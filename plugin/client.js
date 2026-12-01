@@ -219,8 +219,7 @@ window.__ModuleLoader__.load({
       'image.pasteHint': '或直接 Ctrl+V 粘贴',
       'image.remove': '移除图片',
       'image.only': '图片',
-      'image.inserted': '已插入图片',
-      'image.insertFailed': '图片插入失败',
+        'image.insertFailed': '图片插入失败',
       'image.missing': '有图片已丢失，请重新添加',
       'image.tooMany': '最多只能添加 {n} 张图片',
       'image.badType': '只支持 PNG / JPEG / WebP / GIF 图片',
@@ -419,6 +418,7 @@ window.__ModuleLoader__.load({
       'status.nothing': '草稿是空的，先写点什么',
       'status.emptyBody': '内容不能是空的',
       'status.inserted': '已插入到输入框',
+    'status.insertImagesOnly': '图片放不进这个输入框；需要连图片一起发就用「加入队列」',
       'status.insertedAndRemoved': '已插入到输入框，并从池子移出',
       'status.queued': '已加入待发送队列',
       'status.insertFailed': '输入框刚被改动，请重试',
@@ -583,8 +583,7 @@ window.__ModuleLoader__.load({
       'image.pasteHint': 'or paste with Ctrl+V',
       'image.remove': 'Remove image',
       'image.only': 'Image',
-      'image.inserted': 'Image inserted',
-      'image.insertFailed': 'Could not insert the image',
+        'image.insertFailed': 'Could not insert the image',
       'image.missing': 'An image is missing; add it again',
       'image.tooMany': 'At most {n} images',
       'image.badType': 'Only PNG / JPEG / WebP / GIF images are supported',
@@ -782,6 +781,7 @@ window.__ModuleLoader__.load({
       'status.nothing': 'The composer is empty',
       'status.emptyBody': 'The content cannot be empty',
       'status.inserted': 'Inserted into the composer',
+    'status.insertImagesOnly': 'Pictures do not fit this composer; use Add to queue to send them with the text',
       'status.insertedAndRemoved': 'Inserted, and removed from the pool',
       'status.queued': 'Added to the send queue',
       'status.insertFailed': 'The composer changed underneath; try again',
@@ -3297,7 +3297,7 @@ window.__ModuleLoader__.load({
           return h(
             'div',
             { key: entry.key, className: 'pp-chip' },
-            h('span', { className: 'pp-chip-n' }, String(index + 1) + '.'),
+            h('span', { className: 'pp-chip-n' }, String(index + 1)),
             h(TypeMark, { name: mark.name, title: mark.title, tone: mark.tone }),
             h('div', { className: 'pp-chip-t', title: entry.body }, entry.body),
             h(ImageStrip, { images: entry.images, compact: true, max: 4, onOpen: props.onOpenImage }),
@@ -3394,7 +3394,7 @@ window.__ModuleLoader__.load({
             className: 'pp-compose-text',
             'aria-label': translate('summary.title'),
             value: text,
-            rows: 3,
+            rows: 1,
             placeholder: picked > 0 ? translate('summary.previewHint') : translate('summary.idleHint'),
             onChange: (event) => editText(event.target.value),
             onKeyDown: (event) => {
@@ -5357,6 +5357,26 @@ window.__ModuleLoader__.load({
         return { ok: true };
       };
 
+      /**
+       * Inserting copies the prompt into the shell we own, never the host
+       * composer: the text lands after whatever is already composed, and a
+       * later change to the picks only offers to regenerate instead of
+       * overwriting the insert.
+       */
+      const insertIntoCompose = (item) => {
+        const body = String((item && item.body) || '').trim();
+        if (!body) {
+          const hasImages = normalizeImages(item && item.images).length > 0;
+          flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
+          return false;
+        }
+        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes, note: composeNote }) : '';
+        const current = composeManual == null ? from : composeManual;
+        setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
+        setComposeManualFrom((prev) => (prev == null ? from : prev));
+        return true;
+      };
+
       /** The confirmed delete: drop the item, then offer the same undo as the panel. */
       const removeItem = (item, text) => {
         const index = pool.get().items.findIndex((entry) => entry.id === item.id);
@@ -5499,13 +5519,11 @@ window.__ModuleLoader__.load({
         sessionId: activeSessionId,
         editStyle: { margin: '6px 0' },
         showTag: scope === 'global' && (activeGlobalTab === 'all' || (Boolean(foldedFamily) && !familyPickId)),
-        onInsert: (entry) => sendToComposer(
-          { type: 'insert', text: entry.body, images: normalizeImages(entry.images) },
-          entry.body.trim() ? translate('status.inserted') : translate('image.inserted'),
-          () => {
-            if (!normalizeSettings(state.settings).keepAfterInsert) removeItem(entry, translate('status.insertedAndRemoved'));
-          },
-        ),
+        onInsert: (entry) => {
+          if (!insertIntoCompose(entry)) return;
+          if (!normalizeSettings(state.settings).keepAfterInsert) removeItem(entry, translate('status.insertedAndRemoved'));
+          else flash({ kind: 'ok', text: translate('status.inserted') });
+        },
         onMain: requestStart,
         onStartEdit: requestStart,
         onQueue: queueItem,
@@ -10573,33 +10591,25 @@ window.__ModuleLoader__.load({
         return drafts.length;
       };
 
-      const insertItem = async (item) => {
-        if (!actions || typeof actions.captureInsertion !== 'function' || typeof actions.insertText !== 'function') {
-          flash({ kind: 'error', text: translate('status.insertFailed') });
-          return { ok: false, reason: 'insert-failed' };
+      /**
+       * Inserting copies the prompt into the shell we own, never the host
+       * composer; the text is appended to whatever is being composed, and the
+       * pick change only offers to regenerate later.
+       */
+      const insertItem = (item) => {
+        const body = typeof item.body === 'string' ? item.body.trim() : '';
+        if (!body) {
+          const hasImages = normalizeImages(item && item.images).length > 0;
+          flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
+          return { ok: false, reason: hasImages ? 'images-only' : 'empty' };
         }
-        const body = typeof item.body === 'string' ? item.body : '';
-        const images = normalizeImages(item.images);
-        if (!body.trim() && images.length === 0) {
-          flash({ kind: 'error', text: translate('status.emptyBody') });
-          return { ok: false, reason: 'empty' };
-        }
-        try {
-          const added = images.length > 0 ? await addImages(images) : 0;
-          if (body.trim()) {
-            const span = actions.captureInsertion();
-            if (!actions.insertText(body, span)) {
-              flash({ kind: 'error', text: translate('status.insertFailed') });
-              return { ok: false, reason: 'insert-failed' };
-            }
-          }
-          flash({ kind: 'ok', text: added > 0 && !body.trim() ? translate('image.inserted') : translate('status.inserted') });
-          if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
-          return { ok: true };
-        } catch (error) {
-          flash({ kind: 'error', text: String((error && error.message) || error) });
-          return { ok: false, reason: String((error && error.message) || error) };
-        }
+        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes, note: composeNote }) : '';
+        const current = composeManual == null ? from : composeManual;
+        setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
+        setComposeManualFrom((prev) => (prev == null ? from : prev));
+        flash({ kind: 'ok', text: translate('status.inserted') });
+        if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
+        return { ok: true };
       };
 
       /** The composer's draft attachments as descriptors, when the host exposes them. */
@@ -12274,18 +12284,21 @@ window.__ModuleLoader__.load({
       '.pp-compose{display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
       '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 8px -1px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-bottom:none;border-radius:12px 12px 0 0;background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
       '.pp-compose-dock.is-empty{margin:0 0 2px;padding:0;border:none;background:transparent;box-shadow:none}' +
-      '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 10px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary,var(--pp-ink-2))}' +
+      '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;min-width:0;font-size:12px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
       '.pp-compose-dock.is-empty .pp-compose-dock-head{height:24px;padding:0 2px}' +
-      '.pp-compose-dock-title{flex:none;color:var(--dsw-alias-label-primary,var(--pp-ink));font-weight:500;white-space:nowrap}' +
+      '.pp-compose-dock-title{flex:none;color:var(--dsw-alias-label-primary,var(--pp-ink));font-size:13px;line-height:20px;font-weight:500;white-space:nowrap}' +
       '.pp-compose-dock-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
-      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 4px;max-height:180px;overflow-y:auto}' +
+      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 2px;max-height:180px;overflow-y:auto}' +
       '.pp-compose .pp-chip{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 2px 2px 8px;border:none;border-radius:8px;background:transparent}' +
       '.pp-compose .pp-chip + .pp-chip{box-shadow:inset 0 1px 0 var(--dsw-alias-border-l1,var(--pp-line))}' +
       '.pp-compose .pp-chip:hover,.pp-compose .pp-chip:focus-within{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
-      '.pp-compose .pp-chip-n{flex:none;width:13px;padding-top:0;font-size:12px;line-height:20px}' +
+      '.pp-compose .pp-chip-n{flex:none;width:12px;padding-top:0;font-size:12px;line-height:20px;text-align:right;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-variant-numeric:tabular-nums}' +
+      '.pp-compose .pp-type-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border:none;border-radius:4px;background:color-mix(in srgb,var(--pp-kind,var(--pp-ink-2)) 10%,transparent);color:color-mix(in srgb,var(--pp-kind,var(--pp-ink-2)) 72%,var(--pp-ink))}' +
+      '.pp-compose .pp-type-mark svg{width:11px;height:11px}' +
       '.pp-compose .pp-chip-t{flex:1;min-width:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary-dimmed,var(--pp-ink));-webkit-line-clamp:2}' +
       '.pp-compose .pp-chip-actions{align-self:center;opacity:1}' +
-      '.pp-compose .pp-chip-actions .pp-icon{width:26px;height:26px;border-radius:999px}' +
+      '.pp-compose .pp-chip-actions .pp-icon{width:26px;height:26px;border-radius:999px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));opacity:.5;transition:opacity .12s ease,background-color .12s ease}' +
+      '.pp-compose .pp-chip:hover .pp-chip-actions .pp-icon,.pp-compose .pp-chip:focus-within .pp-chip-actions .pp-icon{opacity:1}' +
       '.pp-compose .pp-chip-actions .pp-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-action{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));cursor:pointer}' +
       '.pp-compose-action:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
@@ -12299,8 +12312,8 @@ window.__ModuleLoader__.load({
       '.pp-compose-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 12px;min-width:0}' +
       '.pp-compose-tools,.pp-compose-trailing{display:flex;align-items:center;gap:8px;min-width:0}' +
       '.pp-compose-trailing{margin-left:auto}' +
-      '.pp-compose-count{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:12px;line-height:20px;white-space:nowrap}' +
-      '.pp-compose-chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font:inherit;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}' +
+      '.pp-compose-count{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:11.5px;line-height:20px;white-space:nowrap}' +
+      '.pp-compose-chip{display:inline-flex;align-items:center;height:28px;padding:0 9px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font:inherit;font-size:12.5px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}' +
       '.pp-compose-chip:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-chip:disabled{opacity:.4;cursor:default}' +
       '.pp-compose-send{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:none;border-radius:999px;background:var(--dsw-alias-button-info-fill,var(--pp-accent));color:var(--dsw-alias-label-on-color,#fff);cursor:pointer;transform:translateY(-2px)}' +
