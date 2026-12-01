@@ -77,13 +77,15 @@ const fixture = (settings) => JSON.stringify({
   tray: [],
 });
 
+let hostInsertCalls = 0;
+
 const panelProps = {
   sessionId: 's1',
   initialScope: 'workspace',
   useInput: () => ({ draft: '', phase: 'plain', queue: [], attachmentIds: [] }),
   inputActions: {
     captureInsertion: () => ({ start: 0, end: 0, draftRev: 1 }),
-    insertText: () => true,
+    insertText: () => { hostInsertCalls += 1; return true; },
     setDraft: () => {},
     submit: () => {},
     addAttachments: () => {},
@@ -115,6 +117,10 @@ const findUndo = (tree) => nodes(tree, []).find(
     && Array.isArray(node.children) && node.children.indexOf('status.undo') >= 0,
 );
 const hasQueuedRow = (tree, key) => nodes(tree, []).some((node) => node.props && node.props.key === key);
+const composerText = (tree) => {
+  const node = nodes(tree, []).find((entry) => entry.props && String(entry.props.className).indexOf('pp-compose-text') >= 0);
+  return node ? node.props.value : null;
+};
 
 const load = (settings, slotName, props, dataOverride) => {
   const data = dataOverride ? JSON.parse(JSON.stringify(dataOverride)) : JSON.parse(fixture(settings));
@@ -151,6 +157,8 @@ const main = async () => {
     await findInsert(run.tree()).props.onClick({ stopPropagation: () => {} });
     const afterInsert = run.tree();
     if (run.pool.get().items.length !== 1) failures.push('off/insert: ' + run.pool.get().items.length + ' item(s) left, expected 1');
+    if (hostInsertCalls !== 0) failures.push('off/insert: the host composer was written to instead of the pool composer');
+    if (composerText(afterInsert) !== '第一条') failures.push('off/insert: the pool composer reads ' + JSON.stringify(composerText(afterInsert)));
     const undo = findUndo(afterInsert);
     if (!undo) failures.push('off/insert: the undo action is missing');
     else {

@@ -5184,6 +5184,7 @@ window.__ModuleLoader__.load({
         let text = command && command.type === 'insert' ? translate('status.insertFailed') : translate('status.noComposer');
         if (reason === 'draft-busy') text = translate('status.draftBusy');
         else if (reason === 'empty') text = translate('status.emptyBody');
+        else if (reason === 'images-only') text = translate('status.insertImagesOnly');
         else if (command && command.type === 'insert' && reason === 'unavailable') text = translate('status.noComposer');
         else if (command && command.type === 'insert' && typeof reason === 'string' && reason !== 'insert-failed' && reason !== 'bad-command') text = reason;
         flash({ kind: 'error', text });
@@ -10596,18 +10597,21 @@ window.__ModuleLoader__.load({
        * composer; the text is appended to whatever is being composed, and the
        * pick change only offers to regenerate later.
        */
-      const insertItem = (item) => {
+      // A bridge caller (a page with no panel) reports the outcome itself, so
+      // `quiet` keeps this from raising two toasts for one insert.
+      const insertItem = (item, options) => {
+        const quiet = Boolean(options && options.quiet === true);
         const body = typeof item.body === 'string' ? item.body.trim() : '';
         if (!body) {
           const hasImages = normalizeImages(item && item.images).length > 0;
-          flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
+          if (!quiet) flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
           return { ok: false, reason: hasImages ? 'images-only' : 'empty' };
         }
         const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes, note: composeNote }) : '';
         const current = composeManual == null ? from : composeManual;
         setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
         setComposeManualFrom((prev) => (prev == null ? from : prev));
-        flash({ kind: 'ok', text: translate('status.inserted') });
+        if (!quiet) flash({ kind: 'ok', text: translate('status.inserted') });
         if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
         return { ok: true };
       };
@@ -11212,7 +11216,7 @@ window.__ModuleLoader__.load({
           }
           if (command.type === 'insert') {
             if (typeof command.text !== 'string') return { ok: false, reason: 'bad-command' };
-            return Promise.resolve(api.insert({ body: command.text, images: normalizeImages(command.images) }))
+            return Promise.resolve(api.insert({ body: command.text, images: normalizeImages(command.images) }, { quiet: true }))
               .then((result) => result || { ok: true })
               .catch((error) => ({ ok: false, reason: String((error && error.message) || error) }));
           }
