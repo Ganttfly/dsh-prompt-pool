@@ -12324,10 +12324,10 @@ window.__ModuleLoader__.load({
       '.pp-compose-send:hover:not(:disabled){background:var(--dsw-alias-button-info-hover,var(--pp-accent))}' +
       '.pp-compose-send:disabled{opacity:.4;cursor:default}' +
       '.pp-compose-send svg{width:18px;height:18px}' +
-      '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-right:2px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:5px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
+      '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;margin-right:3px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:4px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
       '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
       '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +
-      '.pp-check svg{width:12px;height:12px}' +
+      '.pp-check svg{width:10px;height:10px}' +
       '.pp-row[data-selected="true"]{background:color-mix(in srgb,var(--pp-accent) 7%,transparent)}' +
       // The summary card owns its text; these controls sit under it.
       '.pp-summary-stale{color:var(--pp-note-accent)}' +
