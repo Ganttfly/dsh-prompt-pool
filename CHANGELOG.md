@@ -36,6 +36,9 @@ All notable changes to this project are documented here. The format follows
   happens. A profile that stored the old switch (or the older insert/queue pair) migrates to "keep".
 - **A refused release stays in the queue.** Nothing is rebuilt back into the pool; the toast says how many rows
   did not go out.
+- **Insert writes into the pool's own composer.** The row action appends the prompt's body to the box at the
+  foot — after the compiled selection if one exists — and never touches the host's composer. A row that carries
+  pictures but no text is refused with a hint to use **Add to queue**, because this box has no attachment row.
 - **The send queue belongs to the workspace, not the session.** A prompt queued from any session of a
   workspace is sent from any session of that workspace; the status line names the workspace once the shared
   view is in front. Rows written by an older version keep their session scope.

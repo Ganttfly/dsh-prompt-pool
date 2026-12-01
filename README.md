@@ -94,8 +94,10 @@ the conversation, so the agent gets a precise instruction and you do not lose th
   it yourself, in which case the box offers **Regenerate** instead of overwriting your words. **+ Note** adds
   an optional line on how the parts relate. **Save as prompt** parks the compiled batch as a prompt in the
   pool. **Send** goes straight out, never through the host's composer, and the toast offers **Undo** for the
-  prompts it used up. Ticks and a queued entry may overlap: sending twice sends twice, and the retention
-  switches decide what leaves the pool, not the plugin.
+  prompts it used up. **Insert** writes that row's body into this same box, appended after whatever is already
+  there, so several rows can be stacked before you send — it never touches the host's composer. Ticks and a
+  queued entry may overlap: sending twice sends twice, and the retention switches decide what leaves the pool,
+  not the plugin.
 - **Retention switches** — three, one per way a prompt can be used: after **insert**, after **add to queue**,
   after **send**. All three are off by default: each action consumes the entry and removes it from the pool at
   that moment, with an **Undo** toast. Turn one on to keep a copy — handy for a standing instruction you insert
