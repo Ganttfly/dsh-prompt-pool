@@ -39,7 +39,7 @@
 
 | 项 | 值 |
 |---|---|
-| 已发布最新版 | `2.2.2`（`npm view dsh-prompt-pool version`） |
+| 已发布最新版 | `2.3.0`（`npm view dsh-prompt-pool version`） |
 | 两处版本号 | `plugin/package.json` = 2.3.0，`plugin/client.js` 的 `PLUGIN_VERSION` 同步 |
 | 打包产物 | 9 个文件、约 153.1 kB（解压约 669.6 kB） |
 
@@ -339,8 +339,11 @@ $fresh.readme.Length
 `https://awesome-dsh-plugin.com/plugins.json`（约 19 MB，1.3 万条）。收录靠 PR，不靠抓取。
 
 我们已经在 `awesome-dsh-plugin/awesome-dsh-plugin` 的 **PR #19903** 里加了条目，两个检查
-（`PR check` / `Submission gate`）都过了，等维护者合并（截至 2026-11-30 仍是 open，`mergeable_state=clean`）；
-合并后一天内出现在市场页。条目在 `data/plugins/Ganttfly__dsh-prompt-pool--plugin.yml`：
+（`PR check` / `Submission gate`）都过了，**已于 2026-11-30 合并**。市场页当天就能搜到，`plugins.json`
+里的条目是 `name: dsh-prompt-pool#plugin`、`category: ui`、
+`install: dsh plugin --profile web add dsh-prompt-pool`、`added: 2026-11-30`；卡片上的版本号来自他们最近
+一次构建，会比 npm 的 `latest` 慢一两天，但那条安装命令解析的是 `latest`，装的永远是最新版。
+条目文件在 `data/plugins/Ganttfly__dsh-prompt-pool--plugin.yml`：
 
 ```yaml
 url: https://github.com/Ganttfly/dsh-prompt-pool/tree/main/plugin
@@ -355,8 +358,8 @@ description:
 只有这五个字段变的时候才需要改条目（描述、图标、分类、URL），**npm 版本变化不用改**——
 卡片上的安装命令会解析 npm 的 `latest`。
 
-需要改时：`PUT /repos/Ganttfly/awesome-dsh-plugin/contents/data/plugins/Ganttfly__dsh-prompt-pool--plugin.yml`
-（带 `sha`、`branch: main`、`committer`），PR 会自动更新到新 head，不用另开。
+需要改时：**不要再往那条已合并的分支上推**。从 `Ganttfly/awesome-dsh-plugin` 的 `main` 重新拉分支、只改这
+一个文件、开新 PR（他们的 CI 一次约 50 分钟，动之前先确认真要改）。
 
 条目被拒的常见原因，来自他们的 `scripts/check-submission.mjs`：
 
