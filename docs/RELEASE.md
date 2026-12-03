@@ -153,12 +153,12 @@ _No unreleased changes._
 | 文件 | 读者 | 图片写法 |
 |---|---|---|
 | `README.md` | GitHub 英文 | `docs/images/xxx.png` |
-| `README.zh.md` | GitHub 中文 | `docs/images/xxx-zh.png` |
+| `README.zh.md` | GitHub 中文 | `docs/images/xxx.png`（同一批图即可；另有纯中文截图时存成 `xxx-zh.png`） |
 | `plugin/README.md` | **npm 页面**、包内 | `https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/xxx.png` |
 
 截图规则：
 
-- 原图放 `docs/images/`，命名带含义（`annotations-review.png`、`prompts-send-queue.png`、`help-card.zh.png`）；
+- 原图放 `docs/images/`，命名带含义（`annotate-and-review.png`、`prompts-and-queue.png`、`help-card.zh.png`）；
 - 面板截图先裁到只留面板，背景透明或统一底色，宽度 500–1300 px；
 - **换图不要原地覆盖同名文件**：`raw.githubusercontent.com` 会按路径缓存，覆盖后可能几天都还是旧图
   （2.2.0 就踩过，最后靠 `git mv` 改名解决）。要换就换个文件名，再改引用。

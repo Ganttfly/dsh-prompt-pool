@@ -8,9 +8,9 @@ Nothing runs until you release it. Agent work breaks between messages: a passage
 to, a prompt you keep reusing, a sequence to run. The pool keeps the note, the wording and the next action
 next to the conversation.
 
-![Annotating a reply, then reviewing the checked notes in the pool's Annotations page](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/annotations-review.png)
+![Annotating a long reply, then reviewing the notes on the pool's Annotations page](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/annotate-and-review.png)
 
-![The Prompts destination: the current workspace's prompts and the send queue](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/prompts-send-queue.png)
+![The Prompts destination: this workspace's prompts and the send queue holding five of them](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/prompts-and-queue.png)
 
 **How it works**, the card the plugin ships — annotations on the left, the pool on the right:
 

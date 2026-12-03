@@ -27,7 +27,7 @@ _No unreleased changes._
   starts in single mode; press **Multi-select** in the header and every row carries a checkbox.
   Ticked rows compile into the box in list order, and each ticked row grows its own
   **Plan first** / **Execute now** pair, so one batch can mix both and the opening contract switches as you
-  route a row. the queue icon in the box folds its text into a single queued entry; **Send** sends it directly,
+  route a row. The queue icon in the box folds its text into a single queued entry; **Send** sends it directly,
   never through the host composer; **Save as prompt** parks the batch in the list on screen. Editing the body by hand
   turns later tick changes into a **Regenerate** offer instead of an overwrite.
 - **The shared field can carry images.** A **+** at the box's lower left opens the picker, and a pasted
@@ -64,6 +64,11 @@ _No unreleased changes._
 
 ### Changed
 
+- **The readmes open on the 2.3.0 UI.** The hero shot pairs a long reply marked passage by passage with the
+  **Annotations** page beside it — chips on the exact words, filed notes wearing the green **Saved to
+  dsh-prompt-pool** marker — and the **Prompts** shot shows the queue holding five rows built from those notes,
+  each carrying 【Original】 and 【Annotation】. The 2.2.x shots of the same pages, and the **Shared** one that
+  predated **Multi-select** and the type badges, are gone: every screenshot is one UI generation.
 - **The mark is a queue of three bars again.** The uneven prompt bars, the selected middle bar and the chevron
   are back in the plugin icon, favicon and inline marks, with a brighter signal green (**#C8FA42**) and a little
   more weight in the unselected bars, the selected outline and the chevron so 16–24 px reads at a glance.

@@ -14,7 +14,7 @@ destinations — **Annotations**, **Prompts** and **Shared**.
 
 ## Screenshots
 
-![Annotating a reply, then reviewing the checked notes in the pool's Annotations page](docs/images/annotations-review.png)
+![Annotating a long reply, then reviewing the notes on the pool's Annotations page](docs/images/annotate-and-review.png)
 
 **Read, mark it, then send one instruction.** Right-click a selection and pick **+ Annotate** to pin
 a note to those exact words, or pick **Start paragraph annotation** and click assistant blocks one after another: an amber
@@ -32,7 +32,7 @@ empty list itself is the guide: a large centred “No annotations yet”, then t
 (select words and right-click, or open **Start paragraph annotation** in the field), with no tip above it, and once notes exist the list carries the one-line right-click
 tip instead, dismissible for good. The first saved note adds a one-time toast and retires that tip.
 
-![The Prompts destination: the current workspace's prompts and the send queue](docs/images/prompts-send-queue.png)
+![The Prompts destination: this workspace's prompts and the send queue holding five of them](docs/images/prompts-and-queue.png)
 
 **Prompts belong to the current workspace, and the foot of the page is where they go.** Each row leads with
 its optional type badge — Decision, Question, Opinion, Idea, Supplement, To-do or Inspiration — after the
@@ -43,17 +43,16 @@ no line and moves no text — then swaps itself for **Exit multi-select**, **Sel
 ticks and hides the checkboxes. A bin beside them empties the current list — it asks first, and the toast offers an undo. One card sits at the
 foot of the page: a status line (`N / 20 queued`, the workspace, **Clear**, **Send**), the queue
 listed row by row — folded away by the chevron at the head's right edge, which leaves the count and the chevron and folds **Clear** and **Send** with the rows, opened the same way — and an input box shaped like the composer. In multi-select, ticked rows compile into that box in list order;
-The queue icon in the box folds it into a single queued entry, `[Send]` sends it. A queued row wears the mark of
+The queue icon in the box folds it into a single queued entry, **Send** sends it, and **Save as prompt** parks it in the list. A queued row wears the mark of
 what it is — a prompt's own type, the review glyph for a summarized batch, an annotation's kind — instead of
-repeating the word.
-
-![The Shared destination: the cross-workspace pool and its groups](docs/images/shared-pool.png)
+repeating the word. A row filed from a note keeps both halves of it, 【Original】 over 【Annotation】, so the
+queue still reads back to the passage it came from.
 
 **Shared** is the cross-workspace pool: frequent / notes / templates built in, plus your own groups. A family
 can be expanded, folded into a single tab, or hidden; folded, its groups stay as chips with their counts, and
 the family tab itself means the whole family. A list that mixes groups ends each row with its group name.
 Hiding the custom family also removes the **+**: a new group needs a tab to land on.
-The header row above spells out the scope of the destination in view — **Prompts · This workspace only**,
+The header row spells out the scope of the destination in view — **Prompts · This workspace only**,
 **Annotations · This session only**, **Shared · Shared across workspaces** — in the amber or blue of the tab
 it describes.
 
