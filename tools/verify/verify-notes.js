@@ -215,6 +215,11 @@ else {
         const node = findComponent(render(), 'NotesView');
         return node ? renderChild(node) : null;
       };
+      // Row chrome (edit, store, delete, insert) lives in single mode.
+      const switchMode = (mode) => {
+        const node = findComponent(render(), 'NotesView');
+        if (node && node.props && typeof node.props.onViewMode === 'function') node.props.onViewMode(mode);
+      };
       const saveSheet = () => {
         const layer = booted.registrations.find((entry) => entry.slot === 'shell.overlay');
         if (!layer) return null;
@@ -224,7 +229,7 @@ else {
         childStores.delete('NoteSaveSheet');
         return renderChild(node);
       };
-      const view = notesView();
+      let view = notesView();
       if (!view) fail('the notes tab did not render the annotation list');
       else {
         const rows = findAll(view, (node) => node.props && String(node.props.className || '') === 'pp-notes-row');
@@ -232,8 +237,17 @@ else {
         else console.log('[ok] a 批注 tab lists the session annotations');
         const checks = findAll(view, (node) => node.type === 'input'
           && String(node.props && node.props.className || '').indexOf('pp-note-check') >= 0);
-        if (checks.length > 0) fail('annotation rows still render selection checkboxes');
-        else console.log('[ok] annotation rows no longer use selection checkboxes');
+        if (checks.length !== 0) {
+          fail('single mode still renders selection checkboxes');
+        } else console.log('[ok] single mode keeps checkboxes off the rows');
+
+        switchMode('summary');
+        view = notesView();
+        const summaryChecks = findAll(view, (node) => node.type === 'input'
+          && String(node.props && node.props.className || '').indexOf('pp-note-check') >= 0);
+        if (summaryChecks.length !== 2 || !summaryChecks.every((node) => node.props.checked === true)) {
+          fail('summary mode does not tick every row by default');
+        } else console.log('[ok] summary mode renders every checkbox checked');
 
         const freshStore = window.__dshPromptPoolNoteFreshV1;
         if (!freshStore) fail('the newly added annotation store is missing');
@@ -248,6 +262,8 @@ else {
           freshStore.set({ id: '', sessionId: '', token: 0, at: 0 });
         }
 
+        switchMode('single');
+        view = notesView();
         const noteBody = findAll(view, (node) => node.props
           && String(node.props.className || '') === 'pp-notes-text')[0];
         if (!noteBody) fail('the annotation body cannot open its editor');
@@ -475,24 +491,23 @@ else {
         console.log('[ok] the delete dialog is shielded from the outside-click guard');
       }
 
-      // Review replaces the per-row Outbox queue: annotations never leave the list here.
+      // The shared field replaces the review card: the annotations compile into
+      // it directly, and the per-row outbox queue never comes back.
       const queueButton = findAll(notesView() || [], (node) => typeof node.type === 'function'
         && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'queue')[0];
       if (queueButton) fail('the per-row outbox queue control is still present');
       else {
         const reviewButton = findAll(render() || [], (node) => node.type === 'button'
           && Array.isArray(node.children) && node.children.indexOf('note.review.open') >= 0)[0];
-        if (!reviewButton) fail('the review action is missing');
+        if (reviewButton) fail('the old review button is still present');
         else {
-          reviewButton.props.onClick();
-          resetHooks();
-          const dock = findAll(render() || [], (node) => node.props
-            && String(node.props.className || '') === 'pp-review-dock')[0];
-          const pool = window.__dshPromptPoolStoreV1.get();
-          if (!dock || dock.props['data-collapsed'] !== 'false') fail('the review card did not open');
-          else if (window.__dshPromptPoolNotesV1.get().items.length !== 1) fail('reviewing removed the annotations');
-          else if (pool.tray.length !== 0) fail('reviewing queued annotations into the outbox');
-          else console.log('[ok] the annotation page opens the review card without the outbox');
+          switchMode('summary');
+          const field = findAll(render() || [], (node) => node.type === 'textarea'
+            && node.props && node.props.className === 'pp-compose-text')[0];
+          if (!field) fail('the annotation page is missing the shared prompt field');
+          else if (String(field.props.value || '').indexOf('note.review.heading') < 0) {
+            fail('the shared field does not carry the generated summary');
+          } else console.log('[ok] the annotation page keeps its prompt in the shared field');
         }
       }
     }
@@ -604,7 +619,7 @@ else {
   else if (new Set(kindColors).size !== kinds.length) fail('two annotation kinds share one color');
   else console.log('[ok] every annotation kind has its own color');
   const notesRule = /\.pp-notes\{([^}]*)\}/.exec(source);
-  const quoteMarkRule = /\.pp-notes-quote \.pp-type-mark\{([^}]*)\}/.exec(source);
+  const quoteMarkRule = /\.pp-notes-row \.pp-row-type \.pp-type-mark\{([^}]*)\}/.exec(source);
   const kindWash = quoteMarkRule && quoteMarkRule[1].indexOf('var(--pp-kind') >= 0
     && quoteMarkRule[1].indexOf('var(--pp-note-ink)') >= 0;
   if (!kindWash) fail('the annotation type mark does not use the kind color');
@@ -770,7 +785,7 @@ if (source.indexOf("openPageView('workspace', true, {") < 0) {
   fail('the page editor forgets which annotation opened it');
 } else if (source.indexOf('if (!keep) notesActions.removeMany(noteIds);') < 0) {
   fail('the page editor does not retire the filed annotation');
-} else if (source.indexOf('create(target, pageIntentState.draft)') < 0) {
+} else if (source.indexOf('create(target, draft)') < 0) {
   fail('the page does not take the draft carried by the ask');
 } else if (source.indexOf('type: promptTypeForNotes(notes),') < 0) {
   fail('the page draft does not carry the annotation kind');
@@ -780,19 +795,22 @@ if (source.indexOf("openPageView('workspace', true, {") < 0) {
   fail('the page draft and its editor disagree on the type');
 } else console.log('[ok] filing opens the page with the draft in place');
 
-// A reviewed batch takes the same route, and neither path fights a draft the
-// page is already holding: it falls back to the sheet, so nothing is lost.
-if (source.indexOf('currentWorkspaceId && !pageDraftOpen') < 0) {
-  fail('filing ignores a page that is already editing');
-} else if (source.indexOf('pageDraftOpen = editing !== null;') < 0) {
-  fail('the page does not publish whether a draft is open');
-} else if (source.indexOf("source: { noteIds: review.noteIds, markStored: false, onSaved: done },") < 0) {
-  fail('the review card does not hand its text to the page');
-} else if (source.indexOf('type: promptTypeForNotes(chosen),') < 0) {
-  fail('a reviewed batch does not hand its shared kind to the page');
-} else if (source.indexOf("if (source && typeof source.onSaved === 'function') {") < 0) {
-  fail('the page editor drops the review hand-off');
-} else console.log('[ok] a review and a note both file through the page');
+// Saving the shared field's text stores one normal prompt: the batch goes into
+// the pool as a single untitled item, and the annotations are not "sent" away.
+// The destination follows the list being viewed (workspace, or the shared tab),
+// so the handler resolves the group through composeSaveGroup instead of
+// hard-coding the workspace.
+if (source.indexOf("const saveSummaryPrompt = (summaryText, summaryImages) => {") < 0) {
+  fail('saving the annotation prompt lost its handler');
+} else if (source.indexOf("const group = composeSaveGroup();") < 0 || !/const composeSaveGroup = \(\) => \{[\s\S]{0,240}?groupForTab\(activeGlobalTab, '', familyPickId\)/.test(source)) {
+  fail('a saved annotation prompt no longer files where the user is looking');
+} else if (source.indexOf("title: '',") < 0) {
+  fail('a saved annotation prompt no longer files as one untitled pool item');
+} else if (source.indexOf('create(targetScope, { group, body, images: normalizeImages(summaryImages) });') < 0) {
+  fail('saving no longer hands the draft to the list editor');
+} else if (source.indexOf('const seededGroup = draft && typeof draft.group === \'string\' && draft.group ? draft.group : \'\';') < 0) {
+  fail('the page editor ignores the group the save resolved');
+} else console.log('[ok] saving the shared field files one untitled prompt and opens it');
 
 for (const failure of failures) console.error('[fail]', failure);
 console.log(failures.length === 0 ? '[ok] annotations live in the prompt pool' : `[fail] ${failures.length} check(s)`);

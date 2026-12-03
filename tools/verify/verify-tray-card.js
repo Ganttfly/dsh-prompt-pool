@@ -145,6 +145,15 @@ const checkboxes = (tree) => nodes(tree, []).filter((node) => node.type === 'but
   && String((node.props || {}).className || '').split(' ').indexOf('pp-check') >= 0);
 const pills = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
   && String((node.props || {}).className || '').split(' ').indexOf('pp-summary-mode') >= 0);
+// The list starts in single mode: the header's Multi-select button is what
+// turns the row checkboxes on.
+const enterMulti = () => {
+  const button = nodes(paint(), []).find((node) => node.type === 'button'
+    && texts(node, []).join('') === 'note.review.multiSelect');
+  if (!button) { fail('the panel offers no multi-select button'); return paint(); }
+  button.props.onClick({ stopPropagation() {} });
+  return paint();
+};
 
 // 1. An empty queue keeps the composer, with no rows and no send.
 {
@@ -172,6 +181,34 @@ const pills = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
     if (marks[0].props.title !== 'prompt.type.idea') fail(`the idea mark titled "${marks[0].props.title}"`);
   }
   if (byClass(tree, 'pp-chip-source').length !== 0) fail('the word chip is still rendered next to the mark');
+}
+
+// 2b. The queue folds from its header and keeps its count visible.
+{
+  let tree = load({}, ITEMS, TAIL);
+  const toggle = () => nodes(tree, []).find((node) => node.type === 'button'
+    && String((node.props || {}).className || '').split(' ').indexOf('pp-compose-dock-toggle') >= 0);
+  const dock = () => byClass(tree, 'pp-compose-dock')[0];
+  let button = toggle();
+  if (!button) fail('the queue has no collapse control');
+  else {
+    if (button.props['aria-expanded'] !== 'true') fail('the queue does not start expanded');
+    if (byClass(tree, 'pp-tray').length !== 1) fail('the expanded queue hides its rows');
+    button.props.onClick({});
+    tree = paint();
+    button = toggle();
+    if (byClass(tree, 'pp-tray').length !== 0) fail('collapsing the queue left its rows');
+    if (!button || button.props['aria-expanded'] !== 'false') fail('the collapsed queue does not say it is collapsed');
+    if (!dock() || String(dock().props.className).indexOf('is-collapsed') < 0) fail('the collapsed queue lost its class');
+    if (byClass(tree, 'pp-compose-dock-hint').length === 0) fail('the collapsed queue lost its count');
+    if (byClass(tree, 'pp-compose-action').length !== 0) fail('the collapsed queue still offers Clear');
+    if (byClass(tree, 'pp-compose-release').length !== 0) fail('the collapsed queue still offers Send');
+    button.props.onClick({});
+    tree = paint();
+    if (byClass(tree, 'pp-tray').length !== 1) fail('expanding the queue did not bring the rows back');
+    if (byClass(tree, 'pp-compose-action').length === 0) fail('expanding the queue did not bring Clear back');
+    if (byClass(tree, 'pp-compose-release').length === 0) fail('expanding the queue did not bring Send back');
+  }
 }
 
 // 3. An annotation row wears the annotation's own kind.
@@ -221,7 +258,8 @@ const pills = (tree) => nodes(tree, []).filter((node) => node.type === 'button'
 // 6. Ticking rows fills the composer in list order; the row's route marks its
 //    line; taking a pick back keeps the typed text and offers a regenerate.
 {
-  let tree = load({}, ITEMS, []);
+  load({}, ITEMS, []);
+  let tree = enterMulti();
   const checks = checkboxes(tree);
   if (checks.length !== 2) fail(`the list offered ${checks.length} checkbox(es), expected 2`);
   checks.forEach((check) => check.props.onClick({ stopPropagation() {} }));

@@ -73,14 +73,14 @@ const failures = [];
 const fail = (message) => failures.push(message);
 
 /** Load the bundle against one showAllTab value and return its slots. */
-function load(showAllTab) {
+function load(showAllTab, display) {
   store.clear();
   store.set(
     STORAGE_KEY,
     JSON.stringify({
       version: 2,
       categories: [{ id: 'c1', name: '工作' }],
-      settings: { showAllTab },
+      settings: display ? { showAllTab, display } : { showAllTab },
       items: [{ id: 'i1', group: 'builtin:note', title: '标题一', body: '正文一', images: [] }],
       tray: [],
     }),
@@ -143,12 +143,19 @@ for (const showAllTab of [true, false]) {
   const settingsNodes = nodes(settingsTree, []);
   const settingsTabs = settingsNodes.filter((node) => node.type === 'button'
     && String(node.props && node.props.className || '') === 'pp-tab');
-  if (settingsTabs.length !== 2) fail(`showAllTab=${showAllTab}: settings has ${settingsTabs.length} tabs, expected 2`);
+  if (settingsTabs.length !== 3) fail(`showAllTab=${showAllTab}: settings has ${settingsTabs.length} tabs, expected 3`);
   const activeSettingsTab = settingsTabs.find((node) => node.props && node.props['data-active'] === 'true');
   if (!activeSettingsTab || !Array.isArray(activeSettingsTab.children)
     || activeSettingsTab.children.indexOf('settings.tab.notes') < 0) {
     fail(`showAllTab=${showAllTab}: settings does not open on 批注`);
   }
+  const sharedTab = settingsTabs.find((node) => Array.isArray(node.children)
+    && node.children.indexOf('settings.tab.shared') >= 0);
+  if (!sharedTab) fail(`showAllTab=${showAllTab}: settings has no shared-pool tab`);
+  const groupCard = settingsNodes.find((node) => node.props
+    && String(node.props.className || '').indexOf('pp-set-card') >= 0
+    && (node.children || []).some((child) => child && child.props && child.props.className === 'pp-set-label'));
+  if (!groupCard) fail(`showAllTab=${showAllTab}: the shared group card is missing`);
   if (settingsNodes.some((node) => node.props && node.props.name === 'pp-default-tab')) {
     fail(`showAllTab=${showAllTab}: the old default-tab setting is still rendered`);
   }
@@ -171,6 +178,38 @@ for (const showAllTab of [true, false]) {
   }
 
   if (failures.length === before) console.log(`[ok] showAllTab = ${showAllTab}`);
+}
+
+// Both families hidden: no group tab is left, so the bar goes away and the
+// shared view lists every shared prompt directly.
+{
+  const slots = load(true, { builtin: 'hidden', custom: 'hidden' });
+  const page = slots.find((entry) => entry.slot === 'betterSidebar.tab');
+  if (!page) fail('all families hidden: the page slot is missing');
+  else {
+    const tree = root(page.component({ sessionId: 's1', initialScope: 'global' }));
+    const bar = nodes(tree, []).find((node) => node.props && Array.isArray(node.props.tabs));
+    if (bar) fail('all families hidden: the group tab bar is still rendered');
+    const rows = nodes(tree, []).filter((node) => node.props
+      && typeof node.props.className === 'string'
+      && node.props.className.split(' ').indexOf('pp-row') >= 0);
+    const pooled = window.__dshPromptPoolStoreV1.get().items.length;
+    if (rows.length !== pooled || pooled === 0) {
+      fail(`all families hidden: the shared list shows ${rows.length} rows, expected all ${pooled}`);
+    }
+  }
+}
+
+// The built-in reset belongs to the shared-pool section; the prompts section
+// keeps only the retention switches.
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', 'plugin', 'client.js'), 'utf8');
+  const sharedCards = (source.match(/display: section === 'shared' \? '' : 'none'/g) || []).length;
+  const promptCards = (source.match(/display: section === 'prompts' \? '' : 'none'/g) || []).length;
+  if (sharedCards !== 2) failures.push('shared-pool tab should hold two cards (found ' + sharedCards + ')');
+  if (promptCards !== 1) failures.push('prompts tab should hold only the retention card (found ' + promptCards + ')');
+  if (!source.includes("'settings.title': '设置提示池'")) failures.push('the settings page is titled 设置提示池');
+  if (!source.includes('.pp-about-slot{margin-top:auto')) failures.push('the about card is pushed to the foot of the page');
 }
 
 for (const failure of failures) console.error('[fail]', failure);

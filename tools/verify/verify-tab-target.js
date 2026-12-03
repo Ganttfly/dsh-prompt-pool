@@ -122,12 +122,14 @@ const findActiveLabel = (tree) => {
 
 const cases = [
   { mode: 'nested', expected: 'row.familyCustom' },
-  { mode: 'hidden', expected: 'tab.all' },
+  // With the custom family hidden there is nowhere for a new group tab to go,
+  // so the + is gone too; only the visible modes can create one.
+  { mode: 'hidden', expected: 'tab.all', canAdd: false },
   { mode: 'tabs', expected: 'New' },
 ];
 const failures = [];
 
-for (const { mode, expected } of cases) {
+for (const { mode, expected, canAdd } of cases) {
   store.set(KEY, JSON.stringify({
     version: 2,
     seeded: 2,
@@ -145,6 +147,10 @@ for (const { mode, expected } of cases) {
   if (!bar) { failures.push(`${mode}: the tab bar was not rendered`); continue; }
 
   const add = findAdd(bar);
+  if (canAdd === false) {
+    if (add) failures.push(`${mode}: the add-group button shows although custom groups are hidden`);
+    continue;
+  }
   if (!add) { failures.push(`${mode}: the add-group button was not found`); continue; }
   add.props.onClick();
   bar = renderBar(render());

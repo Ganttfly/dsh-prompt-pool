@@ -2,6 +2,6 @@
   <title id="title">提示池 Prompt Pool · 16px</title>
   <desc id="desc">16px 透明浅底微调版：更小的安全边距、更厚的提示条；方向 chevron 从 20px 起出现，16px 只保留队列。选中条用信号绿加墨线，小尺寸仍能读成“选中”。</desc>
   <rect x="4" y="5" width="36" height="10" rx="5" fill="#16211F" opacity="0.62"/>
-  <rect x="4" y="27" width="48" height="10" rx="5" fill="#D8F36A" stroke="#16211F" stroke-width="1.6"/>
+  <rect x="4" y="27" width="48" height="10" rx="5" fill="#C8FA42" stroke="#16211F" stroke-width="1.75"/>
   <rect x="4" y="49" width="28" height="10" rx="5" fill="#16211F" opacity="0.62"/>
 </svg>

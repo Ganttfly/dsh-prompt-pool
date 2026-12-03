@@ -153,7 +153,7 @@ const markOf = (row) => {
 const annotations = rowsOf('annotations');
 check(annotations.length === 2, `the annotations menu holds ${annotations.length} row(s), expected 2`);
 const prompts = rowsOf('prompts');
-check(prompts.length === 3, `the prompts menu holds ${prompts.length} row(s), expected 3`);
+check(prompts.length === 2, `the prompts menu holds ${prompts.length} row(s), expected 2`);
 
 const marks = [];
 for (const row of [...annotations, ...prompts]) {
@@ -162,8 +162,8 @@ for (const row of [...annotations, ...prompts]) {
   check(mark.length > 0, `a row carries no mark: ${label}`);
   marks.push(mark);
 }
-check(marks.length === 5, `checked ${marks.length} mark(s), expected 5`);
-check(new Set(marks).size === 5, 'two rows share the same mark');
+check(marks.length === 4, `checked ${marks.length} mark(s), expected 4`);
+check(new Set(marks).size === 4, 'two rows share the same mark');
 check(marks.every((mark) => mark.indexOf('|') > 0 || mark.length > 12), 'a row draws nothing recognisable as a mark');
 
 // The sets are distinct in the way the labels are: no glyph repeats across the
@@ -174,10 +174,9 @@ check(annotationsMarks.every((mark) => promptsMarks.indexOf(mark) < 0), 'a glyph
 
 // Each row keeps its label: the mark adds a fact, it does not replace the words.
 const labeled = (rows, key) => rows.some((row) => JSON.stringify(row.children || []).indexOf(key) >= 0);
-check(labeled(annotations, 'note.addPick'), 'the continuous annotation row lost its label');
+check(labeled(annotations, 'note.addPick'), 'the paragraph annotation row lost its label');
 check(labeled(annotations, 'note.menu.view'), 'the annotations view row lost its label');
 check(labeled(prompts, 'prompt.menu.save'), 'the save draft row lost its label');
-check(labeled(prompts, 'prompt.menu.new'), 'the add prompt row lost its label');
 check(labeled(prompts, 'prompt.menu.view'), 'the prompts view row lost its label');
 
 // The two glyphs this patch introduced exist, and each is drawn differently.
@@ -196,6 +195,6 @@ check(source.indexOf("role: 'menuitem'") > 0 && source.indexOf('function MenuIte
 
 for (const failure of failures) console.error('[fail]', failure);
 console.log(failures.length === 0
-  ? '[ok] all six tray menu rows wear their own mark'
+  ? '[ok] every tray menu row wears its own mark'
   : `[fail] ${failures.length} check(s)`);
 if (failures.length > 0) process.exitCode = 1;

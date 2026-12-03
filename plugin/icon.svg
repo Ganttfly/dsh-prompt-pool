@@ -2,11 +2,11 @@
   <title id="title">提示池 Prompt Pool</title>
   <desc id="desc">三条提示条排成队列，中间一条信号绿被选中，右侧一个 chevron 指向下一格；没有底板，颜色随深浅色模式切换。</desc>
   <style>
-    .bar { fill: #16211F; opacity: 0.42; }
-    .sel { fill: #D8F36A; stroke: #16211F; stroke-width: 1.6; }
-    .arrow { fill: none; stroke: #16211F; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .bar { fill: #16211F; opacity: 0.5; }
+    .sel { fill: #C8FA42; stroke: #16211F; stroke-width: 1.75; }
+    .arrow { fill: none; stroke: #16211F; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
     @media (prefers-color-scheme: dark) {
-      .bar { fill: #F4EBDD; opacity: 0.55; }
+      .bar { fill: #F4EBDD; opacity: 0.62; }
       .arrow { stroke: #F4EBDD; }
     }
   </style>

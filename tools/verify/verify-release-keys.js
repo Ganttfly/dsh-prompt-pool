@@ -142,6 +142,21 @@ const failures = [];
   const areaOf = (current) => nodes(current, []).find((node) => node.type === 'textarea'
     && String(node.props && node.props.className || '') === 'pp-compose-text');
   const pick = { stopPropagation: () => {} };
+  // The list starts in single mode; the header's Multi-select turns the
+  // checkboxes on, the same way the annotation page does.
+  const texts = (node) => {
+    if (typeof node === 'string') return node;
+    if (Array.isArray(node)) return node.map(texts).join('');
+    if (node && typeof node === 'object') return texts(node.children || []);
+    return '';
+  };
+  const multi = nodes(tree, []).find((node) => node.type === 'button'
+    && texts(node) === 'note.review.multiSelect');
+  if (!multi) failures.push('the list offers no multi-select button');
+  else {
+    multi.props.onClick(pick);
+    tree = render();
+  }
   const checks = checkOf(tree);
   if (checks.length < 2) failures.push('the rows have no selection checkbox');
   else {

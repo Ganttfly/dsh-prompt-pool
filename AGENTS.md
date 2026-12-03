@@ -21,7 +21,7 @@
 ## 常用命令
 
 ```powershell
-npm run check                                  # lint + 30 个脚本
+npm run check                                  # lint + 33 个脚本
 npm run lint
 cd plugin; npm pack --dry-run                  # 核对 9 个文件
 cd plugin; npm publish --access public --registry=https://registry.npmjs.org

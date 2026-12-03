@@ -1,8 +1,8 @@
 {
   "name": "dsh-prompt-pool",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "private": false,
-  "description": "A prompt staging pool beside the DSH composer: capture drafts, arrange a playlist, release it into the queue.",
+  "description": "Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in order.",
   "license": "MIT",
   "author": "GanttShen",
   "type": "module",

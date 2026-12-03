@@ -75,6 +75,9 @@ check(byId.get('legacy-cat') && byId.get('legacy-cat').group === 'custom:c1', 'c
 check(byId.get('legacy-snippet') && byId.get('legacy-snippet').group === 'builtin:template', 'kind=snippet did not map to templates');
 check(migrated.seeded === 2, `seed level is ${migrated.seeded}, expected 2`);
 check(migrated.items.filter((item) => item.group === 'builtin:template').length === 6, 'the level-2 template seed batch was not added');
+const typedSeeds = migrated.items.filter((item) => item.id.indexOf('seed:') === 0);
+check(typedSeeds.length > 0 && typedSeeds.every((item) => item.type), 'a built-in seed landed without its type badge');
+check(typedSeeds.some((item) => item.id === 'seed:review' && item.type === 'opinion'), 'the review template did not get its opinion type');
 check(migrated.tray.length === 1 && migrated.tray[0].itemId === 'legacy-pinned', 'the queued legacy entry was dropped');
 check(store.get(BACKUP) === legacyRaw, 'the pre-migration payload was not kept in the backup key');
 
@@ -115,12 +118,28 @@ const v2Raw = JSON.stringify({
   categories: [],
   settings: {},
   tray: [],
-  items: [{ id: 'kept', group: 'builtin:note', title: '', body: 'keep me', images: [] }],
+  items: [
+    { id: 'kept', group: 'builtin:note', title: '', body: 'keep me', images: [] },
+  ],
 });
 const v2Store = load({ [KEY]: v2Raw });
 const v2 = JSON.parse(v2Store.get(KEY));
 check(v2.items.some((item) => item.id === 'kept' && item.body === 'keep me'), 'a current pool lost an item');
 check(!v2Store.has(BACKUP), 'a current pool wrote a needless migration backup');
+
+// A pool seeded before built-ins carried types: the level-2 batch being added
+// writes the pool back, and the older seed row must already wear its type.
+const staleSeedRaw = JSON.stringify({
+  version: 2,
+  seeded: 1,
+  categories: [],
+  settings: {},
+  tray: [],
+  items: [{ id: 'seed:plan-first', group: 'builtin:oftenuse', title: 'mine', body: 'changed', images: [], seed: true }],
+});
+const staleStore = load({ [KEY]: staleSeedRaw });
+const stale = JSON.parse(staleStore.get(KEY));
+check(stale.items.find((item) => item.id === 'seed:plan-first').type === 'decision', 'an already-seeded built-in did not gain its type');
 
 const unseededRaw = JSON.stringify({ version: 1, seeded: false, categories: [], tray: [], items: [] });
 const unseeded = JSON.parse(load({ [KEY]: unseededRaw }).get(KEY));

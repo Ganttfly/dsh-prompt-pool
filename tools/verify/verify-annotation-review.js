@@ -1,6 +1,6 @@
-// Proves the annotation page opens the notes-based annotation summary card directly:
-// no outbox entry, the old review semantics stay, and a host without a direct
-// session queue degrades to inserting the review into the composer.
+// Proves the annotation page now runs on the shared composer: the checked
+// annotations compile into the prompt field live, the send queue stays hidden,
+// routing is per row, and the old summary card is gone.
 const fs = require('fs');
 const path = require('path');
 
@@ -78,10 +78,8 @@ store.set(STORAGE_KEY, JSON.stringify({ version: 2, seeded: 2, categories: [], s
 store.set(NOTES_KEY, JSON.stringify({
   version: 1,
   items: [
-    note('n1', 'agree', 'q1', 'b1', 1, {
-      context: '你想我按照 A 执行，还是按照 B 执行？',
-      contextKind: 'question',
-    }),
+    note('n1', 'agree', 'q1', 'b1', 1, { context: '你想我按照 A 执行，还是按照 B 执行？', contextKind: 'question',
+      images: [{ id: 'ni1', type: 'image/png', name: 'shot.png', path: '', size: 10, thumb: '' }] }),
     note('n2', 'todo', 'q2', 'b2', 2),
     note('n3', 'comment', 'q3', 'b3', 3),
     note('n4', 'disagree', 'q4', 'b4', 4),
@@ -103,15 +101,15 @@ const panelProps = {
   sessionId: 's1',
   useInput: () => ({ draft: '', phase: 'plain', queue: [], attachmentIds: [] }),
   inputActions,
-  useWorkspaces: () => ({ items: [], currentId: '' }),
+  useWorkspaces: () => ({
+    items: [{ workspaceId: 'w1', name: 'Workspace', sessionIds: ['s1'] }],
+    currentId: 'w1',
+  }),
   useSession: () => ({}),
 };
 
 new Function('window', 'localStorage', 'require', source)(global.window, global.localStorage, () => reactStub);
 const panelEntry = registrations.find((entry) => entry.slot === 'conversation.input.overlay');
-const notesStore = () => global.window.__dshPromptPoolNotesV1;
-const poolStore = () => global.window.__dshPromptPoolStoreV1;
-const batchStore = () => global.window.__dshPromptPoolBatchesV1;
 
 const walk = (node, out) => {
   if (!node || typeof node !== 'object') return out;
@@ -127,9 +125,6 @@ const textOf = (node) => {
   if (Array.isArray(node)) return node.map(textOf).join('');
   return (node.children || []).map(textOf).join('');
 };
-const byText = (tree, text) => nodes(tree).find(
-  (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf(text) >= 0,
-);
 const renderPanel = () => {
   resetHooks();
   const out = panelEntry.component(panelProps);
@@ -145,236 +140,161 @@ const check = (ok, label) => {
   else { failures.push(label); console.error('[fail] ' + label); }
 };
 
-(async () => {
-  const findStrip = (root) => nodes(root).find((node) => node.type === 'button'
-    && String(node.props && node.props.className || '').indexOf('pp-review-strip') >= 0);
-  const findDock = (root) => nodes(root).find((node) => String(node.props && node.props.className || '') === 'pp-review-dock');
-  const findNotes = (root) => nodes(root).find((node) => typeof node.type === 'function' && node.type.name === 'NotesView');
-  const findCard = (root) => nodes(root).find((node) => typeof node.type === 'function' && node.type.name === 'ReviewPromptCard');
-  let notesCells = [];
-  let cardCells = [];
-  const renderNotes = (root) => {
-    const element = findNotes(root);
-    if (!element) return null;
-    const outer = cells;
-    cells = notesCells;
-    resetHooks();
-    const output = element.type(element.props);
-    notesCells = cells;
-    cells = outer;
-    return output;
-  };
-  const renderCard = (root) => {
-    const element = findCard(root);
-    if (!element) return null;
-    const outer = cells;
-    cells = cardCells;
-    resetHooks();
-    const output = element.type(element.props);
-    cardCells = cells;
-    cells = outer;
-    return output;
-  };
-  const reviewChecks = (root) => nodes(root).filter((node) => node.type === 'input'
-    && node.props && node.props.type === 'checkbox'
-    && String(node.props.className || '').indexOf('pp-notes-review-check') >= 0);
+const textarea = (root) => nodes(root).find((node) => node.type === 'textarea'
+  && String(node.props && node.props.className || '') === 'pp-compose-text');
+const textValue = (root) => (textarea(root) ? String(textarea(root).props.value || '') : '');
+const findNotes = (root) => nodes(root).find((node) => typeof node.type === 'function' && node.type.name === 'NotesView');
+let notesCells = [];
+const renderNotes = (root) => {
+  const element = findNotes(root);
+  if (!element) return null;
+  const outer = cells;
+  cells = notesCells;
+  resetHooks();
+  const output = element.type(element.props);
+  notesCells = cells;
+  cells = outer;
+  return output;
+};
+const row = (root, id) => {
+  const tree = renderNotes(root);
+  return tree ? nodes(tree).find((node) => node.props && node.props['data-note-id'] === id) : null;
+};
+const checkboxOf = (root, id) => {
+  const target = row(root, id);
+  return target ? nodes(target).find((node) => node.type === 'input' && node.props && node.props.type === 'checkbox') : null;
+};
+const radiosOf = (root, id) => {
+  const target = row(root, id);
+  return target ? nodes(target).filter((node) => node.type === 'input' && node.props && node.props.type === 'radio') : [];
+};
 
-  let tree = renderPanel();
-  check(Boolean(findStrip(tree)), 'the review dock starts as a collapsed strip');
-  const notesClosed = renderNotes(tree);
-  check(Boolean(notesClosed) && reviewChecks(notesClosed).length === 0, 'review controls stay hidden until the card opens');
-  const idleRow = (root, quote) => nodes(root).find((node) => String(node.props && node.props.className || '') === 'pp-notes-row'
-    && textOf(node).indexOf(quote) >= 0);
-  const typeMarkOf = (root, quote) => {
-    const row = idleRow(root, quote);
-    return row ? nodes(row).find((node) => typeof node.type === 'function' && node.type.name === 'TypeMark') : null;
-  };
-  const commentRow = idleRow(notesClosed, 'q3');
-  const commentBody = commentRow ? nodes(commentRow).find((node) => String(node.props && node.props.className || '') === 'pp-notes-text') : null;
-  check(Boolean(commentBody), 'an idle annotation body opens the list editor');
-  if (commentBody) {
-    commentBody.props.onClick();
-    let editingTree = renderNotes(tree);
-    const before = typeMarkOf(editingTree, 'q3');
-    check(Boolean(before) && before.props.name === 'pen', 'the quote icon starts from the saved kind');
-    const idea = nodes(editingTree).find((node) => node.type === 'button' && node.props && node.props['data-kind'] === 'idea');
-    check(Boolean(idea), 'the editor offers the idea kind');
-    if (idea) idea.props.onClick();
-    editingTree = renderNotes(tree);
-    const after = typeMarkOf(editingTree, 'q3');
-    check(Boolean(after) && after.props.name === 'bulb', 'the quote icon follows a kind chosen before saving');
-    const cancel = nodes(editingTree).find((node) => node.type === 'button' && textOf(node) === 'note.cancel');
-    if (cancel) cancel.props.onClick();
-    renderNotes(tree);
-  }
-  const idleTrash = nodes(notesClosed).find((node) => typeof node.type === 'function'
-    && node.type.name === 'RowActionIcon'
-    && node.props && node.props.name === 'trash' && node.props.label === 'note.delete');
-  check(Boolean(idleTrash), 'the idle annotation row has a delete action');
-  if (idleTrash) {
-    idleTrash.props.onClick({ stopPropagation: () => {} });
-    const asking = nodes(renderNotes(tree)).find((node) => typeof node.type === 'function'
-      && node.type.name === 'NoteDeleteConfirm');
-    check(Boolean(asking) && typeof asking.props.onConfirm === 'function',
-      'the note delete confirmation is mounted inside the annotation surface');
-    if (asking) asking.props.onCancel();
-    renderNotes(tree);
-  }
-  const stripButton = findStrip(tree);
-  if (stripButton) stripButton.props.onClick();
-  tree = renderPanel();
-  check(Boolean(findDock(tree)) && findDock(tree).props['data-collapsed'] === 'false', 'the review dock expands');
-  const idleCard = renderCard(tree);
-  check(Boolean(idleCard) && textOf(idleCard).indexOf('note.review.selected') < 0, 'the idle card hides the selected count');
-  check(Boolean(idleCard) && textOf(idleCard).indexOf('note.review.immediateCount') < 0, 'the idle card hides the immediate count');
-  const reviewButton = idleCard ? byText(idleCard, 'note.review.open') : null;
-  check(Boolean(reviewButton), 'the idle card offers Summarize');
-  if (reviewButton) reviewButton.props.onClick();
-  tree = renderPanel();
-  const processingCard = renderCard(tree);
-  check(Boolean(processingCard) && textOf(processingCard).indexOf('note.review.selected') >= 0, 'summary mode shows the selected count');
-  let notesTree = renderNotes(tree);
-  check(Boolean(notesTree), 'the annotation tab renders its rows');
-  check(!nodes(notesTree).some((node) => String(node.props && node.props.className || '').indexOf('pp-notes-review-bar') >= 0),
-    'the list has no summary bar above it');
-  let checks = reviewChecks(notesTree);
-  check(checks.length === 4 && checks.every((node) => node.props.checked === true), 'every annotation gets a checked review box');
-  const rowActions = nodes(notesTree).filter((node) => typeof node.type === 'function' && node.type.name === 'RowActionIcon');
-  const actionNames = rowActions.map((node) => node.props && node.props.name);
-  check(actionNames.indexOf('insert') < 0 && actionNames.indexOf('store') < 0 && actionNames.indexOf('trash') < 0,
-    'summary mode hides insert, save and delete');
-  check(actionNames.filter((name) => name === 'locate').length === 4, 'summary mode keeps locate for jumping back');
-  const execs = () => nodes(renderNotes(tree)).filter((node) => String(node.props && node.props.className || '').indexOf('pp-notes-review-exec') >= 0);
-  const todoChoice = () => nodes(renderNotes(tree)).find((node) => String(node.props && node.props.className || '').indexOf('pp-notes-review-todo') >= 0);
-  check(execs().length === 3 && Boolean(todoChoice()), 'immediate and to-do controls appear inline');
-  const executeOf = (row) => nodes(row).find((node) => node.type === 'input' && node.props.value === 'execute');
-  check(nodes(execs()[2] || []).some((node) => node.props && String(node.props.title || '').indexOf('note.review.immediate.disagree') >= 0),
-    'the disagree row offers its own immediate choice');
-  const agreeInput = executeOf(execs()[0]);
-  check(Boolean(agreeInput), 'the agree row has an execute choice');
-  if (agreeInput) agreeInput.props.onChange();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  check(Boolean(executeOf(execs()[0])) && executeOf(execs()[0]).props.checked === true, 'the immediate choice is kept in the row');
-  const execute = nodes(todoChoice()).find((node) => node.type === 'input' && node.props.value === 'execute');
-  check(Boolean(execute), 'the to-do row offers Execute now');
-  if (execute) execute.props.onChange();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  const executeAgain = nodes(todoChoice()).find((node) => node.type === 'input' && node.props.value === 'execute');
-  check(Boolean(executeAgain) && executeAgain.props.checked === true, 'a to-do can be routed to execute');
-  let card = findCard(tree);
-  let cardTree = renderCard(tree);
-  let textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  check(Boolean(textarea), 'the prompt card has an editor');
-  check(Boolean(byText(cardTree, 'note.review.clearAll')) && !byText(cardTree, 'note.review.selectAll'),
-    'with everything checked, Clear shows and Select all steps aside');
-  check(Boolean(textarea) && textarea.props.value.indexOf('q1') >= 0 && textarea.props.value.indexOf('q2') >= 0 && textarea.props.value.indexOf('q3') >= 0 && textarea.props.value.indexOf('q4') >= 0, 'the preview includes every checked annotation');
-  check(Boolean(textarea) && textarea.props.value.indexOf('note.review.contextQuestion') >= 0, 'the prompt carries the complete question context');
-  check(Boolean(textarea) && textarea.props.value.indexOf('B-') < 0, 'the generated prompt does not expose an internal batch id');
-  check(!nodes(cardTree).some((node) => String(node.props && node.props.className || '').indexOf('pp-review-batch') >= 0), 'the card header no longer shows a batch id');
-  check(Boolean(textarea) && textarea.props.value.indexOf('note.review.immediateMark.agree') >= 0, 'immediate lines carry their marker');
-  check(Boolean(card) && card.props.selectedNotes.length === 4 && card.props.immediateIds.length === 2, 'the card counts the selection and immediate choices');
-  const disagreeInput = executeOf(execs()[2]);
-  if (disagreeInput) disagreeInput.props.onChange();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  cardTree = renderCard(tree);
-  const disagreeAgain = executeOf(execs()[2]);
-  check(Boolean(disagreeAgain) && disagreeAgain.props.checked === true, 'the disagree immediate choice is kept');
-  card = findCard(tree);
-  textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  check(Boolean(card) && card.props.immediateIds.length === 3, 'the disagree choice joins the immediate count');
-  check(Boolean(textarea) && textarea.props.value.indexOf('note.review.immediateMark.disagree') >= 0, 'the disagree marker is written into the prompt');
-  checks = reviewChecks(notesTree);
-  if (checks[2]) checks[2].props.onChange();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  cardTree = renderCard(tree);
-  textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  card = findCard(tree);
-  check(Boolean(card) && card.props.selectedNotes.length === 3, 'unchecking a row removes it from the selection');
-  check(Boolean(byText(cardTree, 'note.review.selectAll')), 'Select all comes back once a row is unchecked');
-  check(Boolean(textarea) && textarea.props.value.indexOf('q3') < 0, 'unchecking a row removes it from the prompt');
-  checks = reviewChecks(notesTree);
-  if (checks[2]) checks[2].props.onChange();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  cardTree = renderCard(tree);
-  textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  if (textarea) textarea.props.onChange({ target: { value: 'edited-prompt' } });
-  cardTree = renderCard(tree);
-  textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  check(Boolean(textarea) && textarea.props.value === 'edited-prompt', 'the prompt can be edited');
-  const regenerate = byText(cardTree, 'note.review.refresh');
-  check(Boolean(regenerate), 'the preview offers Refresh');
-  if (regenerate) regenerate.props.onClick();
-  cardTree = renderCard(tree);
-  textarea = nodes(cardTree).find((node) => node.type === 'textarea');
-  check(Boolean(textarea) && textarea.props.value !== 'edited-prompt' && textarea.props.value.indexOf('q1') >= 0, 'regenerate restores the generated prompt');
+const modeButton = (root, label) => {
+  const view = renderNotes(root);
+  return view ? nodes(view).find((node) => node.type === 'button'
+    && textOf(node) === label) : null;
+};
+const multiButton = (root) => modeButton(root, 'note.review.multiSelect');
+const leaveMulti = (root) => modeButton(root, 'note.review.exitMulti');
 
-  // Collapse and expand from the strip; the prompt card is the only composer now.
-  card = findCard(tree);
-  if (card) card.props.onClose();
-  tree = renderPanel();
-  check(Boolean(findStrip(tree)), 'the review dock collapses back to the strip');
-  if (findStrip(tree)) findStrip(tree).props.onClick();
-  tree = renderPanel();
-  check(Boolean(findDock(tree)) && findDock(tree).props['data-collapsed'] === 'false', 'the strip expands the review again');
-  notesTree = renderNotes(tree);
-  check(reviewChecks(notesTree).length === 0, 'expanding the card alone stays out of summary mode');
-  cardTree = renderCard(tree);
-  const startSummary = byText(cardTree, 'note.review.open');
-  check(Boolean(startSummary), 'the open card offers Summarize to start');
-  if (startSummary) startSummary.props.onClick();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  check(reviewChecks(notesTree).length === 4, 'pressing Summarize enters summary mode');
+let tree = renderPanel();
+check(Boolean(textarea(tree)), 'the annotation page mounts the shared prompt field');
 
-  // Cancel leaves summary mode and collapses the card without touching a note.
-  cardTree = renderCard(tree);
-  const cancel = byText(cardTree, 'note.review.cancel');
-  check(Boolean(cancel), 'summary mode offers a way out');
-  if (cancel) cancel.props.onClick();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  check(reviewChecks(notesTree).length === 0, 'cancelling leaves summary mode');
-  check(Boolean(findStrip(tree)), 'cancelling collapses the card');
-  check(notesStore().get().items.length === 4 && inserted.length === 0 && poolStore().get().tray.length === 0,
-    'cancelling leaves every note and queue alone');
-  const again = byText(tree, 'note.review.open');
-  check(Boolean(again), 'the strip offers Summarize again');
-  if (again) again.props.onClick();
-  tree = renderPanel();
-  notesTree = renderNotes(tree);
-  check(reviewChecks(notesTree).length === 4, 'summarize starts again after cancelling');
+// A typed draft with nothing ticked is itself a prompt: saving files it into
+// the current workspace instead of asking for annotations first.
+const draftField = textarea(tree);
+if (draftField) draftField.props.onChange({ target: { value: 'typed into the field' } });
+tree = renderPanel();
+const saveDraft = nodes(tree).find((node) => node.type === 'button' && textOf(node) === 'summary.savePrompt');
+check(Boolean(saveDraft), 'the annotation field offers Save as prompt');
+if (saveDraft) saveDraft.props.onClick();
+const savedStore = JSON.parse(store.get(STORAGE_KEY) || '{"items":[]}');
+const filedPrompt = savedStore.items[savedStore.items.length - 1];
+check(Boolean(filedPrompt) && filedPrompt.body === 'typed into the field' && filedPrompt.group === 'workspace:w1',
+  'an untied draft is filed into the current workspace');
+tree = renderPanel();
+check(textValue(tree) === '', 'saving the draft clears the field');
+check(textValue(tree) === '', 'single mode starts with an empty field');
+const initialBoxes = nodes(renderNotes(tree)).filter((node) => node.type === 'input'
+  && node.props && node.props.type === 'checkbox'
+  && String(node.props.className || '') === 'pp-note-check');
+check(initialBoxes.length === 0, 'single mode shows no checkboxes');
 
-  const grip = nodes(tree).find((node) => String(node.props && node.props.className || '').indexOf('pp-review-grip') >= 0);
-  check(Boolean(grip), 'the review card has a height grip');
-  if (grip) {
-    grip.props.onKeyDown({ key: 'ArrowUp', preventDefault: () => {} });
-    check(poolStore().get().settings.reviewHeight > 0, 'the grip saves a new review height');
-    grip.props.onDoubleClick();
-    check(poolStore().get().settings.reviewHeight === 0, 'double-click resets the review height');
-  }
+const enterMulti = multiButton(tree);
+check(Boolean(enterMulti), 'the page offers a multi-select button');
+if (enterMulti) enterMulti.props.onClick();
+tree = renderPanel();
+check(textValue(tree).indexOf('note.review.heading') >= 0, 'multi-select starts from the generated summary prompt');
+for (const body of ['b1', 'b2', 'b3', 'b4']) {
+  check(textValue(tree).indexOf(body) >= 0, `the generated prompt carries ${body}`);
+}
+check(!nodes(tree).some((node) => String(node.props && node.props.className || '').indexOf('pp-compose-dock') >= 0),
+  'the send queue stays hidden on the annotation page');
+check(!nodes(tree).some((node) => typeof node.type === 'function' && node.type.name === 'ReviewPromptCard'),
+  'the old summary card is gone');
+check(!nodes(tree).some((node) => String(node.props && node.props.className || '').indexOf('pp-review-dock') >= 0),
+  'the old review dock is gone');
 
-  tree = renderPanel();
-  cardTree = renderCard(tree);
-  const send = byText(cardTree, 'note.review.send');
-  check(Boolean(send), 'the prompt card can send');
-  if (send) {
-    send.props.onClick();
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    check(inserted.join('').indexOf('q1') >= 0 && inserted.join('').indexOf('q3') >= 0 && inserted.join('').indexOf('q4') >= 0, 'a host without a direct queue inserts the prompt into the composer');
-    check(notesStore().get().items.length === 0, 'sent notes leave the annotation list');
-    check(poolStore().get().tray.length === 0, 'nothing is pushed into the outbox');
-    const batch = batchStore() && batchStore().get().items[0];
-    check(Boolean(batch) && /^B-/.test(batch.id) && batch.noteIds.length === 4, 'the internal batch log still keeps its id and notes');
-  }
-  finish();
+const rowsTree = renderNotes(tree);
+const boxes = nodes(rowsTree).filter((node) => node.type === 'input'
+  && node.props && node.props.type === 'checkbox'
+  && String(node.props.className || '') === 'pp-note-check');
+check(boxes.length === 4 && boxes.every((node) => node.props.checked === true),
+  'every annotation starts checked');
 
-  function finish() {
-    console.log(failures.length === 0 ? '[ok] summary mode keeps the tab as the only list; the card composes, edits and sends the prompt' : '[fail] ' + failures.length + ' check(s)');
-    if (failures.length > 0) process.exitCode = 1;
-  }
-})();
+// A checked note with a picture shows it in the field, but the row keeps it:
+// only pictures picked by hand carry a remove button.
+const card = nodes(tree).find((node) => String(node.props && node.props.className || '') === 'pp-compose-card');
+const strip = card && nodes(card).find((node) => typeof node.type === 'function' && node.type.name === 'ImageStrip');
+check(Boolean(strip) && strip.props.images.some((image) => image.id === 'ni1'),
+  'a checked note picture rides in the field');
+check(strip && typeof strip.props.canRemove === 'function'
+  && strip.props.canRemove({ id: 'ni1' }) === false,
+  'a note picture cannot be removed from the field');
+
+const n3box = checkboxOf(tree, 'n3');
+check(Boolean(n3box), 'a row keeps its checkbox');
+if (n3box) n3box.props.onChange();
+tree = renderPanel();
+check(textValue(tree).indexOf('b3') < 0, 'unchecking a row drops it from the prompt');
+check(textValue(tree).indexOf('b1') >= 0, 'the other rows stay in the prompt');
+
+check(radiosOf(tree, 'n3').length === 0, 'an unchecked row hides its routing choice');
+const n1radios = radiosOf(tree, 'n1');
+check(n1radios.length === 2 && n1radios.every((node) => node.props.checked === (node.props.value === 'plan')),
+  'a checked row offers plan and execute, plan first');
+const execute = n1radios.find((node) => node.props.value === 'execute');
+if (execute) execute.props.onChange();
+tree = renderPanel();
+check(textValue(tree).indexOf('note.review.immediateMark.agree') >= 0, 'the execute route marks its line in the prompt');
+check(nodes(row(tree, 'n1')).some((node) => node.type === 'input' && node.props.value === 'execute' && node.props.checked === true),
+  'the execute route stays selected');
+
+const field = textarea(tree);
+if (field) field.props.onChange({ target: { value: 'hand edited' } });
+tree = renderPanel();
+check(textValue(tree) === 'hand edited', 'the prompt can be edited by hand');
+const n2box = checkboxOf(tree, 'n2');
+if (n2box) n2box.props.onChange();
+tree = renderPanel();
+const regenerate = nodes(tree).find((node) => node.type === 'button' && textOf(node) === 'summary.regenerate');
+check(Boolean(regenerate), 'changing the selection under a hand edit offers regenerate');
+if (regenerate) regenerate.props.onClick();
+tree = renderPanel();
+check(textValue(tree).indexOf('note.review.heading') >= 0, 'regenerate restores the generated prompt');
+
+// Summary mode is a pure checkbox batch: no row actions are offered there.
+const summaryInsert = nodes(row(tree, 'n2')).find((node) => typeof node.type === 'function'
+  && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'insert');
+check(!summaryInsert, 'summary mode keeps row actions out of the batch');
+const exitButton = leaveMulti(tree);
+check(Boolean(exitButton), 'multi-select offers an exit button');
+if (exitButton) exitButton.props.onClick();
+tree = renderPanel();
+const insertAction = nodes(row(tree, 'n2')).find((node) => typeof node.type === 'function'
+  && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'insert');
+check(Boolean(insertAction), 'single mode lets a row insert itself into the field');
+if (insertAction) insertAction.props.onClick();
+tree = renderPanel();
+check(textValue(tree).indexOf('b2') >= 0, 'inserting a row shows that one note in the field');
+check(textValue(tree).indexOf('note.review.heading') < 0,
+  'a single row does not carry the summary contract');
+check(textValue(tree).indexOf('note.prompt.quote') >= 0 && textValue(tree).indexOf('note.prompt.body') >= 0,
+  'a single row reads as its passage and its note');
+
+// Inserting the same row again only moves the focus; the passage stays single.
+const beforeInsert = textValue(tree);
+const insertAgain = nodes(row(tree, 'n2')).find((node) => typeof node.type === 'function'
+  && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'insert');
+if (insertAgain) insertAgain.props.onClick();
+tree = renderPanel();
+check(textValue(tree) === beforeInsert, 'inserting the same row again keeps the field unchanged');
+check((textValue(tree).match(/b2/g) || []).length === 1, 'the passage still appears once');
+
+for (const failure of failures) console.error('[fail]', failure);
+console.log(failures.length === 0
+  ? '[ok] the annotation page builds its prompt in the shared field'
+  : `[fail] ${failures.length} check(s)`);
+check((source.match(/markStored: true/g) || []).length === 3, 'every annotation save keeps the stored marker');
+check(source.indexOf('notesActions.patch(note.id, { promotedGroup: group, promotedAt: Date.now() })') >= 0, 'a filed batch marks its notes');
+if (failures.length > 0) process.exitCode = 1;

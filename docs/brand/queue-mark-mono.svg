@@ -2,9 +2,9 @@
   <title id="title">提示池 Prompt Pool · 单色</title>
   <desc id="desc">透明单色版：三条提示条使用 currentColor，未选中条降为 42% 透明度，选中条最长且不透明，右侧一个 chevron 指向下一格。</desc>
   <g fill="currentColor">
-    <rect x="5.6" y="8.8" width="33.07" height="7.47" rx="3.73" opacity="0.42"/>
+    <rect x="5.6" y="8.8" width="33.07" height="7.47" rx="3.73" opacity="0.5"/>
     <rect x="5.6" y="26.93" width="41.07" height="7.47" rx="3.73"/>
-    <rect x="5.6" y="45.07" width="22.4" height="7.47" rx="3.73" opacity="0.42"/>
+    <rect x="5.6" y="45.07" width="22.4" height="7.47" rx="3.73" opacity="0.5"/>
   </g>
-  <path d="M53.2 27.9L57.4 30.67L53.2 33.44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M53.2 27.9L57.4 30.67L53.2 33.44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

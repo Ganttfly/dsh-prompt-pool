@@ -251,12 +251,15 @@ const settingsNodes = [];
 walkTree(settingsTree, (node) => settingsNodes.push(node));
 const settingsTabs = settingsNodes.filter((node) => node.type === 'button' && String(node.props && node.props.className || '') === 'pp-tab');
 const settingsTabBar = settingsNodes.some((node) => String(node.props && node.props.className || '').indexOf('pp-set-tabs') >= 0);
-const settingsTabsPlain = settingsTabs.length === 2 && settingsTabBar && settingsTabs.every((node) => node.props && node.props['data-group'] === undefined);
+const settingsTabsPlain = settingsTabs.length === 3 && settingsTabBar && settingsTabs.every((node) => node.props && node.props['data-group'] === undefined);
 console.log(`[check] settings tabs are plain underlines (${settingsTabs.length},bar=${settingsTabBar})=${settingsTabsPlain}`);
 if (!settingsTabsPlain) process.exitCode = 1;
 const aboutName = settingsNodes.some((node) => node.props && String(node.props.className || '').indexOf('pp-about-name') >= 0);
 const aboutDesc = settingsNodes.some((node) => node.props && String(node.props.className || '').indexOf('pp-about-desc') >= 0);
-const aboutVersion = settingsNodes.some((node) => String(node.props && node.props.className || '').indexOf('pp-about-version') >= 0);
+const aboutVersion = settingsNodes.some((node) => {
+  const cls = String(node.props && node.props.className || '');
+  return cls.indexOf('pp-about-version') >= 0 || cls.indexOf('pp-about-value') >= 0;
+});
 const settingsText = [];
 const collectText = (node) => {
   if (!node || typeof node !== 'object') return;
@@ -274,4 +277,4 @@ const aboutRepo = settingsNodes.some(
   (node) => node.type === 'a' && node.props && String(node.props.href || '').indexOf('github.com/') >= 0,
 );
 console.log(`[check] settings about name=${aboutName} desc=${aboutDesc} version=${aboutVersion} author=${aboutAuthor} repo=${aboutRepo}`);
-if (aboutName || aboutDesc || !aboutVersion || !aboutAuthor || !aboutRepo) process.exitCode = 1;
+if (aboutName || !aboutDesc || !aboutVersion || !aboutAuthor || !aboutRepo) process.exitCode = 1;

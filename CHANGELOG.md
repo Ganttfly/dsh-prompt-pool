@@ -6,15 +6,52 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_No unreleased changes._
+
+## [2.3.0] — 2026-12-03
+
 ### Added
 
-- **One always-open card at the foot of the prompt list** — a status line (**N queued**, the workspace,
-  **Clear**, **Send**), the queue listed row by row, and an input box shaped like the composer. Every prompt
-  row carries a checkbox; ticked rows compile into the box in list order, and each ticked row grows its own
+- **Built-ins arrive with their own type badges.** The five frequent one-liners are **Decision**,
+  **Opinion**, **To-do** and **Question** prompts, and the five templates are **Opinion** (review),
+  **Decision** (options), **To-do** (acceptance), **Supplement** (changelog) and **Question** (explain).
+  Pools seeded before this change pick the badge up on load without being reseeded, so edits survive.
+- **First-run discovery for right-click annotation.** The Annotations page teaches one thing at a time: an
+  empty list is a two-line onboarding card (select and right-click, or open the field's **Start paragraph
+  annotation**) with no tip above it; once notes exist, the list carries the dismissible one-line right-click
+  tip instead. The first saved note shows a one-time toast and retires that tip. Each aid records that it was
+  seen, so none of them comes back.
+- **One card at the foot of the prompt list** — a status line (**N / 20 queued**, the workspace,
+  **Clear**, **Send**, and a chevron that folds the queue down to the status line), the queue listed row by row,
+  and an input box shaped like the composer. The prompt list
+  starts in single mode; press **Multi-select** in the header and every row carries a checkbox.
+  Ticked rows compile into the box in list order, and each ticked row grows its own
   **Plan first** / **Execute now** pair, so one batch can mix both and the opening contract switches as you
-  route a row. **Add to queue** folds the box's text into a single queued entry; **Send** sends it directly,
-  never through the host composer; **Save as prompt** parks the batch in the pool. Editing the body by hand
+  route a row. the queue icon in the box folds its text into a single queued entry; **Send** sends it directly,
+  never through the host composer; **Save as prompt** parks the batch in the list on screen. Editing the body by hand
   turns later tick changes into a **Regenerate** offer instead of an overwrite.
+- **The shared field can carry images.** A **+** at the box's lower left opens the picker, and a pasted
+  image (**Ctrl+V**) lands in the same place; thumbnails sit
+  above the text, can be opened or removed, and travel with **Send**, **Add to queue** or **Save as prompt**
+  (six at most). Pictures that belong to the ticked annotations join the same strip and leave with the batch;
+  only the hand-picked ones carry a remove button, because a note keeps its own picture.
+- **The queue sits tight against the box.** The gap under the queue card is down to 2 px, so the card reads as
+  one part with the field it feeds.
+- **Annotations get their insert switch back.** Turning it on keeps a note in the list after **Insert**; off by
+  default, the note leaves the list but the field keeps its quote and comment. Both settings cards now read in
+  action order: insert, save as prompt (prompts: add to queue), summary.
+- **Each list can be emptied from its header.** A bin beside the multi-select buttons asks before it deletes
+  every prompt in the current list (or every annotation in the current session), and the toast offers an undo.
+- **Settings can be put back to defaults.** **Reset** at the right end of the section tabs asks once, then restores
+  every switch, order and discovery flag; prompts, annotations and the queue are left alone.
+- **The annotation page shares the prompt field.** Tick notes and the always-open field at the foot compiles
+  them into one numbered prompt with the per-kind response contract; a ticked note grows **Plan first** /
+  **Execute now**, **Send** hands the batch straight to the session, **Save as prompt** files it as an ordinary
+  prompt, and the row-level **Insert** appends a single note to the same field. The field never shows the send
+  queue, and annotations cannot be queued.
+- **The send queue stops at twenty rows per workspace**, and the status line prints the room left (`N / 20`).
+  A twenty-first queue click or **Add to queue** says the queue is full instead of pushing an older row out. The
+  queue folds away from the chevron at its header and opens the same way, while the field keeps its room.
 - **Three retention switches, one per way a prompt is used** — after **insert**, after **add to queue**, after
   **send**. All three default to off: each action consumes the entry at that moment and removes it from the
   pool, with an **Undo** toast; turn one on to keep a copy.
@@ -27,6 +64,151 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The mark is a queue of three bars again.** The uneven prompt bars, the selected middle bar and the chevron
+  are back in the plugin icon, favicon and inline marks, with a brighter signal green (**#C8FA42**) and a little
+  more weight in the unselected bars, the selected outline and the chevron so 16–24 px reads at a glance.
+  `docs/brand/` carries the refreshed SVGs, PNGs, the 16 px optical cut and the icon file.
+- **Paragraph annotation has a mark of its own.** The field's **Start paragraph annotation** chip now
+  draws a pointer beside a stack of text lines, while the right-click row keeps the single-pointer-on-a-line
+  mark; the same pair appears in the empty-list guide.
+- **Empty lists lead with one large line.** Both lists open with a centred mark and “No prompts yet” /
+  “No annotations yet”, then two left-aligned hints whose icons take the page's theme colour.
+- **The plugin card says what this is for.** One line under the title sums up the plugin: keep the key
+  points of a session and line prompts up for the next one. The version moved to its own first row.
+- **The settings page says what it is.** Its heading now reads **设置提示池**, the way back sits a little
+  further above it, and the plugin card rests at the foot of the page instead of riding under whichever
+  section is open.
+
+- **The built-in reset sits with the shared groups.** Resetting the starter prompts, and keeping edited
+  built-ins, moved from **Prompts** into the **Shared pool** section, next to how those groups are shown. The
+  **Prompts** section now carries only its three retention switches.
+
+- **No custom family, no +.** Hiding the custom group family also removes the tab strip’s add-group
+  button, since a new group would have no tab to appear on.
+
+- **A lone “All” is not a tab.** With both group families hidden, the shared pool drops the leftover
+  one-tab strip and lists every shared prompt directly in the **Shared pool** view.
+
+- **Settings has a third section of its own.** The shared pool’s groups (which families show, their order, and
+  whether the **All** tab appears) moved out of **Prompts** into a **Shared pool** tab, so each settings tab
+  covers one destination.
+
+- **The queue sits inside the field’s footprint.** The dashed queue card is inset ten pixels on each side, so
+  it reads as a strip hanging off the input box rather than a second full-width panel.
+
+- **One mark for “Save as prompt”.** The tray menu row, the field chip, and an annotation row’s store
+  action all wear the same box-with-arrow glyph, so the same move reads the same wherever it appears.
+
+- **The menu matches the field.** The tray’s **Paragraph annotation** item now reads **Start continuous
+  annotation**, and both field chips (**Start paragraph annotation**, **Save as prompt**) carry a small mark
+  in front of their label.
+
+- **The send queue keeps one shape.** Its head always names where rows will go, centred and bold, as
+  **Workspace: name** — on every tab, not only the shared view.
+ Empty, open and folded all render the same dashed, card-width strip:
+  a 32px head with the queue glyph, the count and the fold chevron, in the same accent-tinted dashed border as
+  the box and on a 7% accent wash; the open list hangs under a faint divider,
+  and **Clear** / **Send** only join while rows are showing.
+- **An empty send queue reads as a placeholder.** With no rows, the queue is a dashed, card-width strip with
+  the queue glyph, **Send queue** and **0 / 20**, and its tooltip says how rows get there; **Send**,
+  **Clear** and the fold chevron only appear once something is queued.
+- **The field's Add to queue is an icon.** The text chip becomes the same arrow-into-rows mark the prompt
+  rows use, sized to the field's actions and named by its tooltip, **Add to the send queue**. Disabled state
+  and behaviour are unchanged.
+- **The shared field wears the theme colour on its edge.** Its card border is now a mix of the brand accent
+  and the surface line, and focusing the box tightens it to the full accent with a soft ring, so the active
+  input reads as part of the plugin rather than another neutral panel. On the annotation page the same edge
+  takes the annotation amber instead, so the field matches the tab it sits in.
+- **The annotation page's mode entries share one style, in the annotation hue.** **Multi-select** and the
+  field chip use the same tinted amber pill — one colour, one border, one weight — instead of blue fill and a
+  blue-tinted chip. The onboarding card drops its own button and simply names that field chip. Multi-select on
+  the prompt list keeps the same pill in the brand tint, while **New** stays the filled primary action.
+- **The annotation field's pick chip is now a labelled, accented entry.** It reads **Start continuous
+  annotation** instead of **Paragraph annotation**, and wears a tinted accent pill (inset ring, heavier weight) so the
+  only way into block picking from the field is not one more quiet chip; a running pick keeps the filled
+  **End paragraph annotation** state.
+- **The field's Paragraph annotation chip ends a running pick.** Pressing it used to reach the picker's
+  transcript guard first, which stopped the pick on pointerdown and let the click start it again; the guard
+  now ignores the plugin's own page, panel and dialogs, so the chip's click handler gets the press.
+- **A single inserted annotation reads as itself.** The single-mode field now compiles just that note —
+  its **【原文】** passage and **【批注】** line, with the immediate marker only when the row is routed to
+  execute — instead of wrapping one row in the **【汇总批注】** contract meant for a ticked batch.
+- **Paragraph annotation moved into the field.** The chip now sits in the annotation field's action row,
+  right before **Save as prompt**, instead of the page header — it is the action that feeds this very box. The
+  header keeps **Multi-select**; the two stay exclusive, and a running pick still reads **End paragraph
+  annotation**.
+- **Every row wears a mark.** A prompt without a type shows the muted prompt glyph in the same leading
+  slot, so the gutter reads as one column instead of a gap that some rows fill and others do not.
+- **Attachments show three slots.** A row with more than three pictures keeps two tiles and turns the
+  third slot into a **+N** counter exactly the size of a picture tile, on one line; clicking the counter opens the first hidden picture in the
+  lightbox, where the arrows or the left/right keys walk the rest.
+- **The field is the only way in.** Both the list header and the tray’s **Prompts** menu drop **Add prompt**;
+  the menu’s **Save draft** row is renamed **Save as prompt** too. An empty list says to write in the field and
+  choose **Save as prompt**, which files the row and opens it for editing, exactly as before.
+- **Every row shows its pencil.** Prompt and annotation rows lead their tools with an **Edit** icon, so the way
+  into the editor is visible without guessing that the words themselves are clickable; hovering the row still
+  hints at it with the text cursor and a darker body.
+- **The prompt list rests at two lines, with its tools in view.** Long bodies clip at two lines; clicking the
+  row opens the editor with the full text. Pictures sit at the tail, right beside the five row icons, which stay
+  visible in a fixed column instead of floating over the words — so a thumbnail can be opened, and the lightbox
+  steps through the row's pictures with arrows or the left/right keys. The arrows rest just beside the picture
+  instead of at the screen edges. Consecutive rows are divided by a hairline, and annotation rows read the same
+  way, actions always in view. The batch route pills stay visible. Queue, prompt and annotation rows draw their
+  icons at one size and tone — a 24px hit square with a 16px glyph in muted ink, darkening with the row or the
+  pointer. Their words share one body style too: 12px at 1.5 leading in the secondary ink, with the quoted
+  passage a step smaller.
+- **Cancel files nothing.** A row opened for a new draft — from **Save as prompt** or a filed annotation —
+  is removed again when its editor is cancelled, prefilled body and all; existing rows keep their stored text.
+- **Save as prompt opens the row it creates.** Filing from the shared field no longer drops a titleless
+  row behind an Undo toast: the list switches to that group, the new prompt appears, and its editor opens for
+  title, type and body — the same landing a filed annotation gets.
+- **A typed send no longer needs a tick.** With nothing selected the field sends what was typed (images included)
+  instead of silently doing nothing; a refused send keeps both text and pictures, and the annotation field gets
+  the same plain-send path.
+- **An untied annotation draft saves itself.** With nothing ticked, **Save as prompt** now files the text in
+  the field as a workspace prompt instead of asking for at least one annotation; a ticked batch still opens
+  the save sheet so its notes can travel with the prompt.
+- **Selection boxes are outlines.** A ticked checkbox no longer fills with colour: the border takes the
+  accent and the tick is drawn in the same colour, so a batch reads as marked rows rather than solid chips.
+- **Multi-select folds the row actions away.** In a ticked list the insert / queue / duplicate / delete
+  buttons step aside and the row's **Plan first** / **Execute now** pair takes their slot, so ticking a
+  prompt or a note no longer adds a line or shifts the words.
+- **A folded queue is a summary, not a toolbar.** Collapsing the queue hides **Clear** and **Send** with
+  the rows and leaves the title, the count and the chevron — pointing down while open, up while folded;
+  either button returns when it is opened again, and the folded line keeps enough height, with its content
+  centred on the visible band, that the card below does not clip it.
+- **The field's idle hint names the way in.** The prompt list's empty box reads **Write a prompt here, or
+  tap Multi-select to fold several prompts.**, and the annotation box reads **Tap Multi-select to fold
+  several annotations, or write a prompt here.**, in both of its modes.
+- **Insert carries a prompt's images.** Inserting an entry with pictures appends its text as before and folds its
+  images into the field's strip, first copy of each id winning and six at most; an image-only entry inserts
+  instead of being refused.
+- **An untitled prompt shows no title line.** A row saved without a title paints only its body, so the
+  empty **Untitled** label no longer costs a line; a typed entry keeps its badge as a row mark at the head
+  of the row, and the checkbox still names the row for screen readers. Untyped rows keep the same narrow
+  slot, so every row's words begin at one gutter.
+- **Annotation rows lead with their kind.** The kind mark left the quoted line and took a slot against the
+  quote, just after the locate control; every quote now starts at the same gutter, and the mark keeps its
+  kind colour.
+- **Row icons say where a row goes.** Insert-into-the-field wears a return arrow instead of the
+  arrow-to-ground that read as a download, and add-to-the-send-queue wears an arrow running into a stack of
+  rows instead of the lone plus that looked like **New**.
+- **The prompt list now starts in single mode.** Its rows carry no checkbox until you press **Multi-select**,
+  which sits before **New** in the header; pressing it puts a checkbox on every row and swaps itself for
+  **Exit multi-select / Select all / Clear selection**. Leaving multi-select clears the ticks, hides the
+  checkboxes and brings **New** back; switching workspaces resets the mode too.
+- **Saving from the shared field follows the list on screen.** **Save as prompt** files the prompt into the
+  active shared-pool tab (Often used, a custom group, a folded family's chip) instead of always the current
+  workspace; the workspace view keeps filing into that workspace, and a save with no workspace to file into
+  says so instead of writing an ungrouped item.
+- **The annotation page now has a Multi-select button, right after Paragraph annotation.** It starts in
+  single mode: no checkboxes, and the per-row chrome (locate, insert, save, delete, click-to-edit) is on.
+  Press **Multi-select** to put a checkbox on every row, hide that chrome, and compile the ticks into the
+  field; the button then becomes **Exit multi-select / Select all / Clear selection**, and **Paragraph annotation**
+  hides until you leave — the two batch entries are mutually exclusive, and while a pick is running the
+  **Paragraph annotation** button reads **End paragraph annotation** and stops it. **Insert** in single mode puts that
+  one note in the field and nothing else. Each mode keeps its own hand edits, and **Regenerate** only appears
+  once the compiled text under it has moved.
 - **The two bottom cards became one shell.** The queue and the summary card no longer split the foot: the queue
   is a list above the box, and the box is both the summary preview and the place you type. Selection is no
   longer a mode — checkboxes are always on the rows, and the **Select** button, the selection bar and the batch
@@ -46,13 +228,31 @@ All notable changes to this project are documented here. The format follows
   duplicate itself — a queued row is a pending send, not a second place to file prompts.
 - **A queued row and a ticked row may now be the same prompt.** Sending twice sends twice; the retention
   switches decide what leaves the pool, not the plugin.
-- **The annotation review card routes each note with radios.** **Plan first** / **Execute now** replaces the
-  immediate-execution checkbox, starts on **Plan first**, and only the notes routed to execute carry the
-  【Execute now…】 marker.
+- **The annotation review card is gone; the annotation page reuses the prompt shell.** Instead of opening a
+  separate docked card, crossing a note check box compiles the summary into the same always-open field the
+  prompts page uses, with the queue and **Add to queue** hidden. Every note is selectable at any time, the
+  per-note **Plan first** / **Execute now** pair appears only while the note is ticked, and a send clears both
+  the field and the ticks before the notes follow the send-retention switch.
 - `docs/PUBLISHING.md` was merged into `docs/RELEASE.md`, so there is one release document instead of two:
   the status snapshot became the "current state" table in §1, the one-time preparation notes became
   appendices A–C (manifest fields, packaging and clean-profile acceptance, maintenance). The old file stays
   readable in git history.
+
+- **One description everywhere.** The manifest, the DSH plugin card, the settings card and all three
+  readmes now carry the same line — *Annotate a long conversation in place, turn the marks into prompts,
+  and keep them ready to send in order.* — instead of four different summaries. The settings card states
+  it under its heading, where it reads as the plugin's own line, instead of wedged between **Version**
+  and **Author** inside the field table.
+
+### Fixed
+
+- **The summary switch stops speaking for the queue.** Keeping rows behind a summary now depends only on the
+  summary switch when the batch is **sent**; queueing the same batch reads the **add to queue** switch instead.
+  The option's label and hint no longer mention queueing at all.
+
+- **A filed annotation keeps its receipt.** Saving annotations from the field (or a ticked batch) again marks
+  the kept rows with **Saved to …** and the green edge, instead of leaving the note looking untouched. The
+  save path had stopped asking for that marker.
 
 ### Removed
 
@@ -60,6 +260,9 @@ All notable changes to this project are documented here. The format follows
 - The old summary dialog — its menu entry, its per-batch `keepNotes` / `allowImmediate` checkboxes, and the
   `funnel` tray mark.
 - The header **Select** button, the selection bar, and the two collapsed strips at the foot.
+- The annotation review card: its docked shell, grip and resize, **Cancel**, **Refresh**, the per-batch save,
+  the `noteReview` store and the card-only immediate radios, the `compose-notes` bridge call, the
+  **Summarize** path from the note list, and the `noteKeepAfterInsert` / `reviewHeight` settings.
 - The single `keepAfterSend` switch, replaced by the three per-action switches.
 
 ## [2.2.2] — 2026-11-30
@@ -102,7 +305,7 @@ what changed on the way.
   **Clear**) sit together on the left, the decision (**Cancel**, **Save as prompt**, **Send**) stands alone on
   the right. Selection tools appear only when they can act — no **Select all** while every annotation is
   checked, no **Clear** while none is — so the row keeps one fewer link most of the time.
-- Point-and-click annotation. **Continuous** in the page header and **Continuous** in the composer's
+- Point-and-click annotation. **Paragraph annotation** in the page header and **Paragraph annotation** in the composer's
   Annotations menu start a block picker: only assistant replies are eligible, and paragraphs, list items,
   headings, quotes, code blocks and table cells get an amber outline plus a size label. Each click adds an
   annotation and opens its editor in a bubble beside the block, so the pick never ends and the right
@@ -135,7 +338,7 @@ what changed on the way.
   batch shows the review glyph, an annotation shows its own kind, and a prompt whose pool entry has been
   removed falls back to the plain prompt chevron. The old chip spelled "Prompt" or "Summary" beside an icon
   that already said it, taking the width the text itself needed.
-- Both tray menus now name each row with a mark of its own: a pointer on a line for **Continuous**, a funnel
+- Both tray menus now name each row with a mark of its own: a pointer on a line for **Paragraph annotation**, a funnel
   for **Summarize in one click**, the annotation bubble for **View annotations** (the shape its tab wears), a
   tray for **Save draft**, a boxed plus for **Add prompt**, and the prompt chevron for **View prompts**. The
   earlier menus repeated one glyph across all three rows and were then stripped bare; a mark here says what
@@ -242,8 +445,8 @@ what changed on the way.
   point, so the highlight needs no wrapper element and the reply's own text keeps its selection and links.
   A 200 ms grace lets a double-click select words first, and while the picker runs it keeps its own clicks.
 - The page header's two primary buttons are lettered, not drawn: the plus glyph is gone from both, so they
-  read **Continuous** (连续批注) on the Annotations page and **Add prompt** (添加提示词) on the Prompts
-  page instead of "+ Continuous" and "+ Prompt". The plus said what the word already says, and the icon
+  read **Paragraph annotation** (段落批注) on the Annotations page and **Add prompt** (添加提示词) on the Prompts
+  page instead of "+ Paragraph annotation" and "+ Prompt". The plus said what the word already says, and the icon
   competed with the label for the little space a header button has.
 - Both ways of filing a prompt now say **Add prompt** (添加提示词): the selection menu's **+ Prompt**
   row drops its plus and the composer's Prompts menu renames **New prompt** to match, so the row reads
@@ -254,7 +457,7 @@ what changed on the way.
   domain. The summarize row now reads **Summarize in one click** (一键汇总) and keeps its count badge; its
   hover text still spells out the rules the generated prompt carries.
 - The two ways into an annotation now name themselves: **Select to annotate** on a selection's right-click
-  menu, and **Continuous** on the page header and in the composer's Annotations menu. Both end in the same
+  menu, and **Paragraph annotation** on the page header and in the composer's Annotations menu. Both end in the same
   bubble with the same seven kinds; the names say where the note lands — on the words you selected, or on the
   block you clicked while the pick keeps running. The pick bar, the page's picker button and the help card
   use the same pair.
@@ -780,7 +983,8 @@ First public release.
 - Empty queue card keeps its hint instead of being clipped by the panel's flex shrink.
 - Sidebar tab name is refreshed after a language switch and after a restored layout.
 
-[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.2.2...HEAD
+[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.3.0
 [2.2.2]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.2
 [2.2.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.1
 [2.2.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.0

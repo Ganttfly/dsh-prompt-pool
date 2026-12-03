@@ -82,6 +82,7 @@ const fixture = () => JSON.stringify({
   items: [
     { id: 'i1', group: 'builtin:note', title: '一', body: '第一条', images: [] },
     { id: 'i2', group: 'builtin:note', title: '', body: '第二条', images: [{ id: 'img1', type: 'image/png', name: 'a.png' }] },
+    { id: 'i3', group: 'builtin:note', title: '', body: '第三条', images: [], type: 'idea' },
   ],
   tray: [{ key: 'k1', itemId: 'i1', body: '第一条', images: [] }, { key: 'k2', itemId: 'i2', body: '第二条', images: [] }],
 });
@@ -131,19 +132,9 @@ const findCopy = (tree) => nodes(tree, []).find(
 const findSearch = (tree) => nodes(tree, []).find(
   (node) => node.type === 'input' && node.props && String(node.props.className || '').indexOf('pp-search') >= 0,
 );
-const findNew = (tree) => nodes(tree, []).find(
-  (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('page.new') >= 0,
-);
 const findCancel = (tree) => nodes(tree, []).find(
   (node) => node.type === 'button' && Array.isArray(node.children) && node.children.indexOf('row.cancel') >= 0,
 );
-/** The mode tab's live count; null when the scope bar is missing. */
-const promptTabCount = (tree) => {
-  const bar = nodes(tree, []).find(
-    (node) => typeof node.type === 'function' && node.type.name === 'ScopeBar',
-  );
-  return bar && bar.props && bar.props.counts ? bar.props.counts.prompts : null;
-};
 const panelProps = {
   sessionId: 's1',
   useInput: () => ({ draft: '', phase: 'plain', queue: [], attachmentIds: [] }),
@@ -203,18 +194,59 @@ for (const [slotName, props, label] of [
   if (findRemoveConfirm(tree)) failures.push(`${label}: the remove confirm is rendered before anything was clicked`);
 
   if (label === 'page') {
-    // A blank title says so instead of echoing the body; editing starts from the
-    // row itself, so there is no separate pencil action any more.
+    // A blank title paints no title line: the body carries the row, and the
+    // old "Untitled" label only bought an empty line.
     const titleTexts = nodes(tree, []).filter(
       (node) => String(node.props && node.props.className || '').indexOf('pp-title-text') >= 0,
     );
-    if (!titleTexts.some((node) => node.children[0] === 'group.untitled')) failures.push('a blank title should read group.untitled');
+    if (titleTexts.some((node) => node.children[0] === 'group.untitled')) failures.push('a blank title still paints an Untitled line');
     if (!titleTexts.some((node) => node.children[0] === '一')) failures.push('a saved title should stay visible');
-    const editAction = nodes(tree, []).find(
+    const rowMains = nodes(tree, []).filter(
+      (node) => String(node.props && node.props.className || '').split(' ').indexOf('pp-main') >= 0,
+    );
+    const blankMain = rowMains.find((main) => nodes(main, []).some((node) => String(node.props && node.props.className || '').indexOf('pp-body') >= 0
+      && node.children && node.children[0] === '第二条'));
+    if (!blankMain) failures.push('a blank title still shows its body');
+    if (blankMain && nodes(blankMain, []).some((node) => String(node.props && node.props.className || '').indexOf('pp-title') >= 0)) {
+      failures.push('a blank title still paints a title line');
+    }
+    // A typed entry keeps its badge, but the badge is a row mark beside the
+    // actions now: it is centred with the row and does not sit in the text.
+    const typedMain = rowMains.find((main) => nodes(main, []).some((node) => String(node.props && node.props.className || '').indexOf('pp-body') >= 0
+      && node.children && node.children[0] === '第三条'));
+    if (!typedMain) failures.push('a typed untitled row lost its body');
+    const typedTitle = typedMain && nodes(typedMain, []).find(
+      (node) => String(node.props && node.props.className || '').split(' ').indexOf('pp-title') >= 0,
+    );
+    if (typedTitle) failures.push('a typed untitled row still paints a title line');
+    if (typedMain && nodes(typedMain, []).some((node) => node.type && node.type.name === 'TypeMark')) {
+      failures.push('the type badge still sits inside the text');
+    }
+    const rowTypes = nodes(tree, []).filter(
+      (node) => String(node.props && node.props.className || '').split(' ').indexOf('pp-row-type') >= 0,
+    );
+    const rowNodes = nodes(tree, []).filter(
+      (node) => String(node.props && node.props.className || '').split(' ').indexOf('pp-row') >= 0,
+    );
+    if (rowTypes.length !== rowNodes.length) {
+      failures.push(`every row should reserve the type slot, found ${rowTypes.length} slots for ${rowNodes.length} rows`);
+    }
+    const marksIn = (row) => nodes(row, []).filter((child) => child.type && child.type.name === 'TypeMark');
+    const markedTypes = rowTypes.filter((node) => marksIn(node).length === 1);
+    if (markedTypes.length !== rowTypes.length) failures.push(`every row should wear one mark, found ${markedTypes.length} of ${rowTypes.length}`);
+    // An untyped row wears the muted prompt glyph; a typed one wears its type.
+    const glyphNames = rowTypes.map((node) => (marksIn(node)[0] && marksIn(node)[0].props.name) || '');
+    if (glyphNames.filter((name) => name === 'prompt').length !== 2) failures.push('untyped rows should fall back to the prompt glyph');
+    if (!glyphNames.some((name) => name && name !== 'prompt')) failures.push('the typed row should keep its own glyph');
+    if (typedMain && nodes(typedMain, []).some((node) => String(node.props && node.props.className || '').indexOf('pp-title-text') >= 0)) {
+      failures.push('a typed untitled row painted a title text');
+    }
+    const editActions = nodes(tree, []).filter(
       (node) => typeof node.type === 'function' && node.type.name === 'RowActionIcon'
         && node.props && node.props.name === 'edit',
     );
-    if (editAction) failures.push('the row still offers a separate edit action');
+    if (editActions.length !== 3) failures.push('every row should offer its own visible edit action');
+    if (editActions.some((node) => node.props.label !== 'row.edit')) failures.push('the edit action should be labelled');
 
     const mains = nodes(tree, []).filter(
       (node) => String(node.props && node.props.className || '').split(' ').indexOf('pp-main') >= 0,
@@ -577,49 +609,6 @@ for (const [slotName, props, label] of [
   }
   if (failures.length === before) console.log(`[ok] ${label}: duplicate appends a copy`);
 
-  // New then cancel must not leave an empty row; a search must not hide the new row.
-  const beforeNew = itemCount();
-  const countBeforeNew = promptTabCount(tree);
-  if (countBeforeNew === null) failures.push(`${label}: the prompts tab count was not found`);
-  const search = findSearch(tree);
-  if (search) {
-    search.props.onChange({ target: { value: 'no-such-prompt' } });
-    tree = render();
-  }
-  const newButton = findNew(tree);
-  if (!newButton) failures.push(`${label}: the new-prompt button was not found`);
-  else {
-    newButton.props.onClick();
-    tree = render();
-    const searchAfter = findSearch(tree);
-    if (search && (!searchAfter || searchAfter.props.value !== '')) failures.push(`${label}: the search still hides the new row`);
-    if (itemCount() !== beforeNew + 1) failures.push(`${label}: new did not add exactly one row`);
-    // The unsaved draft is a store row already; it must not inflate the mode
-    // count.
-    if (countBeforeNew !== null && promptTabCount(tree) !== countBeforeNew) {
-      failures.push(`${label}: the unsaved draft changed the tab count`);
-    }
-    // A second click while the editor is open must reuse that editor instead
-    // of leaving the first draft behind, uncounted.
-    const secondNew = findNew(tree);
-    if (secondNew) secondNew.props.onClick();
-    tree = render();
-    if (itemCount() !== beforeNew + 1) failures.push(`${label}: a second new left an extra draft behind`);
-    if (countBeforeNew !== null && promptTabCount(tree) !== countBeforeNew) {
-      failures.push(`${label}: a second new changed the tab count`);
-    }
-    const cancel = findCancel(tree);
-    if (!cancel) failures.push(`${label}: the editor's cancel button was not found`);
-    else {
-      cancel.props.onClick();
-      tree = render();
-      if (itemCount() !== beforeNew) failures.push(`${label}: cancel left ${itemCount() - beforeNew} empty row(s)`);
-      if (countBeforeNew !== null && promptTabCount(tree) !== countBeforeNew) {
-        failures.push(`${label}: cancel changed the tab count`);
-      }
-    }
-  }
-  if (failures.length === before) console.log(`[ok] ${label}: new then cancel leaves no empty row`);
 }
 
 for (const failure of failures) console.error('[fail]', failure);

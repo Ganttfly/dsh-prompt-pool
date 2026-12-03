@@ -25,9 +25,23 @@ check(has("title: translate('tip.noteCount', { n: notes.length })"), 'the annota
 check(has('title: translate(REVIEW_GROUP_PROMPTS[entry.id])'), 'the kind chips do not explain what the model will be asked');
 check(has("comment: 'note.review.group.comment'"), 'the comment kind lost its rule sentence');
 
-// Summarizing shows the rules that go into the generated prompt.
+// The generated prompt carries the rules; the tab shows them through the prompt itself.
 const introTips = source.split("translate('note.review.intro')").length - 1;
-check(introTips >= 2, `the review card no longer explains the rules its prompt carries (${introTips} use(s))`);
+check(introTips === 1, `the generated prompt no longer explains its own rules (${introTips} use(s))`);
+check(has("'aria-label': translate('note.review.route')"), 'the per-row routing choice has no label');
+
+// Insert-into-the-field wears a return arrow: the arrow-to-ground it replaced
+// reads as a download at the 14px a row action draws.
+check(has("h('path', { d: 'M20 4v7a4 4 0 0 1-4 4H4' })"), 'the insert action lost its return arrow');
+check(!has("M12 4v11M7 10l5 5 5-5M5 20h14"), 'the insert action still draws the download glyph');
+
+// Add-to-the-send-queue wears an arrow into a stack of rows: the lone plus
+// shared its outline with New, so the two actions looked the same.
+check(has("h(RowActionIcon, { key: 'queue', name: 'queue', label: translate('row.select')"),
+  'the queue action stopped using the queue glyph');
+check(!has("h(RowActionIcon, { key: 'queue', name: 'plus', label: translate('row.select')"),
+  'the queue action still draws the plain plus');
+check(has("'row.select': '加入待发送队列'"), 'the queue tooltip names the send queue it feeds');
 
 for (const failure of failures) console.error('[fail]', failure);
 console.log(failures.length === 0

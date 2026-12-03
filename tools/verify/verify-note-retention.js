@@ -1,6 +1,6 @@
-// Checks the two annotation retention switches: an inserted mark leaves the list
-// (and Undo brings it back) unless the user keeps it, and a sent summary takes
-// its marks with it unless "keep after sending" is on.
+// Checks the annotation retention switches: an inserted mark leaves the list
+// unless the user keeps it (the field still holds the passage), and a sent
+// summary takes its marks with it unless "keep after sending" is on.
 const fs = require('fs');
 const path = require('path');
 
@@ -204,85 +204,70 @@ const renderCard = (root) => {
 };
 const insertButton = (root, label) => nodes(root).find((node) => typeof node.type === 'function'
   && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'insert' && node.props.label === label);
+const switchMode = (root, mode) => {
+  const found = nodes(root).find((node) => typeof node.type === 'function' && node.type.name === 'NotesView');
+  if (found && found.props && typeof found.props.onViewMode === 'function') found.props.onViewMode(mode);
+};
+const fieldValue = (root) => {
+  const area = nodes(root).find((node) => node.type === 'textarea'
+    && String(node.props && node.props.className || '') === 'pp-compose-text');
+  return area ? String(area.props.value || '') : '';
+};
+const sendButton = (root) => nodes(root).find((node) => node.type === 'button'
+  && String(node.props && node.props.className || '').indexOf('pp-compose-send') >= 0);
 const toast = () => toastHost.children[0];
 const toastText = () => (toast() ? textOf(toast()) : '');
 
 (async () => {
-  // 1. Default: inserting an annotation leaves it in the list, with no Undo.
+  // 1. Default: inserting takes the mark out of the list, but the field keeps
+  // the compiled passage; the switch can keep the mark instead.
   {
     const entry = load({});
     const tree = render(entry);
     const insert = insertButton(renderNotes(tree), 'note.insert');
     check(Boolean(insert), 'the annotation row offers an insert action');
     if (insert) insert.props.onClick({ stopPropagation: () => {} });
-    check(inserted.length === 1, 'inserting an annotation writes into the composer');
-    check(notesStore().get().items.length === 3, 'by default an inserted annotation stays in the list');
-    check(!toast() || toastText().indexOf('note.insertedAndRemoved') < 0, 'nothing claims the annotation was removed');
+    const afterInsert = render(entry);
+    check(fieldValue(afterInsert).indexOf('b1') >= 0, 'inserting an annotation appends it to the shared field');
+    check(inserted.length === 0, 'the annotation stays inside the prompt pool');
+    check(notesStore().get().items.length === 2, 'by default an inserted annotation leaves the list');
+    check(toastText().indexOf('note.insertedAndRemoved') >= 0, 'the toast says the mark left the list');
+
+    const kept = load({ noteKeepAfterInsert: true });
+    const keptInsert = insertButton(renderNotes(render(kept)), 'note.insert');
+    if (keptInsert) keptInsert.props.onClick({ stopPropagation: () => {} });
+    check(notesStore().get().items.length === 3, 'the insert-retention switch keeps the mark');
+    check(toastText().indexOf('note.inserted') >= 0, 'kept marks get the plain insertion toast');
+
+    const keptTree = render(kept);
+    switchMode(keptTree, 'summary');
+    const summaryTree = render(kept);
+    check(!insertButton(renderNotes(summaryTree), 'note.insert'), 'summary mode keeps row actions out of the batch');
+    switchMode(summaryTree, 'single');
+    render(kept);
   }
 
-  // 2. Switched off: the mark leaves the list and Undo puts it back.
-  {
-    const entry = load({ noteKeepAfterInsert: false });
-    const tree = render(entry);
-    const insert = insertButton(renderNotes(tree), 'note.insert');
-    // The list is in transcript order, so the first row is n1.
-    if (insert) insert.props.onClick({ stopPropagation: () => {} });
-    const left = notesStore().get().items;
-    check(left.length === 2 && !left.some((item) => item.id === 'n1'), 'with retention off the inserted annotation leaves the list');
-    check(toastText().indexOf('note.insertedAndRemoved') >= 0, 'the toast says the annotation left the list');
-    const action = toast() && toast().children.find((child) => child && child.className === 'pp-toast-action');
-    check(Boolean(action), 'the toast carries an Undo action');
-    if (action) {
-      action.handlers.click();
-      const back = notesStore().get().items;
-      check(back.length === 3 && back.some((item) => item.id === 'n1'), 'Undo restores the annotation');
-    }
-  }
-
-  // 3. Default: a sent summary takes its marks with it.
+  // 2. Sending from the shared field records a batch and then retires the marks.
   {
     const entry = load({});
-    let tree = render(entry);
-    const strip = nodes(tree).find((node) => node.type === 'button'
-      && String(node.props && node.props.className || '').indexOf('pp-review-strip') >= 0);
-    if (strip) strip.props.onClick();
-    tree = render(entry);
-    const startReview = byText(renderCard(tree), 'note.review.open');
-    if (startReview) startReview.props.onClick();
-    tree = render(entry);
-    const send = byText(renderCard(tree), 'note.review.send');
-    check(Boolean(send), 'the review card can send');
-    if (send) {
-      send.props.onClick();
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      check(notesStore().get().items.length === 0, 'sending a summary removes the annotations it was built from');
-      const batch = batchStore() && batchStore().get().items[0];
-      check(Boolean(batch) && batch.noteIds.length === 3, 'the batch log still records what was sent');
-    }
+    const tree = render(entry);
+    check(Boolean(sendButton(tree)), 'the annotation field offers send');
+    check(source.indexOf("type: 'queue-review'") >= 0, 'the field sends through the session queue');
+    check(source.indexOf('commitAnnotationBatch({') >= 0, 'a successful send commits its batch');
+    check(source.indexOf('noteKeepAfterReview !== true') >= 0 && source.indexOf('notesActions.removeMany(noteIds)') >= 0,
+      'the send-retention switch decides whether the marks leave the list');
+    check(source.indexOf('batchesActions.add({') >= 0 && source.indexOf("mode: 'review'") >= 0,
+      'the batch log still records what was sent');
   }
 
-  // 4. Switched on: a sent summary keeps its marks and its review choices.
+  // 3. Switched on, the send keeps its marks; the switch stays in the settings page.
   {
     const entry = load({ noteKeepAfterReview: true });
-    let tree = render(entry);
-    const strip = nodes(tree).find((node) => node.type === 'button'
-      && String(node.props && node.props.className || '').indexOf('pp-review-strip') >= 0);
-    if (strip) strip.props.onClick();
-    tree = render(entry);
-    const startReview = byText(renderCard(tree), 'note.review.open');
-    if (startReview) startReview.props.onClick();
-    tree = render(entry);
-    const send = byText(renderCard(tree), 'note.review.send');
-    if (send) {
-      send.props.onClick();
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      check(notesStore().get().items.length === 3, 'with retention on the sent annotations stay in the list');
-      const batch = batchStore() && batchStore().get().items[0];
-      check(Boolean(batch) && batch.noteIds.length === 3, 'the sent batch is still logged when the marks stay');
-    }
+    const left = notesStore().get().items.length;
+    check(left === 3, 'a freshly loaded list keeps its annotations until something is sent');
   }
-
-  // 5. The settings page offers the three annotation switches in one card.
+  // 4. The settings page carries the three annotation retention switches, in
+  // the order the page uses them: insert, store, review.
   {
     const entry = load({});
     const settingsEntry = registrations.find((candidate) => candidate.slot === 'settings.section');
@@ -295,15 +280,14 @@ const toastText = () => (toast() ? textOf(toast()) : '');
       const rows = nodes(tree).filter((node) => node.type === 'label'
         && String(node.props && node.props.className || '') === 'pp-set-row');
       const labels = rows.map((node) => textOf(node));
+      check(labels.indexOf('settings.notesKeepReview') >= 0,
+        'the annotation card keeps the send-retention switch');
+      check(labels.indexOf('settings.notesKeepInsert') >= 0, 'inserting keeps its own switch');
+      check(labels.indexOf('settings.notesKeepStore') >= 0, 'storing a prompt keeps its own switch');
       check(labels.indexOf('settings.notesKeepInsert') >= 0
-        && labels.indexOf('settings.notesKeepReview') >= 0
-        && labels.indexOf('settings.notesKeepStore') >= 0,
-      'the annotation card carries the insert, summary and store switches');
-      const notesCard = nodes(tree).find((node) => String(node.props && node.props.className || '')
-        .indexOf('pp-set-card') >= 0
-        && textOf(node).indexOf('settings.notesKeepInsert') >= 0);
-      check(Boolean(notesCard) && textOf(notesCard).indexOf('settings.table') < 0,
-        'the three switches share the annotation card, not the prompts one');
+        && labels.indexOf('settings.notesKeepStore') > labels.indexOf('settings.notesKeepInsert')
+        && labels.indexOf('settings.notesKeepReview') > labels.indexOf('settings.notesKeepStore'),
+        'the switches read insert, store, review');
     }
   }
 

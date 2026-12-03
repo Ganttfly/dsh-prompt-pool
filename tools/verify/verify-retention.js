@@ -111,7 +111,7 @@ const nodes = (node, out) => {
 const findInsert = (tree) => nodes(tree, []).find((node) => typeof node.type === 'function'
   && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'insert');
 const findQueue = (tree) => nodes(tree, []).find((node) => typeof node.type === 'function'
-  && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'plus');
+  && node.type.name === 'RowActionIcon' && node.props && node.props.name === 'queue');
 const findUndo = (tree) => nodes(tree, []).find(
   (node) => node.type === 'button' && String(node.props && node.props.className).indexOf('pp-link') >= 0
     && Array.isArray(node.children) && node.children.indexOf('status.undo') >= 0,
@@ -313,6 +313,15 @@ const main = async () => {
     const run = load({}, 'conversation.input.overlay', scopeProps('s1'), legacyData);
     if (!hasQueuedRow(run.tree(scopeProps('s1')), 'legacy-1')) failures.push('legacy: the row vanished from its own session');
     if (hasQueuedRow(run.tree(scopeProps('s2')), 'legacy-1')) failures.push('legacy: the row widened to the whole workspace');
+  }
+
+  // 9. Queueing a batch spends its sources under the queue switch, not the
+  // send switch; the two options stay independent.
+  {
+    const queueSpends = (source.match(/const queueComposerText = \(text\) => \{[\s\S]{0,1600}?keepAfterQueue/g) || []).length;
+    if (queueSpends !== 2) failures.push('queueing a batch should read the queue switch (found ' + queueSpends + ')');
+    const sendSpends = (source.match(/!normalizeSettings\(state\.settings\)\.keepAfterSummary/g) || []).length;
+    if (sendSpends !== 2) failures.push('sending a summary should be the only keepAfterSummary reader (found ' + sendSpends + ')');
   }
 
   for (const failure of failures) console.error('[fail]', failure);

@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
     const NATIVE_TAB_ID = 'dsh-prompt-pool';
     const NATIVE_TAB_KIND = 'prompt-pool';
     /** Shown in the settings about card; keep in step with plugin/package.json. */
-    const PLUGIN_VERSION = '2.2.2';
+    const PLUGIN_VERSION = '2.3.0';
     const PLUGIN_AUTHOR = 'GanttShen';
     /** Replace once the public repository exists; the row hides while it is empty. */
     const PLUGIN_REPO = 'https://github.com/Ganttfly/dsh-prompt-pool';
@@ -46,6 +46,12 @@ window.__ModuleLoader__.load({
     const IMAGE_STORE = 'images';
     const MAX_IMAGES = 6;
     const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+    /**
+     * The send queue holds at most this many rows per workspace. The status bar
+     * prints the room left, and adding past the cap is refused with a notice
+     * instead of growing without bound.
+     */
+    const MAX_TRAY = 20;
     const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
     const EMPTY_PENDING = [];
     /**
@@ -88,9 +94,10 @@ window.__ModuleLoader__.load({
       'panel.resizeWidth': '拖动调整宽度，双击还原',
       'panel.pin': '钉住面板',
       'panel.unpin': '取消钉住',
-      'panel.empty': '池子是空的。点「添加提示词」新建，或在输入栏「提示池」菜单里点「保存草稿」收下输入框内容。',
       'panel.emptyTab': '这一栏还没有内容。',
-      'page.emptyTab': '这里还没有提示词。',
+      'page.emptyTitle': '还没有提示词',
+      'page.onboardWrite': '在输入栏写一条，选「存为提示词」',
+      'page.onboardCapture': '或在会话里选中文字，右键「+提示词」',
       'tab.all': '全部',
       'tab.oftenuse': '常用',
       'ws.none': '没有可用的工作区',
@@ -118,19 +125,18 @@ window.__ModuleLoader__.load({
       'mention.failed': '读取失败',
       'mention.timeout': '读取超时：宿主没有响应（可能没有活跃会话）',
       'row.insert': '插入输入框',
-      'row.select': '加入待发送',
+      'row.select': '加入待发送队列',
       'row.duplicate': '复制',
       'page.title': '提示池',
       'tab.description': '暂存、编辑、编排你的提示词，按住顺序一次性释放',
       'page.search': '搜索标题或内容…',
-      'page.empty': '把反复使用的指令存在这里，下次一键插入或排队发送。',
       'page.noMatch': '没有匹配的条目。',
       'help.open': '使用说明',
       'help.title': '提示池怎么用',
-      'help.intro': '提示池专注于提升与AI的交互体验，\n帮你抓住会话中的关键点，为下一次对话高效组织提示词。',
+      'help.intro': '长会话里就地批注，勾选的批注一键汇总成提示词；常用指令存进池子，按顺序随时发送。',
       'help.notesTitle': '批注',
       'help.notesWhy': '大段会话内容阅读太费劲？\n疑问、决策、思路等散落各处不好整理？',
-      'help.notesBody': '直接在会话中添加批注，一键汇总成提示词，让交互更高效。\n你可以选中文字后右键「划词批注」，或点「连续批注」启动自动识别功能后，连续点击选中内容为其添加批注。',
+      'help.notesBody': '直接在会话中添加批注，一键汇总成提示词，让交互更高效。\n你可以选中文字后右键「+批注」，或点「开始段落批注」启动自动识别功能后，逐段点击选中内容为其添加批注。',
       'help.promptsTitle': '提示词',
       'help.promptsWhy': '思路和灵感无处安放？\n常用提示词需要每次重复书写？\n多条连续指令想要一次编排好再发？',
       'help.promptsBody': '使用提示词功能，随时记录思路和灵感。\n把需要反复写的指令存起来，随时需要随时发送。\n你还可以把多条连续指令加入有序队列批量发送，让多步骤任务更好管理。',
@@ -145,15 +151,15 @@ window.__ModuleLoader__.load({
       'settings.tab.notes': '批注',
       'settings.notesIntro': '批注和当前会话绑定，存进提示池的提示词不再跟会话走。',
       'settings.notesKeepInsert': '插入输入框后，仍旧保留',
-      'settings.notesKeepInsertHint': '关闭后，插入成功的批注会从列表移除；批注高亮和正文里的标记随之消失。',
+      'settings.notesKeepInsertHint': '关闭后，插入到输入框的批注会从列表移除；框里仍留着这一条的【原文】与【批注】。',
       'settings.notesKeepReview': '汇总发送后，仍旧保留',
-      'settings.notesKeepReviewHint': '关闭后，一键汇总发出的批注会从列表移除；整理卡里「停放」到提示词的待办不受影响。',
+      'settings.notesKeepReviewHint': '关闭后，发送出去的批注会从列表移除，批注高亮和正文里的标记随之消失。',
       'settings.notesKeepStore': '存为提示词后，仍旧保留',
-      'settings.notesKeepStoreHint': '关闭后，存成提示词成功的批注会从列表移除。保存步骤不会把会话、原文节点和上下文带进提示词。',
-      'settings.table': '全局共享池的分组',
+      'settings.notesKeepStoreHint': '关闭后，存为提示词成功的批注会从列表移除。保存步骤不会把会话、原文节点和上下文带进提示词。',
+      'settings.table': '共享池分组的显示方式',
       'settings.tableHint': '每行决定这一组在全局共享池里怎么显示；箭头调整先后顺序。工作区提示词不参与这些分组。',
       'settings.showAllTab': '显示「全部」标签页',
-      'settings.showAllTabHint': '关闭后在全局共享池的标签栏里隐藏「全部」；其他分组页签仍可正常切换，停在「全部」的视图会自动落到第一个可用页签。',
+      'settings.showAllTabHint': '关闭后在全局共享池的标签栏里隐藏「全部」；其他分组页签仍可正常切换，停在「全部」的视图会自动落到第一个可用页签。内置与自定义都隐藏时，标签栏整条消失，共享池直接列出全部提示词。',
       'settings.tableGroup': '分组',
       'settings.tableOrder': '顺序',
       'settings.moveUp': '上移',
@@ -164,14 +170,19 @@ window.__ModuleLoader__.load({
       'settings.mode.nested': '折叠',
       'settings.mode.hidden': '隐藏',
       'settings.tab.prompts': '提示词',
+      'settings.tab.shared': '共享池',
+      'settings.reset': '重置',
+      'settings.resetHint': '把所有设置恢复为初始状态；提示词、批注和队列不受影响。',
+      'settings.resetTitle': '重置设置',
+      'settings.resetConfirm': '将把所有设置恢复为初始状态。提示词、批注和队列不会被删除。',
       'settings.back': '返回提示池',
       'settings.keep': '用过之后',
-        'settings.keepInsert': '插入到输入框后，仍旧保留在池子中',
+        'settings.keepInsert': '插入到输入框后，仍旧保留',
         'settings.keepInsertHint': '关闭后，条目被插入到输入框就从池子移出；提示条上的「撤销」可以恢复。',
-        'settings.keepQueue': '加入队列后，仍旧保留在池子中',
+        'settings.keepQueue': '加入队列后，仍旧保留',
         'settings.keepQueueHint': '关闭后，条目一进队列就从池子移出——队列里那份就是唯一副本，清空队列前想清楚。',
-        'settings.keepSummary': '汇总发送或入队后，仍旧保留在池子中',
-        'settings.keepSummaryHint': '关闭后，参与这次汇总的条目在发送成功或加入队列后从池子移出。',
+        'settings.keepSummary': '汇总发送后，仍旧保留',
+        'settings.keepSummaryHint': '关闭后，参与这次汇总的条目在发送成功后从池子移出。',
         'status.queuedAndRemoved': '已加入待发送队列，并从池子移出',
       'settings.seedCard': '内置提示词',
       'settings.seedHint': '当前有 {builtin} 条内置提示词，其中 {edited} 条已编辑。重置只影响内置条目，自定义条目和队列不受影响。',
@@ -185,10 +196,12 @@ window.__ModuleLoader__.load({
       'settings.seedResetConfirm': '将移除 {removed} 条内置提示词，保留 {kept} 条编辑为普通条目，并按「{language}」重新写入 {added} 条。',
       'settings.seedResetDone': '已重置：移除 {removed} 条，保留 {kept} 条编辑，写入 {added} 条。',
       'settings.about': '插件信息',
+      'settings.aboutVersion': '版本',
+      'settings.aboutDesc': '长会话里就地批注，勾选的批注一键汇总成提示词；常用指令存进池子，按顺序随时发送。',
       'settings.aboutAuthor': '作者',
       'settings.aboutRepo': '仓库',
-      'settings.title': '提示池',
-      'settings.desc': '控制批注保留、提示词使用后的保留，以及全局共享池的分组显示。改动立即生效。',
+      'settings.title': '设置提示池',
+      'settings.desc': '控制批注保留、提示词使用后的保留，以及共享池分组的显示方式。改动立即生效。',
       'row.edit': '编辑',
       'row.delete': '删除',
       'row.deleteTitle': '删除这条提示词',
@@ -218,6 +231,9 @@ window.__ModuleLoader__.load({
       'image.add': '添加图片',
       'image.pasteHint': '或直接 Ctrl+V 粘贴',
       'image.remove': '移除图片',
+      'image.prev': '上一张',
+      'image.next': '下一张',
+      'image.more': '另有 {n} 张',
       'image.only': '图片',
         'image.insertFailed': '图片插入失败',
       'image.missing': '有图片已丢失，请重新添加',
@@ -231,37 +247,37 @@ window.__ModuleLoader__.load({
       // Chips under a folded family tab: the whole family, then each group.
       'tab.familyGroups': '分组',
       'row.classification': '分组',
-      'page.new': '添加提示词',
 
       'row.noCategory': '未分组',
       'tray.title': '待发送队列',
       'tray.source.prompt': '提示词',
       'tray.source.review': '汇总',
       'tray.source.annotation': '批注',
-      'tray.selected': '共 {n} 条',
+      'tray.selected': '共 {n} / {max} 条',
+      'tray.workspace': '当前工作区：{name}',
+      'tray.emptyHelp': '在行内点「加入待发送」，或在框下点队列图标；加进来的内容会按顺序排在这里。',
+      'tray.full': '待发送队列已满（{max} 条），先发送或清空一批再加。',
       'tray.release': '发送',
-      'summary.idleHint': '选中几条提示词，汇总成一条',
+      'tray.collapse': '收起队列',
+      'tray.expand': '展开队列',
+      'summary.idleHint': '直接编写提示词，或点【多选】汇总多条提示词',
       'summary.title': '汇总提示词',
-      'summary.notePlaceholder': '例如：先做第 2 条，第 3 条依赖它的结果',
-      'summary.previewHint': '按当前勾选和每行的选项生成；可直接修改。',
-      'summary.savePrompt': '存成提示词',
-      'summary.saved': '已存成提示词',
+      'summary.previewHint': '按勾选和每行选项生成，可直接修改。',
+      'summary.savePrompt': '存为提示词',
+      'summary.saved': '已存为提示词',
       'summary.regenerate': '重新生成',
       'summary.mode': '怎么做',
       'summary.mode.plan': '先出方案（不改文件）',
       'summary.mode.plan.short': '先出方案',
       'summary.mode.execute': '立即实施（并报告结果）',
       'summary.mode.execute.short': '立即实施',
-      'summary.queueOne': '加入队列',
+      'summary.queueOne': '加入待发送队列',
       'summary.foot': '已选 {n} 条 · 约 {m} 字',
-      'summary.noteOpen': '＋说明',
-      'summary.noteClose': '收起说明',
       'status.summaryQueued': '已加入待发送队列（{n} 条来源）',
       'summary.mark.execute': '【立即实施】',
       'summary.send': '发送',
       'summary.intro.plan': '请在读完以下 {n} 条后，按编号顺序逐条回应。\n默认只给方案：说明你打算怎么做（改哪些文件、分几步），不要修改任何文件或执行任务。\n标了【立即实施】的条目例外——先说明你要做什么，再动手，再报告结果；条件不满足就不要动手，说明原因。\n若某条依赖前一条的结果，说明依赖关系；若某条信息不足，说明缺什么，不要猜。',
       'summary.intro.execute': '请在读完以下 {n} 条后，按编号顺序逐条处理。\n标了【立即实施】的条目先说明你要做什么，再执行，再报告结果；其余条目只给方案，不改文件、不执行。\n某条若因某种原因无法完成，应说明原因并继续下一条，不要因为一条失败就停下整个批次。',
-      'summary.relation': '本批条目之间存在依赖或优先级关系，请综合考虑。汇总者的说明：',
       'tray.clearTitle': '清空待发送队列',
       'tray.clearConfirm': '队列里的 {n} 条会被一起移出。',
       'tray.clearAction': '清空',
@@ -275,14 +291,22 @@ window.__ModuleLoader__.load({
       'status.savedPartialTo': '已存入「{group}」，但 {n} 个附件没有保存',
       'capture.title': '存到哪个分组？',
       'menu.title': '添加到提示池',
-      'menu.pool': '添加提示词',
+      'menu.pool': '+提示词',
+      'menu.poolLabel': '添加提示词',
       'menu.group': '提示池',
       'menu.copy': '复制',
       'menu.copied': '已复制',
       'menu.copyFailed': '复制失败：请按 {shortcut}',
-      'note.addPick': '连续批注',
-      'note.addSel': '划词批注',
-      'note.pick.page': '连续批注',
+      'note.addPick': '开始段落批注',
+      'note.addSel': '+批注',
+      'note.pick.page': '开始段落批注',
+      'note.pick.pageHint': '逐段点击标注；只评一句时，选中文字后右键「+批注」',
+      'note.coach.banner': '小技巧：选中会话里的文字，右键即可「+批注」。',
+      'note.coach.dismiss': '知道了',
+      'note.coach.toast': '只评一句时，选中文字右键即可「+批注」。',
+      'note.onboard.pick': '选中会话里的文字，右键「+批注」',
+      'note.onboard.batch': '或打开「开始段落批注」，逐段点选',
+      'note.pick.stop': '结束段落批注',
       'note.pick.hint': '移到段落上点击标注，类型和内容写在气泡里；Esc 退出',
       'note.pick.count': '已添加 {n} 条',
       'note.pick.done': '完成',
@@ -294,8 +318,8 @@ window.__ModuleLoader__.load({
       'note.pick.quote': '引用',
       'note.pick.code': '代码块',
       'note.pick.cell': '表格单元',
-      'note.pick.reply': '整条回复',
-      'note.anchorFailed': '无法定位这段选中文字，请重新选择助手回复中的一句话。',
+      'note.pick.reply': '整条消息',
+      'note.anchorFailed': '无法定位这段选中文字，请重新选择会话中助手的一句话。',
       'note.title': '批注',
       'scope.notes': '批注',
       'scope.prompts': '提示词',
@@ -311,9 +335,9 @@ window.__ModuleLoader__.load({
       'note.limitHint': '最多 500 个全角或 1,000 个半角字符',
 
       'note.noneSelected': '先勾选至少一条批注',
-      'note.review.title': '预览提示词',
+      'note.review.title': '汇总批注',
       'note.review.heading': '【汇总批注】',
-      'note.review.intro': '请按类型逐条回应每条批注，同时必须保留批注编号。\n默认只回应，不要修改文件或执行任务，除非该条目带有【立即实施…】标记。\n如需立即实施，先完成该条目的回应，然后再严格按照批注中的要求实施并报告结果；如实施相关的任意条件不满足或任何原因导致无法实施，则不应实施并说明未实施原因。\n若某条目所引用原文只是选项或不完整片段，则应结合会话中上一条回复的完整原文理解；仍无法确定时先说明并询问，不要猜。\n只输出对批注本身的回应，回应要尽量言简意赅，条理清晰，通俗易懂。',
+      'note.review.intro': '请按类型逐条回应每条批注，同时必须保留批注编号。\n默认只回应，不要修改文件或执行任务，除非该条目带有【立即实施…】标记。\n如需立即实施，先完成该条目的回应，然后再严格按照批注中的要求实施并报告结果；如实施相关的任意条件不满足或任何原因导致无法实施，则不应实施并说明未实施原因。\n若某条目所引用原文只是选项或不完整片段，则应结合会话中上一条消息的完整原文理解；仍无法确定时先说明并询问，不要猜。\n只输出对批注本身的回应，回应要尽量言简意赅，条理清晰，通俗易懂。',
       'note.review.contextQuestion': '问题：{text}',
       'note.review.context': '上下文：{text}',
       'note.review.attachments': '附件：{n} 张图片。',
@@ -324,72 +348,55 @@ window.__ModuleLoader__.load({
       'note.review.group.idea': '补充需要的信息，评估可行性、收益和风险，给出建议方案。',
       'note.review.group.supplement': '这条批注补充了新信息。请结合它重新检查相关结论，指出哪些结论需要修正、哪些保持不变，并给出更新后的判断；不要修改文件或执行任务。',
       'note.review.group.todo': '执行并逐项报告结果；如果受阻或需要确认，先说明并等待。',
-      'note.review.immediate.comment': '采纳时立即实施',
-      'note.review.immediate.agree': '按此方案立即实施',
-      'note.review.immediate.idea': '可行时立即实施',
-      'note.review.immediate.disagree': '按照用户要求立即执行',
       'note.review.immediateMark.comment': '【立即实施（采纳后）】',
       'note.review.immediateMark.agree': '【立即实施（按此方案）】',
       'note.review.immediateMark.idea': '【立即实施（可行时）】',
       'note.review.immediateMark.disagree': '【立即实施（按用户要求）】',
       'note.review.immediateMark.todo': '【立即实施】',
-      'note.review.immediateCount': '本轮立即实施 {n} 条',
       'note.review.plan': '先出方案',
       'note.review.execute': '立即实施',
-      'note.review.todo.execute': '立即实施',
-      'note.review.todo.prompt': '存为提示词',
-      'note.review.parkOnly': '没有需要发送给 Agent 的批注；待办可以存入提示池。',
-      'note.review.parked': '已将 {n} 条待办存入提示池',
-      'note.review.queuedParked': '已发送汇总，并将 {n} 条待办存入提示池',
-      'note.review.selected': '已选 {n} 条',
-      'note.review.open': '汇总批注',
-      'note.review.collapse': '收起',
-      'note.review.resize': '拖动调整高度，双击复位',
-      'note.review.previewHint': '按当前勾选和立即实施选项生成；可直接修改。',
-      'note.review.processTitle': '按当前勾选重新生成提示词',
-      'note.review.refresh': '刷新',
-      'note.review.idleHint': '点击「汇总批注」，勾选需要处理的批注、可自动生成汇总后的提示词。',
-      'note.review.stale': '批注已变更，点「刷新」更新提示词。',
-      'note.review.nothingSelected': '还没有勾选批注；在上方列表勾选后再生成提示词。',
+      'note.review.multiSelect': '多选',
+      'note.review.multiSelectHint': '勾选一批批注，一起生成提示词',
+      'note.review.multiSelectActive': '退出多选，回到单条',
+      'note.review.exitMulti': '退出多选',
       'note.review.selectAll': '全选',
-      'note.review.cancel': '取消',
       'note.review.clearAll': '清空选择',
+      'list.clearTitle': '清空列表',
+      'list.clearNotesTitle': '移除全部批注',
+      'list.clearConfirm': '将删除当前列表里的 {n} 条提示词，可在提示条上撤销。',
+      'list.clearNotesConfirm': '将删除当前会话的 {n} 条批注。',
+      'list.clearAction': '删除',
       'note.review.select': '选择此批注',
-      'note.review.parkAction': '存入提示池',
-      'note.review.send': '发送',
+      'note.review.route': '这条批注的处理方式',
+      'note.review.placeholder': '按勾选实时生成，可直接修改。',
+      'note.review.placeholderIdle': '点【多选】汇总多条批注，或直接编写提示词',
+      'note.review.singleIdle': '点【多选】汇总多条批注，或直接编写提示词',
+      'note.review.singleFoot': '单条 · 约 {m} 字',
       'note.menu.view': '查看批注',
-      'prompt.menu.save': '保存草稿',
-      'prompt.menu.new': '添加提示词',
+      'prompt.menu.save': '存为提示词',
       'prompt.menu.view': '查看提示词',
-      'note.review.savePrompt': '存成提示词',
-      'note.review.sending': '正在发送…',
       'note.review.queued': '已送入会话队列',
-      'note.review.inserted': '已插入输入框；确认后请手动发送。',
-      'note.review.failed': '发送失败：{reason}',
       'note.review.unsupported': '当前宿主没有队列直投接口',
       'note.empty': '没有匹配的批注',
-      'note.emptyIntro': '还没有批注。在回复里选中一句话，右键选择「批注」。',
+      'note.emptyTitle': '还没有批注',
       'note.save': '保存',
       'note.cancel': '取消',
       'note.delete': '删除',
       'note.edit': '编辑批注',
       'note.emptyBody': '待补充',
       'note.justAdded': '刚刚添加',
-      'note.compose': '汇总批注',
-      'note.composeHint': '把选中的批注汇总后插入输入框',
-      'note.composeStoreHint': '把选中的批注存成一条提示词',
       'note.insert': '插入输入框',
       'note.locate': '定位到原文位置',
-      'note.locateFailed': '这条批注暂时找不到原文（回复可能被折叠或改写了）。',
+      'note.locateFailed': '这条批注暂时找不到原文（消息可能被折叠或改写了）。',
       'note.deleteConfirm': '删除这条批注？',
       'note.deleteHint': '删除后这条批注会从当前会话移除。',
       'note.default': '默认',
       'note.reset': '重置位置',
       'note.store': '存为提示词',
       'note.stored': '已存入 {group}',
-      'note.composeStore': '存成提示词',
+      'note.composeStore': '存为提示词',
       'note.save.contextWarning': '转为提示词后不会保留会话上下文，请确认内容可以独立理解。',
-      'note.composeStored': '已存成提示词到 {group}',
+      'note.composeStored': '已存为提示词到 {group}',
       'note.prompt.quote': '【原文】',
       'note.prompt.body': '【批注】',
       'note.prompt.end': '。',
@@ -401,9 +408,9 @@ window.__ModuleLoader__.load({
       'note.prompt.lead.supplement': '补充：',
       'note.prompt.lead.todo': '待办：',
       'note.inserted': '已插入输入框',
-      'note.insertedAndRemoved': '已插入输入框，并从列表移出',
+      'note.insertedAndRemoved': '已插入到输入框，并从批注列表移出',
       'note.insertFailed': '输入框暂不可用，稍后再试',
-      'note.quoteMissing': '这条批注暂时找不到原文位置（回复可能被折叠或改写了）。',
+      'note.quoteMissing': '这条批注暂时找不到原文位置（消息可能被折叠或改写了）。',
       'note.kind.comment': '意见',
       'note.kind.question': '提问',
       'note.kind.agree': '同意',
@@ -424,9 +431,12 @@ window.__ModuleLoader__.load({
       'status.insertFailed': '输入框刚被改动，请重试',
       'status.released': '已释放 {n} 条',
       'status.summarySent': '已发送汇总（{n} 条）',
+      'status.sent': '已发送',
       'status.releaseStopped': '已释放 {n} 条；其余 {rest} 条仍在队列里',
       'status.draftBusy': '输入框里还有内容，先清空或存进池子再释放',
       'status.deleted': '已删除这条提示词',
+      'status.deletedMany': '已删除 {n} 条提示词',
+      'status.deletedNotes': '已删除 {n} 条批注',
       'status.cleared': '已清空 {n} 条待发送',
       'status.undo': '撤销',
       'release.title': '正在发送',
@@ -452,9 +462,10 @@ window.__ModuleLoader__.load({
       'panel.resizeWidth': 'Drag to resize the width, double-click to reset',
       'panel.pin': 'Pin the panel',
       'panel.unpin': 'Unpin the panel',
-      'panel.empty': 'The pool is empty. Press Add prompt to create one, or pick Save draft in the composer\'s pool menu.',
       'panel.emptyTab': 'Nothing in this tab yet.',
-      'page.emptyTab': 'No prompts here yet.',
+      'page.emptyTitle': 'No prompts yet',
+      'page.onboardWrite': 'Write one in the field, then choose Save as prompt',
+      'page.onboardCapture': 'Or select words in a reply and right-click “+ Prompt”',
       'tab.all': 'All',
       'tab.oftenuse': 'Frequent',
       'ws.none': 'No workspaces available',
@@ -487,14 +498,13 @@ window.__ModuleLoader__.load({
       'page.title': 'Prompt pool',
       'tab.description': 'Stage, edit and arrange prompts, then release them in order',
       'page.search': 'Search title or text…',
-      'page.empty': 'Keep the instructions you reuse here, then insert or queue them in one click.',
       'page.noMatch': 'No matching item.',
       'help.open': 'How it works',
       'help.title': 'How the prompt pool works',
-      'help.intro': 'The prompt pool exists for better exchanges with the model:\ncatch what matters in a conversation, and have the next prompt ready.',
+      'help.intro': 'Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in order.',
       'help.notesTitle': 'Annotations',
       'help.notesWhy': 'A long reply hard to read?\nQuestions, decisions and ideas scattered all over?',
-      'help.notesBody': 'Annotate in the conversation and fold the marks into one prompt; it keeps the exchange moving.\nSelect the words and right-click “Select to annotate”, or click “Continuous” to start picking, then keep clicking the content you want annotated.',
+      'help.notesBody': 'Annotate in the conversation and fold the marks into one prompt; it keeps the exchange moving.\nSelect the words and right-click “+ Annotate”, or click “Paragraph annotation” to start picking, then keep clicking the content you want annotated.',
       'help.promptsTitle': 'Prompts',
       'help.promptsWhy': 'No place for an idea when it strikes?\nRetyping the same instruction every time?\nWant to line several steps up before sending?',
       'help.promptsBody': 'Keep ideas and inspiration in Prompts as they come.\nSave the instructions you write again and again, and send them whenever you need.\nYou can also queue several steps and send them in order, so multi-step work stays manageable.',
@@ -508,16 +518,16 @@ window.__ModuleLoader__.load({
       'settings.open': 'Prompt pool settings',
       'settings.tab.notes': 'Annotations',
       'settings.notesIntro': 'Annotations are tied to the session; a prompt filed into the pool is not.',
-      'settings.notesKeepInsert': 'Keep annotations after inserting one into the composer',
-      'settings.notesKeepInsertHint': 'Turned off, an inserted annotation leaves the list with its highlight and its mark in the passage.',
+      'settings.notesKeepInsert': 'Keep an annotation after inserting it into the field',
+      'settings.notesKeepInsertHint': 'Turned off, the annotation leaves the list once inserted; the field keeps its quote and comment.',
       'settings.notesKeepReview': 'Keep annotations after a summary is sent',
-      'settings.notesKeepReviewHint': 'Turned off, a sent summary takes its annotations out of the list. To-dos parked into a prompt by the review card stay put.',
+      'settings.notesKeepReviewHint': 'Turned off, a sent summary takes its annotations out of the list, along with their highlights and marks in the passage.',
       'settings.notesKeepStore': 'Keep annotations after saving as a prompt',
       'settings.notesKeepStoreHint': 'Turned off, annotations leave the list once saved as a prompt. The save step does not copy the session, source node or context into the prompt.',
-      'settings.table': 'Groups in the global shared pool',
+      'settings.table': 'How shared-pool groups are shown',
       'settings.tableHint': 'Each row decides how that family shows up in the global shared pool; the arrows reorder them. Workspace prompts do not use these groups.',
       'settings.showAllTab': 'Show the “All” tab',
-      'settings.showAllTabHint': 'Turned off, the global shared pool hides “All”; group tabs still switch normally, and a view parked on “All” lands on the first available tab.',
+      'settings.showAllTabHint': 'Turned off, the global shared pool hides “All”; group tabs still switch normally, and a view parked on “All” lands on the first available tab. With both built-in and custom groups hidden the strip goes away, and the shared view simply lists every shared prompt.',
       'settings.tableGroup': 'Group',
       'settings.tableOrder': 'Order',
       'settings.moveUp': 'Move up',
@@ -528,6 +538,11 @@ window.__ModuleLoader__.load({
       'settings.mode.nested': 'Folded',
       'settings.mode.hidden': 'Hidden',
       'settings.tab.prompts': 'Prompts',
+      'settings.tab.shared': 'Shared pool',
+      'settings.reset': 'Reset',
+      'settings.resetHint': 'Put every setting back to its starting value; prompts, annotations and the queue stay.',
+      'settings.resetTitle': 'Reset settings',
+      'settings.resetConfirm': 'Every setting goes back to its starting value. Prompts, annotations and the queue are not deleted.',
       'settings.back': 'Back to prompt pool',
       'settings.keep': 'After use',
         'settings.keepInsert': 'Keep it in the pool after inserting it',
@@ -535,7 +550,7 @@ window.__ModuleLoader__.load({
         'settings.keepQueue': 'Keep it in the pool after queueing it',
         'settings.keepQueueHint': 'Turned off, an item leaves the pool the moment it is queued — the queued copy is then the only one.',
         'settings.keepSummary': 'Keep it in the pool after a summary',
-        'settings.keepSummaryHint': 'Turned off, the rows behind a summary leave the pool once it is sent or queued.',
+        'settings.keepSummaryHint': 'Turned off, the rows behind a summary leave the pool once it is sent.',
         'status.queuedAndRemoved': 'Queued, and removed from the pool',
       'settings.seedCard': 'Built-in prompts',
       'settings.seedHint': 'The pool has {builtin} built-in prompts, {edited} of them edited. Resetting only touches built-ins; custom items and the queue are left alone.',
@@ -549,10 +564,12 @@ window.__ModuleLoader__.load({
       'settings.seedResetConfirm': 'Remove {removed} built-in prompts, keep {kept} edited as ordinary items, and add {added} in {language}.',
       'settings.seedResetDone': 'Reset: {removed} removed, {kept} edits kept, {added} added.',
       'settings.about': 'Plugin info',
+      'settings.aboutVersion': 'Version',
+      'settings.aboutDesc': 'Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in order.',
       'settings.aboutAuthor': 'Author',
       'settings.aboutRepo': 'Repository',
       'settings.title': 'Prompt pool',
-      'settings.desc': 'Controls annotation retention, prompt retention after use, and how the global shared pool groups are displayed. Changes apply immediately.',
+      'settings.desc': 'Controls annotation retention, prompt retention after use, and how shared-pool groups are shown. Changes apply immediately.',
       'row.edit': 'Edit',
       'row.delete': 'Delete',
       'row.deleteTitle': 'Delete this prompt',
@@ -582,6 +599,9 @@ window.__ModuleLoader__.load({
       'image.add': 'Add image',
       'image.pasteHint': 'or paste with Ctrl+V',
       'image.remove': 'Remove image',
+      'image.prev': 'Previous image',
+      'image.next': 'Next image',
+      'image.more': 'and {n} more',
       'image.only': 'Image',
         'image.insertFailed': 'Could not insert the image',
       'image.missing': 'An image is missing; add it again',
@@ -594,18 +614,21 @@ window.__ModuleLoader__.load({
       'tab.familyBuiltin': 'Built-in groups',
       'tab.familyGroups': 'Groups',
       'row.classification': 'Group',
-      'page.new': 'Add prompt',
 
       'row.noCategory': 'Ungrouped',
       'tray.title': 'Send queue',
       'tray.source.prompt': 'Prompt',
       'tray.source.review': 'Summary',
       'tray.source.annotation': 'Annotation',
-      'tray.selected': '{n} prompt(s)',
+      'tray.selected': '{n} / {max} queued',
+      'tray.workspace': 'Workspace: {name}',
+      'tray.emptyHelp': 'Use Add to the send queue on a row, or the queue icon under the box; rows line up here in the order you add them.',
+      'tray.full': 'The send queue is full ({max} items). Send or clear some first.',
       'tray.release': 'Send',
-      'summary.idleHint': 'Tick a few prompts to fold them into one',
+      'tray.collapse': 'Collapse the queue',
+      'tray.expand': 'Expand the queue',
+      'summary.idleHint': 'Write a prompt here, or tap Multi-select to fold several prompts',
       'summary.title': 'Prompt summary',
-      'summary.notePlaceholder': 'e.g. do #2 first, #3 depends on its result',
       'summary.previewHint': "Built from your ticks and each row's route; edit freely.",
       'summary.savePrompt': 'Save as prompt',
       'summary.saved': 'Saved as a prompt',
@@ -615,16 +638,13 @@ window.__ModuleLoader__.load({
       'summary.mode.plan.short': 'Plan first',
       'summary.mode.execute': 'Do it now (and report)',
       'summary.mode.execute.short': 'Do it now',
-      'summary.queueOne': 'Add to queue',
+      'summary.queueOne': 'Add to the send queue',
       'summary.foot': '{n} picked · about {m} chars',
-      'summary.noteOpen': '+ Note',
-      'summary.noteClose': 'Hide note',
       'status.summaryQueued': 'Queued ({n} sources)',
       'summary.mark.execute': '[Do it now]',
       'summary.send': 'Send',
       'summary.intro.plan': 'After reading the {n} items below, answer them in numbered order.\nBy default, plan only: say how you would do it (which files, which steps); do not modify any file or run any task.\nItems marked [Do it now] are the exception — say what you are going to do, then do it, then report the result; if the conditions are not met, do not act and explain why.\nIf an item depends on an earlier one, say so; if an item lacks information, say what is missing instead of guessing.',
       'summary.intro.execute': 'After reading the {n} items below, handle them in numbered order.\nItems marked [Do it now] first say what you are going to do, then do it, then report the result; all other items get a plan only, with no file changes and no execution.\nIf an item cannot be done for some reason, explain why and continue with the next one — do not stop the whole batch for a single failure.',
-      'summary.relation': 'The items in this batch depend on each other or have a priority order. The note from whoever assembled them:',
       'tray.clearTitle': 'Clear the send queue',
       'tray.clearConfirm': 'All {n} queued items are removed at once.',
       'tray.clearAction': 'Clear',
@@ -638,14 +658,22 @@ window.__ModuleLoader__.load({
       'status.savedPartialTo': 'Saved to {group}; {n} attachment(s) were not captured',
       'capture.title': 'Save to which group?',
       'menu.title': 'Add to the prompt pool',
-      'menu.pool': 'Add prompt',
+      'menu.pool': '+ Prompt',
+      'menu.poolLabel': 'Add prompt',
       'menu.group': 'Prompt pool',
       'menu.copy': 'Copy',
       'menu.copied': 'Copied',
       'menu.copyFailed': 'Copy failed: press {shortcut}',
-      'note.addPick': 'Continuous',
-      'note.addSel': 'Select to annotate',
-      'note.pick.page': 'Continuous',
+      'note.addPick': 'Start paragraph annotation',
+      'note.addSel': '+ Annotate',
+      'note.pick.page': 'Start paragraph annotation',
+      'note.pick.pageHint': 'Click block after block; to note just one sentence, select it and right-click “+ Annotate”',
+      'note.coach.banner': 'Tip: select words in a reply and right-click to annotate them.',
+      'note.coach.dismiss': 'Got it',
+      'note.coach.toast': 'To annotate one sentence, select it and right-click.',
+      'note.onboard.pick': 'Select words in a reply, then right-click “+ Annotate”',
+      'note.onboard.batch': 'Or open “Start paragraph annotation” and click block after block',
+      'note.pick.stop': 'End paragraph annotation',
       'note.pick.hint': 'Move over a paragraph, click to annotate; type and text live in the bubble. Esc to exit',
       'note.pick.count': '{n} added',
       'note.pick.done': 'Done',
@@ -674,7 +702,7 @@ window.__ModuleLoader__.load({
       'note.limitHint': 'Up to 500 full-width or 1,000 half-width characters',
 
       'note.noneSelected': 'Select at least one annotation first',
-      'note.review.title': 'Prompt preview',
+      'note.review.title': 'Summarize annotations',
       'note.review.heading': '[Summarized annotations]',
       'note.review.intro': 'Respond to each annotation by kind, one by one, and always keep its annotation ID.\nBy default, respond only: do not modify files or run tasks, unless that item carries an [Execute now…] marker.\nTo execute, finish the response to that item first, then carry out the work exactly as the annotation asks and report the result; if any condition for the work is unmet, or anything else blocks it, do not execute and say why.\nIf an item quotes only an option or an incomplete fragment, read it against the full text of the previous reply in the session; if it is still unclear, say so and ask instead of guessing.\nOutput only the responses to the annotations themselves, and keep them brief, well ordered and easy to follow.',
       'note.review.contextQuestion': 'Question: {text}',
@@ -687,60 +715,43 @@ window.__ModuleLoader__.load({
       'note.review.group.idea': 'Gather what is needed, assess feasibility, upside and risk, and propose next steps.',
       'note.review.group.supplement': 'This annotation adds new information. Use it to revisit the related conclusions, say which need correcting and which stay the same, and give the updated judgement; do not modify files or run tasks.',
       'note.review.group.todo': 'Execute and report the result; if blocked or in need of confirmation, explain and wait.',
-      'note.review.immediate.comment': 'Implement if adopted',
-      'note.review.immediate.agree': 'Implement the approved proposal',
-      'note.review.immediate.idea': 'Implement if feasible',
-      'note.review.immediate.disagree': 'Execute now as requested',
       'note.review.immediateMark.comment': '[Execute now (once adopted)]',
       'note.review.immediateMark.agree': '[Execute now (approved proposal)]',
       'note.review.immediateMark.idea': '[Execute now (if feasible)]',
       'note.review.immediateMark.disagree': '[Execute now (as requested)]',
       'note.review.immediateMark.todo': '[Execute now]',
-      'note.review.immediateCount': '{n} to execute this round',
       'note.review.plan': 'Plan first',
       'note.review.execute': 'Execute now',
-      'note.review.todo.execute': 'Execute now',
-      'note.review.todo.prompt': 'Save as prompt',
-      'note.review.parkOnly': 'Nothing to send to the agent; to-dos can be saved to the prompt pool.',
-      'note.review.parked': 'Saved {n} to-do(s) to the prompt pool',
-      'note.review.queuedParked': 'Summary sent; {n} to-do(s) saved to the prompt pool',
-      'note.review.selected': '{n} selected',
-      'note.review.open': 'Summarize',
-      'note.review.collapse': 'Collapse',
-      'note.review.resize': 'Drag to resize; double-click to reset',
-      'note.review.previewHint': 'Generated from the checked annotations and immediate choices; edit freely.',
-      'note.review.processTitle': 'Regenerate the prompt from the current selection',
-      'note.review.refresh': 'Refresh',
-      'note.review.idleHint': 'Click Summarize, check the annotations you need to process, and the combined prompt is generated automatically.',
-      'note.review.stale': 'Annotations changed; press Refresh to update the prompt.',
-      'note.review.nothingSelected': 'No annotations checked; check some rows above to generate a prompt.',
+      'note.review.multiSelect': 'Multi-select',
+      'note.review.multiSelectHint': 'Tick several notes and build one prompt',
+      'note.review.multiSelectActive': 'Leave multi-select and work one note at a time',
+      'note.review.exitMulti': 'Exit multi-select',
       'note.review.selectAll': 'Select all',
-      'note.review.cancel': 'Cancel',
-      'note.review.clearAll': 'Clear',
+      'note.review.clearAll': 'Clear selection',
+      'list.clearTitle': 'Clear the list',
+      'list.clearNotesTitle': 'Remove all annotations',
+      'list.clearConfirm': 'This deletes all {n} prompts in the list. You can undo it from the toast.',
+      'list.clearNotesConfirm': 'This deletes all {n} annotations in this session.',
+      'list.clearAction': 'Delete',
       'note.review.select': 'Select this annotation',
-      'note.review.parkAction': 'Save to prompt pool',
-      'note.review.send': 'Send',
+      'note.review.route': 'How to handle this annotation',
+      'note.review.placeholder': 'Generated from your ticks; edit freely.',
+      'note.review.placeholderIdle': 'Tap Multi-select to fold several annotations, or write a prompt here.',
+      'note.review.singleIdle': 'Tap Multi-select to fold several annotations, or write a prompt here.',
+      'note.review.singleFoot': 'Single · about {m} chars',
       'note.menu.view': 'View annotations',
-      'prompt.menu.save': 'Save draft',
-      'prompt.menu.new': 'Add prompt',
+      'prompt.menu.save': 'Save as prompt',
       'prompt.menu.view': 'View prompts',
-      'note.review.savePrompt': 'Save as prompt',
-      'note.review.sending': 'Sending…',
       'note.review.queued': 'Sent to the session queue',
-      'note.review.inserted': 'Inserted into the composer; send it when ready.',
-      'note.review.failed': 'Could not send: {reason}',
       'note.review.unsupported': 'This host exposes no direct queue admission',
       'note.empty': 'No matching annotations',
-      'note.emptyIntro': 'No annotations yet. Select a passage in the reply, then right-click and choose “Annotate”.',
+      'note.emptyTitle': 'No annotations yet',
       'note.save': 'Save',
       'note.cancel': 'Cancel',
       'note.delete': 'Delete',
       'note.edit': 'Edit annotation',
       'note.emptyBody': 'Add details',
       'note.justAdded': 'Just added',
-      'note.compose': 'Summarize',
-      'note.composeHint': 'Summarize the selected annotations into one draft',
-      'note.composeStoreHint': 'Save the selected annotations as one prompt',
       'note.insert': 'Insert into the composer',
       'note.locate': 'Locate the passage',
       'note.locateFailed': 'This note cannot find its passage right now (the reply may be folded or rewritten).',
@@ -764,7 +775,7 @@ window.__ModuleLoader__.load({
       'note.prompt.lead.supplement': 'Adding: ',
       'note.prompt.lead.todo': 'To do: ',
       'note.inserted': 'Inserted into the composer',
-      'note.insertedAndRemoved': 'Inserted, and removed from the list',
+      'note.insertedAndRemoved': 'Inserted, and removed from the annotation list',
       'note.insertFailed': 'The composer is not available; try again',
       'note.quoteMissing': 'This note cannot find its text right now (the reply may be folded or rewritten).',
       'note.kind.comment': 'Note',
@@ -787,9 +798,12 @@ window.__ModuleLoader__.load({
       'status.insertFailed': 'The composer changed underneath; try again',
       'status.released': 'Released {n}',
       'status.summarySent': 'Sent a summary of {n} item(s)',
+      'status.sent': 'Sent',
       'status.releaseStopped': 'Released {n}; {rest} are still in the queue',
       'status.draftBusy': 'The composer still has text. Clear it or save it to the pool first.',
       'status.deleted': 'Deleted this item',
+      'status.deletedMany': 'Deleted {n} prompts',
+      'status.deletedNotes': 'Deleted {n} annotations',
       'status.cleared': 'Cleared {n} queued items',
       'status.undo': 'Undo',
       'release.title': 'Sending',
@@ -1034,6 +1048,30 @@ window.__ModuleLoader__.load({
         for (const image of normalizeImages(note && note.images)) images.set(image.id, image);
       }
       return [...images.values()];
+    }
+
+    /** The same roll-up for pool entries folded into the shared field. */
+    function imagesForItems(items) {
+      const images = new Map();
+      for (const item of Array.isArray(items) ? items : []) {
+        for (const image of normalizeImages(item && item.images)) images.set(image.id, image);
+      }
+      return [...images.values()];
+    }
+
+    /**
+     * Pool images folded into the field's list: the first copy of an id wins, and
+     * the result keeps the same six-image ceiling as the picker and the paste.
+     */
+    function mergeComposeImages(existing, incoming, limit = MAX_IMAGES) {
+      const seen = new Set();
+      const list = [];
+      for (const image of [...normalizeImages(existing), ...normalizeImages(incoming)]) {
+        if (seen.has(image.id)) continue;
+        seen.add(image.id);
+        list.push(image);
+      }
+      return list.slice(0, limit);
     }
 
     /** Bytes for pooled images, as browser files the host can accept. */
@@ -1500,12 +1538,15 @@ window.__ModuleLoader__.load({
         custom: displayBlock('custom', familyChips('custom', categories), settings),
       };
       const rest = flags.order;
+      const groups = rest.reduce((list, name) => list.concat(blocks[name] || []), []);
+      // Both families hidden leaves nothing but “All”. A strip with one
+      // whole-list tab says nothing, so the shared view just lists everything
+      // and hides the bar. (A custom family left visible keeps the strip alive
+      // even while it holds no group, so the + can create the first one.)
+      if (groups.length === 0 && flags.display.builtin === 'hidden' && flags.display.custom === 'hidden') return [];
       // 全部 anchors the row unless the user hid it; the chosen block leads the rest.
       const all = flags.showAllTab === false ? [] : [{ id: 'all', label: translate('tab.all'), group: 'all' }];
-      return [
-        ...all,
-        ...rest.reduce((list, name) => list.concat(blocks[name] || []), []),
-      ];
+      return [...all, ...groups];
     }
 
     /**
@@ -1891,12 +1932,32 @@ window.__ModuleLoader__.load({
       };
     }
 
+    /** Whether a queued row belongs to the queue of this workspace (or, legacy, this session). */
+    function trayHoldsWorkspace(entry, workspaceId, sessionId) {
+      if (!entry) return false;
+      if (entry.targetWorkspaceId) return entry.targetWorkspaceId === workspaceId;
+      return !entry.targetSessionId || entry.targetSessionId === sessionId;
+    }
+
+    /** Room left in this workspace's queue: the cap is per workspace, not per pool. */
+    function trayRoomLeft(tray, workspaceId, sessionId) {
+      const list = Array.isArray(tray) ? tray : [];
+      const held = list.filter((entry) => trayHoldsWorkspace(entry, workspaceId, sessionId)).length;
+      return Math.max(0, MAX_TRAY - held);
+    }
+
     function normalizePool(data) {
       const categories = Array.isArray(data && data.categories) ? data.categories.map(normalizeCategory).filter(Boolean) : [];
       const customIds = new Set(categories.map((category) => 'custom:' + category.id));
       const items = (Array.isArray(data && data.items) ? data.items.map(sanitizeItem).filter(Boolean) : []).map((item) => {
         if (familyOf(item.group) !== 'custom') return item;
         return customIds.has(item.group) ? item : { ...item, group: BUILTIN_GROUP.note };
+      }).map((item) => {
+        // Pools seeded before built-ins carried a type pick theirs up here, so an
+        // existing profile gains the badges without reseeding or losing edits.
+        if (item.seed !== true || item.type) return item;
+        const record = SEED_CATALOG.get(item.id);
+        return record && record.type ? { ...item, type: record.type } : item;
       });
       const byId = new Map(items.map((item) => [item.id, item]));
       const rawTray = Array.isArray(data && data.tray) ? data.tray : [];
@@ -2015,6 +2076,24 @@ window.__ModuleLoader__.load({
       ],
     };
 
+    /**
+     * Built-ins start with the kind of prompt they are, so each row carries a
+     * badge from the first run instead of an empty slot. The map is keyed by id
+     * because the catalog above keeps both languages side by side.
+     */
+    const SEED_TYPES = {
+      'seed:plan-first': 'decision',
+      'seed:scope-guard': 'opinion',
+      'seed:pre-delivery': 'todo',
+      'seed:stop-restate': 'question',
+      'seed:commands': 'opinion',
+      'seed:review': 'opinion',
+      'seed:options': 'decision',
+      'seed:acceptance': 'todo',
+      'seed:changelog': 'supplement',
+      'seed:explain': 'question',
+    };
+
     /** A build bumps this and adds one batch; older pools receive only the new batch. */
     /** Bump when the stored item shape changes: older pools are reseeded, not migrated. */
     const POOL_VERSION = 2;
@@ -2023,7 +2102,7 @@ window.__ModuleLoader__.load({
     const SEED_TOTAL = SEED_PROMPTS.en.length + SEED_TEMPLATES.en.length;
 
     function seedItem([id, title, body], group, now, locale) {
-      return { id, group, title, body, seed: true, locale, createdAt: now, updatedAt: now };
+      return { id, group, title, body, type: normalizePromptType(SEED_TYPES[id]), seed: true, locale, createdAt: now, updatedAt: now };
     }
 
     /**
@@ -2034,7 +2113,7 @@ window.__ModuleLoader__.load({
     const SEED_CATALOG = new Map();
     function registerSeedBatch(entries, locale, level, group) {
       for (const [id, title, body] of entries) {
-        const record = SEED_CATALOG.get(id) || { level, group, content: {} };
+        const record = SEED_CATALOG.get(id) || { level, group, type: normalizePromptType(SEED_TYPES[id]), content: {} };
         record.content[locale] = { title, body };
         SEED_CATALOG.set(id, record);
       }
@@ -2318,16 +2397,18 @@ window.__ModuleLoader__.load({
         // Annotations: where their markers draw, not what they hold.
         notesHighlight: settings.notesHighlight !== false,
         // Annotations survive Store unless the user opts out.
+        noteKeepAfterInsert: settings.noteKeepAfterInsert === true,
         noteKeepAfterStore: settings.noteKeepAfterStore !== false,
-        // Same question for the two other ways a mark is used up: inserting it
-        // into the composer, and sending the summarised batch. Insertion keeps
-        // them by default; a sent summary has always taken its marks with it,
-        // so keeping those is the opt-in.
-        noteKeepAfterInsert: settings.noteKeepAfterInsert !== false,
+        // A sent summary has always taken its marks with it, so keeping those
+        // is the opt-in.
         noteKeepAfterReview: settings.noteKeepAfterReview === true,
         // The kind the block picker stamps on a new annotation; the picker bar
         // lets the user change it, and the choice carries over next time.
         pickKind: typeof settings.pickKind === 'string' ? settings.pickKind : 'comment',
+        // One-time discovery aids: the tip above the first annotation list, and
+        // the nudge after the first saved note. Dismissed once, gone for good.
+        noteCoachSeen: settings.noteCoachSeen === true,
+        noteCoachPick: settings.noteCoachPick === true,
         // Each exit keeps or takes its source row, answered on its own line.
         keepAfterInsert: retention.insert,
         keepAfterQueue: retention.queue,
@@ -2341,11 +2422,6 @@ window.__ModuleLoader__.load({
         panelWidth: (() => {
           const value = Number(settings.panelWidth);
           return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
-        })(),
-        // 0 keeps the review card's default height; else a dragged px height.
-        reviewHeight: (() => {
-          const value = Number(settings.reviewHeight);
-          return Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 900) : 0;
         })(),
         // A pinned panel ignores outside clicks and stays over the conversation.
         panelPinned: settings.panelPinned === true,
@@ -2694,6 +2770,10 @@ window.__ModuleLoader__.load({
         }));
       },
 
+      /** Put every setting back to its starting value; pool data is untouched. */
+      resetSettings() {
+        mutate((state) => ({ ...state, settings: normalizeSettings({}) }));
+      },
       setSetting(key, value) {
         mutate((state) => ({
           ...state,
@@ -2725,40 +2805,47 @@ window.__ModuleLoader__.load({
           return { ...state, items };
         });
       },
+      /** Queue one more occurrence; a full queue refuses instead of growing. */
       addToTray(itemId, workspaceId, sessionId) {
-        mutate((state) => {
-          const item = state.items.find((candidate) => candidate.id === itemId);
-          if (!item) return null;
-          return {
-            ...state,
-            tray: [...state.tray, {
-              key: uid(),
-              itemId,
-              body: item.body,
-              images: normalizeImages(item.images),
-              targetSessionId: typeof sessionId === 'string' ? sessionId : '',
-              targetWorkspaceId: typeof workspaceId === 'string' ? workspaceId : '',
-              type: 'prompt',
-            }],
-          };
-        });
+        const state = pool.get();
+        const item = state.items.find((candidate) => candidate.id === itemId);
+        if (!item) return null;
+        if (trayRoomLeft(state.tray, workspaceId, sessionId) <= 0) return null;
+        const row = {
+          key: uid(),
+          itemId,
+          body: item.body,
+          images: normalizeImages(item.images),
+          targetSessionId: typeof sessionId === 'string' ? sessionId : '',
+          targetWorkspaceId: typeof workspaceId === 'string' ? workspaceId : '',
+          type: 'prompt',
+        };
+        mutate((current) => (trayRoomLeft(current.tray, workspaceId, sessionId) <= 0
+          ? null
+          : { ...current, tray: [...current.tray, row] }));
+        return row;
       },
       /** Add a pre-composed message, such as a review batch, to the outbox. */
       addTextToTray(entry) {
         const body = entry && typeof entry.body === 'string' ? entry.body : '';
         const images = normalizeImages(entry && entry.images);
         if (!body.trim() && images.length === 0) return null;
+        const targetSessionId = typeof entry.targetSessionId === 'string' ? entry.targetSessionId : '';
+        const targetWorkspaceId = typeof entry.targetWorkspaceId === 'string' ? entry.targetWorkspaceId : '';
+        if (trayRoomLeft(pool.get().tray, targetWorkspaceId, targetSessionId) <= 0) return null;
         const row = {
           key: uid(),
           itemId: '',
           body,
           images,
-          targetSessionId: typeof entry.targetSessionId === 'string' ? entry.targetSessionId : '',
-          targetWorkspaceId: typeof entry.targetWorkspaceId === 'string' ? entry.targetWorkspaceId : '',
+          targetSessionId,
+          targetWorkspaceId,
           type: entry.type === 'review' ? 'review' : entry.type === 'annotation' ? 'annotation' : 'prompt',
           source: normalizeTraySource(entry.source),
         };
-        mutate((state) => ({ ...state, tray: [...state.tray, row] }));
+        mutate((current) => (trayRoomLeft(current.tray, targetWorkspaceId, targetSessionId) <= 0
+          ? null
+          : { ...current, tray: [...current.tray, row] }));
         return row;
       },
       patchTray(key, fields) {
@@ -2861,6 +2948,14 @@ window.__ModuleLoader__.load({
         if (!current) return;
         const stored = pool.get().items.find((item) => item.id === current.id);
         discardUnsavedImages(current, stored);
+        // Cancel means "do not keep this draft". A new row (from New, a filed
+        // annotation, or the composer's Save as prompt) was added to the pool
+        // only so the editor had a row to sit on; keeping a prefilled new row
+        // would file it behind the user's back. Existing rows stay untouched.
+        if (current.isNew === true) {
+          if (stored) poolActions.remove(stored.id);
+          return;
+        }
         if (stored && !stored.body.trim() && !(stored.images && stored.images.length > 0)) poolActions.remove(stored.id);
       };
 
@@ -3126,9 +3221,11 @@ window.__ModuleLoader__.load({
       }
 
       const typeMeta = promptTypeMeta(item.type);
+      const titled = String(item.title || '').trim() !== '';
+      const showBody = item.body.trim() !== (item.title || '').trim();
       return h(
         'div',
-        { key: item.id, className: 'pp-row pp-page-item', 'data-selected': selectable && selected ? 'true' : undefined },
+        { key: item.id, className: 'pp-row pp-page-item', 'data-batch': selectable ? 'true' : undefined, 'data-selected': selectable && selected ? 'true' : undefined },
         selectable
           ? h('button', {
               type: 'button',
@@ -3142,61 +3239,89 @@ window.__ModuleLoader__.load({
               onClick: (event) => { event.stopPropagation(); if (onToggle) onToggle(item); },
             }, selected ? icon('check') : null)
           : null,
+        // The type is the row's leading mark: a small badge after the checkbox,
+        // centred by the row, not a prefix inside the title or body text. The
+        // slot keeps its width even when the entry has no type, so every row's
+        // words start at the same gutter.
+        h(
+          'span',
+          { className: typeMeta ? 'pp-row-type' : 'pp-row-type is-empty' },
+          // Untyped rows fall back to the prompt glyph, the way the send queue
+          // marks what a row is; the muted tone keeps it a slot, not a label.
+          h(TypeMark, {
+            name: typeMeta ? typeMeta.icon : 'prompt',
+            title: typeMeta ? translate(typeMeta.label) : translate('tray.source.prompt'),
+            tone: typeMeta ? typeMeta.color : '',
+          }),
+        ),
+        // The words and the pictures share one content lane that runs to the
+        // row's edge while the actions hide; on hover the last strip of it
+        // fades under the icons instead of the icons reserving a column.
         h(
           'div',
-          { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => (onMain || onStartEdit)(item) },
+          { className: 'pp-row-content' },
           h(
             'div',
-            { className: 'pp-title' },
-            typeMeta
-              ? h(TypeMark, { name: typeMeta.icon, title: translate(typeMeta.label), tone: typeMeta.color })
-              : null,
-            h('span', { className: 'pp-title-text' }, item.title || translate('group.untitled')),
+            { className: 'pp-main', ...(mainTitle ? { title: mainTitle } : {}), onClick: () => (onMain || onStartEdit)(item) },
+            // An untitled entry goes without a title line: the body already says
+            // what it is, and the empty "Untitled" row only cost vertical space.
+            // The type badge does not sit in the text either — it is a row mark,
+            // centred with the row's checkbox and actions, so the words start at
+            // the same gutter whether or not the entry has a type.
+            titled ? h('div', { className: 'pp-title' }, h('span', { className: 'pp-title-text' }, item.title)) : null,
+            showBody ? h('div', { className: 'pp-body' }, item.body) : null,
           ),
-          item.body.trim() === (item.title || '').trim() ? null : h('div', { className: 'pp-body' }, item.body),
-          h(ImageStrip, { images: item.images, compact: true, onOpen: onOpenImage }),
-          // Routing belongs to the entry, not to the batch: a summary can carry
-          // two things to think about and one thing to do, so the choice sits
-          // inside the row it applies to — the same place the annotation card
-          // puts it. It only shows while the row is ticked.
-          selectable && selected
-            ? h(
-                'div',
-                {
-                  className: 'pp-row-exec',
-                  role: 'radiogroup',
-                  'aria-label': translate('summary.mode'),
-                  onClick: (event) => event.stopPropagation(),
-                },
-                ['plan', 'execute'].map((value) => {
-                  const on = (summaryMode === 'execute' ? 'execute' : 'plan') === value;
-                  return h('button', {
-                    key: value,
-                    type: 'button',
-                    role: 'radio',
-                    className: 'pp-summary-mode',
-                    'data-active': on ? 'true' : 'false',
-                    title: value === 'plan' ? translate('summary.mode.plan') : translate('summary.mode.execute'),
-                    'aria-checked': on ? 'true' : 'false',
-                    onClick: (event) => {
-                      event.stopPropagation();
-                      if (onSummaryMode) onSummaryMode(item, value);
-                    },
-                  }, h('span', { className: 'pp-radio', 'aria-hidden': true }), value === 'plan' ? translate('summary.mode.plan.short') : translate('summary.mode.execute.short'));
-                }),
-              )
+          // A list that mixes groups (the All tab, or a folded family) says which
+          // group each row came from; a single group's list does not need it.
+          showTag ? h('span', { className: 'pp-tag' }, clipLabel(groupLabelOf(item, categories, workspaces))) : null,
+          // Attachments sit at the row's tail, in reading order before the
+          // actions that fade over them.
+          item.images && item.images.length > 0
+            ? h('div', { className: 'pp-row-media' }, h(ImageStrip, { images: item.images, compact: true, max: 3, onOpen: (image) => onOpenImage(image, item.images) }))
             : null,
         ),
-        // A list that mixes groups (the All tab, or a folded family) says which
-        // group each row came from; a single group's list does not need it.
-        showTag ? h('span', { className: 'pp-tag' }, clipLabel(groupLabelOf(item, categories, workspaces))) : null,
         h(
           'div',
-          { className: 'pp-row-actions' },
-          h(RowActionIcon, { name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
-          h(RowActionIcon, { name: 'plus', label: translate('row.select'), onClick: () => onQueue(item) }),
-          h(RowActionIcon, { name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
-          h(RowActionIcon, { name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
+          { className: selectable ? 'pp-row-actions is-batch' : 'pp-row-actions' },
+          // In multi-select the row's own actions step aside: the batch is the
+          // action. A ticked row puts its Plan first / Execute now choice in
+          // their place, and the slot keeps its width either way, so ticking
+          // never adds a line or shifts the words.
+          selectable
+            ? selected
+              ? h(
+                  'div',
+                  {
+                    className: 'pp-row-exec',
+                    role: 'radiogroup',
+                    'aria-label': translate('summary.mode'),
+                    onClick: (event) => event.stopPropagation(),
+                  },
+                  ['plan', 'execute'].map((value) => {
+                    const on = (summaryMode === 'execute' ? 'execute' : 'plan') === value;
+                    return h('button', {
+                      key: value,
+                      type: 'button',
+                      role: 'radio',
+                      className: 'pp-summary-mode',
+                      'data-active': on ? 'true' : 'false',
+                      title: value === 'plan' ? translate('summary.mode.plan') : translate('summary.mode.execute'),
+                      'aria-checked': on ? 'true' : 'false',
+                      onClick: (event) => {
+                        event.stopPropagation();
+                        if (onSummaryMode) onSummaryMode(item, value);
+                      },
+                    }, h('span', { className: 'pp-radio', 'aria-hidden': true }), value === 'plan' ? translate('summary.mode.plan.short') : translate('summary.mode.execute.short'));
+                  }),
+                )
+              : null
+            : [
+                h(RowActionIcon, { key: 'insert', name: 'insert', label: translate('row.insert'), onClick: () => onInsert(item) }),
+                h(RowActionIcon, { key: 'queue', name: 'queue', label: translate('row.select'), onClick: () => onQueue(item) }),
+                h(RowActionIcon, { key: 'edit', name: 'edit', label: translate('row.edit'), onClick: () => onStartEdit(item) }),
+                h(RowActionIcon, { key: 'copy', name: 'copy', label: translate('row.duplicate'), onClick: () => poolActions.duplicateItem(item.id) }),
+                h(RowActionIcon, { key: 'trash', name: 'trash', label: translate('row.delete'), danger: true, onClick: () => onDelete(item) }),
+              ],
         ),
       );
     }
@@ -3233,7 +3358,6 @@ window.__ModuleLoader__.load({
     function composePromptSummary(entries, options) {
       const list = Array.isArray(entries) ? entries : [];
       const modes = options && options.modes && typeof options.modes === 'object' ? options.modes : {};
-      const note = options && typeof options.note === 'string' ? options.note.trim() : '';
       // Routing is per entry, the way the annotation card routes each note: an
       // entry marked for execution carries the marker in its head, and the
       // intro tells the agent what the marker means. One batch can thus hold
@@ -3243,7 +3367,6 @@ window.__ModuleLoader__.load({
         ? translate('summary.intro.execute', { n: list.length })
         : translate('summary.intro.plan', { n: list.length });
       const parts = [intro];
-      if (note) parts.push(translate('summary.relation') + '\n' + note);
       const body = list.map((entry, index) => {
         const mark = modes[entry.itemId] === 'execute' ? translate('summary.mark.execute') + ' ' : '';
         return `${index + 1}. ${mark}${entry.body}`;
@@ -3300,7 +3423,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pp-chip-n' }, String(index + 1)),
             h(TypeMark, { name: mark.name, title: mark.title, tone: mark.tone }),
             h('div', { className: 'pp-chip-t', title: entry.body }, entry.body),
-            h(ImageStrip, { images: entry.images, compact: true, max: 4, onOpen: props.onOpenImage }),
+            h(ImageStrip, { images: entry.images, compact: true, max: 3, onOpen: (image) => props.onOpenImage(image, entry.images) }),
             h(
               'div',
               { className: 'pp-chip-actions' },
@@ -3320,57 +3443,121 @@ window.__ModuleLoader__.load({
      * the picks only offers to regenerate instead of overwriting what was typed.
      */
     function renderComposeShell(props) {
-      const note = props.note || '';
-      const noteOpen = props.noteOpen === true;
       const editing = props.editing || null;
 
       const entries = Array.isArray(props.entries) ? props.entries : [];
       const pickedEntries = Array.isArray(props.picked) ? props.picked : [];
-      const generated = pickedEntries.length > 0 ? composePromptSummary(pickedEntries, { modes: props.modes, note }) : '';
+      // The annotations tab hands in its own compiled draft; the prompts tab
+      // leaves it undefined so the summary generator runs here.
+      const generated = typeof props.generated === 'string'
+        ? props.generated
+        : pickedEntries.length > 0 ? composePromptSummary(pickedEntries, { modes: props.modes }) : '';
       const text = props.manual == null ? generated : props.manual;
       const stale = props.manual != null && props.manualFrom !== generated;
       const picked = props.selectionCount || 0;
       const busy = props.busy === true;
+      const manualImages = Array.isArray(props.images) ? props.images : [];
+      // Pictures of the rows the batch was built from (annotations with images)
+      // ride in the same strip as hand-picked ones, but only the hand-picked
+      // tiles can be removed here — the row keeps its own picture.
+      const attachedImages = (Array.isArray(props.attachedImages) ? props.attachedImages : [])
+        .filter((image) => image && !manualImages.some((entry) => entry.id === image.id));
+      const shownImages = manualImages.concat(attachedImages);
       const canSend = text.trim() !== '';
+      // The queue only carries the tiles picked here; row-owned pictures go out
+      // with Send, not with Add to queue.
+      const canEnqueue = canSend || manualImages.length > 0;
+      // Annotations are sent in one batch and never queued, so that tab shows
+      // the same composer without the queue header or the "Add to queue" chip.
+      const showQueue = props.showQueue !== false;
+      const showEnqueue = props.showEnqueue !== false;
+      const placeholder = props.placeholder
+        || (picked > 0 ? translate('summary.previewHint') : translate('summary.idleHint'));
 
       const editText = (value) => props.onEdit(value, generated);
       const clearDraft = () => props.onReset();
+      // A send may fail (the base can refuse a batch); only a success clears the
+      // draft, so nothing typed is lost when the attempt is rejected.
       const send = () => {
         if (!canSend) return;
-        props.onSend(text);
-        clearDraft();
+        const result = props.onSend(text);
+        if (result && typeof result.then === 'function') {
+          result.then((ok) => { if (ok !== false) clearDraft(); }, () => {});
+        } else if (result !== false) {
+          clearDraft();
+        }
       };
       const enqueue = () => {
-        if (!canSend) return;
-        props.onQueue(text);
-        clearDraft();
+        if (!canEnqueue) return;
+        const result = props.onQueue(text);
+        if (result && typeof result.then === 'function') {
+          result.then((ok) => { if (ok !== false) clearDraft(); }, () => {});
+        } else if (result !== false) {
+          clearDraft();
+        }
       };
+
+      // The annotation screen has its own amber theme; its composer should pick
+      // that colour up instead of the prompt list's brand blue.
+      const toneClass = props.tone === 'note' ? ' pp-compose-note' : '';
 
       return h(
         'div',
-        { className: 'pp-page-foot pp-compose' },
-        h(
+        { className: 'pp-page-foot pp-compose' + toneClass },
+        showQueue ? h(
           'div',
-          { className: entries.length > 0 ? 'pp-compose-dock' : 'pp-compose-dock is-empty' },
+          {
+            className: (entries.length > 0 ? 'pp-compose-dock' : 'pp-compose-dock is-empty')
+              + (entries.length > 0 && props.queueOpen === false ? ' is-collapsed' : ''),
+          },
           h(
             'div',
-            { className: 'pp-compose-dock-head' },
-            h('span', { className: 'pp-compose-dock-title' }, translate('tray.title')),
-            h('span', { className: 'pp-compose-dock-hint' }, translate('tray.selected', { n: entries.length })),
-            props.workspaceName ? h('span', { className: 'pp-compose-dock-hint' }, props.workspaceName) : null,
+            {
+              className: 'pp-compose-dock-head',
+              title: entries.length === 0 ? translate('tray.emptyHelp') : undefined,
+            },
+            h(
+              'span',
+              { className: 'pp-compose-dock-title' },
+              icon('queue'),
+              translate('tray.title'),
+            ),
+            h(
+              'span',
+              { className: entries.length >= MAX_TRAY ? 'pp-compose-dock-hint is-full' : 'pp-compose-dock-hint' },
+              translate('tray.selected', { n: entries.length, max: MAX_TRAY }),
+            ),
+            props.workspaceName ? h('span', { className: 'pp-compose-workspace' }, translate('tray.workspace', { name: props.workspaceName })) : null,
             h('span', { className: 'pp-grow' }),
-            entries.length > 0
+            // The collapsed head is a summary line, not a toolbar: clear and
+            // send belong to the open list, so folding the queue hides them
+            // and leaves the count plus the chevron.
+            entries.length > 0 && props.queueOpen !== false
               ? h('button', { type: 'button', className: 'pp-compose-action', title: translate('tray.clearTitle'), 'aria-label': translate('tray.clearTitle'), onClick: props.onClearQueue }, icon('trash'))
               : null,
-            entries.length > 0
+            entries.length > 0 && props.queueOpen !== false
               ? h(
                   'button',
                   { type: 'button', className: 'pp-compose-chip pp-compose-release', disabled: busy, onClick: props.onRelease },
                   translate('tray.release'),
                 )
               : null,
+            entries.length > 0
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pp-compose-dock-toggle',
+                    title: translate(props.queueOpen === false ? 'tray.expand' : 'tray.collapse'),
+                    'aria-label': translate(props.queueOpen === false ? 'tray.expand' : 'tray.collapse'),
+                    'aria-expanded': props.queueOpen === false ? 'false' : 'true',
+                    onClick: props.onToggleQueue,
+                  },
+                  icon(props.queueOpen === false ? 'chevronUp' : 'chevronDown'),
+                )
+              : null,
           ),
-          renderQueueList({
+          entries.length > 0 && props.queueOpen === false ? null : renderQueueList({
             entries,
             items: props.items,
             editing,
@@ -3386,17 +3573,36 @@ window.__ModuleLoader__.load({
             onOpenImage: props.onOpenImage,
             onError: props.onError,
           }),
-        ),
+        ) : null,
         h(
           'div',
           { className: 'pp-compose-card' },
+          // Pictures ride above the words, the way the base composer stacks an
+          // attachment row over its input; the caret starts under them.
+          shownImages.length > 0
+            ? h(ImageStrip, {
+                images: shownImages,
+                onOpen: (image) => props.onOpenImage(image, shownImages),
+                canRemove: (image) => manualImages.some((entry) => entry.id === image.id),
+                onRemove: (image) => props.onImages(manualImages.filter((entry) => entry.id !== image.id)),
+              })
+            : null,
           h('textarea', {
             className: 'pp-compose-text',
-            'aria-label': translate('summary.title'),
+            'aria-label': props.label || translate('summary.title'),
             value: text,
-            rows: 1,
-            placeholder: picked > 0 ? translate('summary.previewHint') : translate('summary.idleHint'),
+            rows: props.rows || 1,
+            placeholder,
             onChange: (event) => editText(event.target.value),
+            // Pasting an image into the field adds it as an attachment, the same
+            // way the base composer and the annotation editor take one.
+            onPaste: (event) => {
+              const files = imageFilesFromClipboard(event);
+              if (files.length === 0) return;
+              event.preventDefault();
+              appendImageAssets(files, Array.isArray(props.images) ? props.images : [], props.onError)
+                .then((next) => { if (typeof props.onImages === 'function') props.onImages(next); });
+            },
             onKeyDown: (event) => {
               if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
                 event.preventDefault();
@@ -3404,21 +3610,20 @@ window.__ModuleLoader__.load({
               }
             },
           }),
-          noteOpen
-            ? h('input', {
-                className: 'pp-compose-note',
-                value: note,
-                placeholder: translate('summary.notePlaceholder'),
-                onChange: (event) => props.onNote(event.target.value),
-              })
-            : null,
           h(
             'div',
             { className: 'pp-compose-row' },
             h(
               'div',
               { className: 'pp-compose-tools' },
-              h('span', { className: 'pp-compose-count' }, translate('summary.foot', { n: picked, m: summaryChars(text) })),
+              h(ImagePicker, {
+                compact: true,
+                images: Array.isArray(props.images) ? props.images : [],
+                title: translate('image.add'),
+                onChange: props.onImages,
+                onError: props.onError,
+              }),
+              h('span', { className: 'pp-compose-count' }, typeof props.countText === 'function' ? props.countText(picked, summaryChars(text)) : translate('summary.foot', { n: picked, m: summaryChars(text) })),
               stale
                 ? h('button', { type: 'button', className: 'pp-compose-chip pp-compose-quiet', onClick: clearDraft }, translate('summary.regenerate'))
                 : null,
@@ -3426,13 +3631,29 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'pp-compose-trailing' },
+              // A page-specific action (the annotation page's paragraph annotation chip) sits
+              // with the field's own actions, next to where the batch goes out.
+              props.noteAction ? h('span', { className: 'pp-compose-note-action' }, props.noteAction) : null,
               h(
                 'button',
-                { type: 'button', className: 'pp-compose-chip', onClick: () => props.onToggleNote() },
-                translate(noteOpen ? 'summary.noteClose' : 'summary.noteOpen'),
+                { type: 'button', className: 'pp-compose-chip', disabled: !canSend, onClick: () => props.onSave(text, Array.isArray(props.images) ? props.images : []) },
+                icon('store'),
+                translate('summary.savePrompt'),
               ),
-              h('button', { type: 'button', className: 'pp-compose-chip', disabled: !canSend, onClick: () => props.onSave(text) }, translate('summary.savePrompt')),
-              h('button', { type: 'button', className: 'pp-compose-chip', disabled: !canSend, onClick: enqueue }, translate('summary.queueOne')),
+              showEnqueue
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pp-compose-icon pp-compose-queue',
+                      disabled: !canEnqueue,
+                      title: translate('summary.queueOne'),
+                      'aria-label': translate('summary.queueOne'),
+                      onClick: enqueue,
+                    },
+                    icon('queue'),
+                  )
+                : null,
               h(
                 'button',
                 { type: 'button', className: 'pp-compose-send', disabled: !canSend, title: translate('summary.send'), 'aria-label': translate('summary.send'), onClick: send },
@@ -3516,8 +3737,12 @@ window.__ModuleLoader__.load({
             h('rect', { x: 9, y: 9, width: 10.5, height: 10.5, rx: 2.2 }),
             h('path', { d: 'M6.5 15H5.2A2.2 2.2 0 0 1 3 12.8V5.2A2.2 2.2 0 0 1 5.2 3h7.6A2.2 2.2 0 0 1 15 5.2v1.3' }));
         case 'insert':
+          // “Put this row into the field below.” The arrow-to-ground this
+          // replaced reads as a download at the 14px a row action draws; a
+          // return arrow says the text goes into the input line instead.
           return h('svg', base,
-            h('path', { d: 'M12 4v11M7 10l5 5 5-5M5 20h14' }));
+            h('path', { d: 'M20 4v7a4 4 0 0 1-4 4H4' }),
+            h('path', { d: 'm8 11-4 4 4 4' }));
         case 'close':
         case 'x':
           return h('svg', base, h('path', { d: 'M6 6l12 12M18 6 6 18' }));
@@ -3527,6 +3752,10 @@ window.__ModuleLoader__.load({
           return h('svg', base, h('path', { d: 'M6 9l6 6 6-6' }));
         case 'chevronUp':
           return h('svg', base, h('path', { d: 'M6 15l6-6 6 6' }));
+        case 'chevronLeft':
+          return h('svg', base, h('path', { d: 'M15 6l-6 6 6 6' }));
+        case 'chevronRight':
+          return h('svg', base, h('path', { d: 'M9 6l6 6-6 6' }));
         case 'image':
           return h('svg', base,
             h('rect', { x: 3, y: 4, width: 18, height: 16, rx: 3 }),
@@ -3555,13 +3784,21 @@ window.__ModuleLoader__.load({
             h('path', { d: 'M4 14.4v4.1A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-4.1' }),
             h('path', { d: 'M12 4.2v8.2M8.8 9.4 12 12.6l3.2-3.2' }));
         case 'pick':
-          // Continuous annotation: a pointer landing on a line of the reply.
+          // Paragraph annotation: a pointer landing on a line of the reply.
           // The corner-plus shape the picker turns the cursor into collapses
           // into a single blob at the 15px a menu row draws, so it keeps the
           // arrow and borrows only the line under it.
           return h('svg', base,
             h('path', { d: 'M6.9 4 18.4 9.8l-4.7 1.3-1.6 4.7z' }),
             h('path', { d: 'M4.2 19h15.6' }));
+        case 'pickRun':
+          // Paragraph annotation: the pointer sits beside a stack of blocks,
+          // because the run keeps picking paragraph after paragraph. The
+          // single-line `pick` mark means “select this passage” (right-click),
+          // so the two never share a shape.
+          return h('svg', base,
+            h('path', { d: 'M3.6 3.8 12.2 8.1l-3.7 1-1 3.7z' }),
+            h('path', { d: 'M13.8 7h6.4M13.8 11.5h6.4M13.8 16h4.2' }));
         case 'plusBox':
           // Add a prompt: a new entry in the pool, not another chevron — the
           // chevron alone already means the Prompts destination one row down.
@@ -3573,9 +3810,13 @@ window.__ModuleLoader__.load({
             h('path', { d: 'M4 7h7M4 12h7M4 17h7' }),
             h('path', { d: 'M15 6.5l1.5 1.5L20 4.5M15 16.5l1.5 1.5L20 14.5' }));
         case 'queue':
+          // “Add this row to the send queue.” A lone plus read as “new
+          // prompt”, the same shape as New in the header; an arrow running
+          // into a stack of rows says the text joins the pending list.
           return h('svg', base,
-            h('path', { d: 'M4 6h9M4 12h9M4 18h6' }),
-            h('path', { d: 'M17 13v7M13.5 16.5h7' }));
+            h('path', { d: 'M3 12h7' }),
+            h('path', { d: 'm7 9 3 3-3 3' }),
+            h('path', { d: 'M14 7h7M14 12h7M14 17h7' }));
         case 'locate':
           // A map pin: the annotation is tied to a spot in the transcript, and
           // this is the shape everyone already reads as "that place". The
@@ -3969,15 +4210,9 @@ window.__ModuleLoader__.load({
                 : [
                     MenuItem({
                       id: 'save',
-                      icon: 'capture',
+                      icon: 'store',
                       label: translate('prompt.menu.save'),
                       onClick: () => { void openCaptureMenu(); },
-                    }),
-                    MenuItem({
-                      id: 'new',
-                      icon: 'plusBox',
-                      label: translate('prompt.menu.new'),
-                      onClick: () => openPoolView('workspace', true),
                     }),
                     MenuItem({
                       id: 'view',
@@ -4045,18 +4280,18 @@ window.__ModuleLoader__.load({
           'aria-hidden': true,
           style: { display: 'block' },
         },
-        h('rect', { x: 5.2, y: 4.7, width: 9.4, height: 2.9, rx: 1.45, fill: 'currentColor', opacity: 0.52 }),
+        h('rect', { x: 5.2, y: 4.7, width: 9.4, height: 2.9, rx: 1.45, fill: 'currentColor', opacity: 0.55 }),
         h('rect', {
           x: 5.2,
           y: 10.55,
           width: 13.4,
           height: 2.9,
           rx: 1.45,
-          fill: '#D8F36A',
+          fill: '#C8FA42',
           stroke: '#16211F',
-          strokeWidth: 0.9,
+          strokeWidth: 1.0,
         }),
-        h('rect', { x: 5.2, y: 16.4, width: 7.8, height: 2.9, rx: 1.45, fill: 'currentColor', opacity: 0.52 }),
+        h('rect', { x: 5.2, y: 16.4, width: 7.8, height: 2.9, rx: 1.45, fill: 'currentColor', opacity: 0.55 }),
       );
     }
 
@@ -4070,10 +4305,10 @@ window.__ModuleLoader__.load({
     function PromptPoolBrandMark(props) {
       const size = typeof props.size === 'number' && props.size > 0 ? props.size : 44;
       const compact = size <= 24;
-      const rowOpacity = compact ? 0.62 : 0.42;
+      const rowOpacity = compact ? 0.68 : 0.5;
       const rowHeight = compact ? 2.9 : 2.8;
-      const selectedStroke = compact ? 0.85 : 0.55;
-      const arrowStroke = compact ? 1.6 : 0.9;
+      const selectedStroke = compact ? 0.9 : 0.6;
+      const arrowStroke = compact ? 1.7 : 1.0;
       const bars = [
         { y: 3.3, width: 12.4, height: rowHeight },
         { y: 10.1, width: 15.4, height: rowHeight, selected: true },
@@ -4090,7 +4325,7 @@ window.__ModuleLoader__.load({
             width: bar.width,
             height: bar.height,
             rx: bar.height / 2,
-            fill: bar.selected ? '#D8F36A' : 'currentColor',
+            fill: bar.selected ? '#C8FA42' : 'currentColor',
             opacity: bar.selected ? 1 : rowOpacity,
             stroke: bar.selected ? '#16211F' : 'none',
             strokeWidth: bar.selected ? selectedStroke : 0,
@@ -4110,7 +4345,6 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** Round "add one occurrence" control; the same item may be added repeatedly. */
     /** One shared type badge for annotations and prompts. */
     function TypeMark({ name, title, tone }) {
       return h(
@@ -4122,6 +4356,26 @@ window.__ModuleLoader__.load({
           style: tone ? { '--pp-kind': tone } : undefined,
         },
         icon(name || 'prompt'),
+      );
+    }
+
+    /** An empty list: one centred line, then the ways in below it. */
+    function EmptyGuide({ iconName, title, rows, tone }) {
+      return h(
+        'div',
+        { className: 'pp-guide' + (tone === 'note' ? ' pp-guide-note' : '') },
+        h(
+          'div',
+          { className: 'pp-guide-hero' },
+          h('span', { className: 'pp-guide-mark', 'aria-hidden': true }, icon(iconName)),
+          h('span', { className: 'pp-guide-title' }, title),
+        ),
+        (rows || []).map((row, index) => h(
+          'div',
+          { key: 'row-' + index, className: 'pp-guide-row' },
+          h('span', { className: 'pp-guide-icon', 'aria-hidden': true }, icon(row.icon)),
+          h('span', null, row.text),
+        )),
       );
     }
 
@@ -4159,7 +4413,12 @@ window.__ModuleLoader__.load({
     function ImageStrip(props) {
       const list = Array.isArray(props.images) ? props.images : [];
       const limit = typeof props.max === 'number' ? props.max : list.length;
-      const visible = list.slice(0, limit);
+      // Beyond the cap the last slot turns into +N, so the strip never grows
+      // past three tiles: two pictures and the counter.
+      const overflow = list.length > limit;
+      const shown = overflow ? Math.max(1, limit - 1) : limit;
+      const visible = list.slice(0, shown);
+      const canRemove = (image) => typeof props.canRemove !== 'function' || props.canRemove(image);
       if (visible.length === 0) return null;
       return h(
         'div',
@@ -4192,7 +4451,7 @@ window.__ModuleLoader__.load({
             image.thumb
               ? h('img', { src: image.thumb, alt: image.name || '', draggable: false })
               : h('span', { className: 'pp-image-empty' }, icon('image')),
-            props.onRemove
+            props.onRemove && canRemove(image)
               ? h(
                   'button',
                   {
@@ -4211,7 +4470,25 @@ window.__ModuleLoader__.load({
               : null,
           ),
         ),
-        list.length > visible.length ? h('span', { className: 'pp-image-more' }, '+' + String(list.length - visible.length)) : null,
+        list.length > visible.length
+          ? h(
+              'span',
+              {
+                className: 'pp-image-more',
+                role: props.onOpen ? 'button' : undefined,
+                tabIndex: props.onOpen ? 0 : undefined,
+                title: translate('image.more', { n: list.length - visible.length }),
+                onClick: props.onOpen
+                  ? (event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      props.onOpen(list[visible.length], list);
+                    }
+                  : undefined,
+              },
+              '+' + String(list.length - visible.length),
+            )
+          : null,
       );
     }
 
@@ -4252,7 +4529,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'pp-body-add',
-              title: translate('image.add') + ' · ' + translate('image.pasteHint'),
+              title: props.title || translate('image.add') + ' · ' + translate('image.pasteHint'),
               'aria-label': translate('image.add'),
               disabled: busy,
               onClick: () => {
@@ -4315,21 +4592,29 @@ window.__ModuleLoader__.load({
       const [preview, setPreview] = useState(null);
       const token = useRef(0);
       const objectUrl = useRef('');
-      const openImage = (image) => {
+      const openImage = (image, siblings) => {
         if (!image) return;
+        const group = (Array.isArray(siblings) ? siblings : [image]).filter(Boolean);
+        const index = Math.max(0, group.findIndex((entry) => entry.id === image.id));
         const current = ++token.current;
-        setPreview({ url: image.thumb || '', name: image.name || '' });
+        setPreview({ url: image.thumb || '', name: image.name || '', images: group, index });
         getImageBlob(image.id)
           .then((blob) => {
             if (!blob || current !== token.current) return;
             const next = URL.createObjectURL(blob);
             if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
             objectUrl.current = next;
-            setPreview({ url: next, name: image.name || '' });
+            setPreview({ url: next, name: image.name || '', images: group, index });
           })
           .catch(() => {
             /* keep the thumbnail */
           });
+      };
+      const stepImage = (delta) => {
+        if (!preview || !Array.isArray(preview.images)) return;
+        const at = preview.index + delta;
+        if (at < 0 || at >= preview.images.length) return;
+        openImage(preview.images[at], preview.images);
       };
       const closeImage = () => {
         token.current += 1;
@@ -4349,33 +4634,82 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!preview) return undefined;
         const onKey = (event) => {
-          if (event.key !== 'Escape') return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeImage();
+            return;
+          }
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
           event.stopPropagation();
-          closeImage();
+          stepImage(event.key === 'ArrowLeft' ? -1 : 1);
         };
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
       }, [preview]);
-      return { preview, openImage, closeImage };
+      return { preview, openImage, closeImage, prevImage: () => stepImage(-1), nextImage: () => stepImage(1) };
     }
 
     function ImageLightbox(props) {
       if (!props.preview) return null;
       const name = props.preview.name || translate('image.only');
+      const gallery = Array.isArray(props.preview.images) ? props.preview.images : [];
+      const index = Number.isInteger(props.preview.index) ? props.preview.index : 0;
+      const count = Math.max(1, gallery.length);
+      const canStep = count > 1 && typeof props.onPrev === 'function' && typeof props.onNext === 'function';
       return h(
         'div',
         { className: 'pp-lightbox', role: 'dialog', 'aria-modal': 'true', onClick: props.onClose },
         h(
           'div',
           { className: 'pp-lightbox-body', onClick: (event) => event.stopPropagation() },
-          props.preview.url
-            ? h('img', { src: props.preview.url, alt: name })
-            : h('div', { className: 'pp-lightbox-empty' }, translate('image.missing')),
+          h(
+            'div',
+            { className: 'pp-lightbox-stage' },
+            canStep
+              ? h(
+                'button',
+                {
+                type: 'button',
+                className: 'pp-lightbox-nav is-prev',
+                title: translate('image.prev'),
+                'aria-label': translate('image.prev'),
+                disabled: index <= 0,
+                onClick: (event) => {
+                  event.stopPropagation();
+                  props.onPrev();
+                },
+              },
+              icon('chevronLeft'),
+            )
+              : null,
+            props.preview.url
+              ? h('img', { src: props.preview.url, alt: name })
+              : h('div', { className: 'pp-lightbox-empty' }, translate('image.missing')),
+            canStep
+              ? h(
+                'button',
+                {
+                type: 'button',
+                className: 'pp-lightbox-nav is-next',
+                title: translate('image.next'),
+                'aria-label': translate('image.next'),
+                disabled: index >= count - 1,
+                onClick: (event) => {
+                  event.stopPropagation();
+                  props.onNext();
+                },
+              },
+              icon('chevronRight'),
+            )
+              : null,
+          ),
           h(
             'div',
             { className: 'pp-lightbox-bar' },
             h('span', { className: 'pp-lightbox-name' }, name),
+            canStep ? h('span', { className: 'pp-lightbox-count' }, String(index + 1) + ' / ' + String(count)) : null,
             h(
               'button',
               {
@@ -4813,7 +5147,6 @@ window.__ModuleLoader__.load({
     function PromptPoolPage(props) {
       useLocaleTick();
       const state = usePoolState();
-      const reviewResize = useDockResize(normalizeSettings(state.settings).reviewHeight, 'reviewHeight', REVIEW_MIN_HEIGHT, REVIEW_MAX_HEIGHT);
       const storage = useStorageState();
       const releaseInfo = useReleaseState();
       const noteBar = useNoteStatus();
@@ -4848,9 +5181,18 @@ window.__ModuleLoader__.load({
         .filter((note) => note.sessionId === activeSessionId)
         .sort((left, right) => (left.order - right.order) || (left.createdAt - right.createdAt));
       const noteSelectionState = useNoteSelection();
-      const reviewState = useNoteReview();
       const selectedNotes = notesForSelection(notesList, activeSessionId, noteSelectionState);
-      const reviewSelection = reviewSplit(selectedNotes, reviewState);
+      const pick = useNotePick();
+      const pickingHere = pick.active === true && pick.sessionId === activeSessionId;
+      const [notesModes, setNotesModes] = useState({ sessionId: '', items: {} });
+      const [notesManual, setNotesManual] = useState(null);
+      const [notesManualFrom, setNotesManualFrom] = useState(null);
+      // Summary works on a checkbox batch; single works on the one row the
+      // user inserted into the bar. Each mode keeps its own hand edit.
+      const [notesMode, setNotesMode] = useState('single');
+      const [notesFocus, setNotesFocus] = useState('');
+      const [notesSingleManual, setNotesSingleManual] = useState(null);
+      const [notesSingleManualFrom, setNotesSingleManualFrom] = useState(null);
       const baseTabs = buildTabs(state.categories, workspaceList, state.settings, currentWorkspaceId);
       // The annotation tab is always present, so the feature stays discoverable.
       const tabs = [{ id: 'notes', label: translate('note.title'), group: 'notes' }, ...baseTabs];
@@ -4871,25 +5213,27 @@ window.__ModuleLoader__.load({
       ));
       const [settingsOpen, setSettingsOpen] = useState(false);
       const [helpOpen, setHelpOpen] = useState(false);
-      const [reviewOpen, setReviewOpen] = useState(false);
-      const [reviewProcessing, setReviewProcessing] = useState(false);
-      const [reviewVersion, setReviewVersion] = useState(0);
       const [selection, setSelection] = useState([]);
+      // Like annotations: the list starts single, and only the “Multi-select”
+      // button in the header turns the checkboxes on.
+      const [listMode, setListMode] = useState('single');
       const [summaryModes, setSummaryModes] = useState({});
-      const [composeNote, setComposeNote] = useState('');
-      const [composeNoteOpen, setComposeNoteOpen] = useState(false);
       const [composeManual, setComposeManual] = useState(null);
       const [composeManualFrom, setComposeManualFrom] = useState(null);
+      const [composeImages, setComposeImages] = useState([]);
+      // The queue list folds away from its header, while the box keeps its room.
+      const [queueOpen, setQueueOpen] = useState(true);
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
       const [pendingRemove, setPendingRemove] = useState(null);
+      const [clearAsk, setClearAsk] = useState(null);
       const [pendingStart, setPendingStart] = useState(null);
       // Which group of a folded family the list is showing; '' keeps the whole
       // family in one view. Chips under the strip set it.
       const [familyPick, setFamilyPick] = useState('');
       const [status, setStatus] = useState(null);
-      const { preview, openImage, closeImage } = useImagePreview();
+      const { preview, openImage, closeImage, prevImage, nextImage } = useImagePreview();
       const statusTimer = useRef(0);
       const flash = useCallback((next) => {
         setStatus(next);
@@ -4922,9 +5266,12 @@ window.__ModuleLoader__.load({
       const changeScope = (next) => {
         setScope(next);
         setSettingsOpen(false);
-        setReviewOpen(false);
-        setReviewProcessing(false);
         setSelection([]);
+        setListMode('single');
+        setSummaryModes({});
+        setComposeManual(null);
+        setComposeManualFrom(null);
+        setComposeImages([]);
         setConfirmClear(false);
         setPendingRemove(null);
         if (next === 'global' && !globalTabs.some((entry) => entry.id === tab)) setTab(activeGlobalTab);
@@ -4940,12 +5287,9 @@ window.__ModuleLoader__.load({
       const trayRef = useRef(null);
       // The queue belongs to a workspace: another session of the same workspace
       // sees the same queue. Rows written before the queue carried a workspace
-      // fall back to the session they were bound to.
-      const trayInWorkspace = (entry) => (
-        entry.targetWorkspaceId
-          ? entry.targetWorkspaceId === currentWorkspaceId
-          : (!entry.targetSessionId || entry.targetSessionId === activeSessionId)
-      );
+      // fall back to the session they were bound to. The cap counts the same
+      // rows, so the status line and what is refused always agree.
+      const trayInWorkspace = (entry) => trayHoldsWorkspace(entry, currentWorkspaceId, activeSessionId);
       const sessionTray = state.tray.filter(trayInWorkspace);
       const trayCount = sessionTray.length;
       // One set of picks, two exits: the queue delivers the entries one after
@@ -4963,8 +5307,6 @@ window.__ModuleLoader__.load({
         setSummaryModes({});
         setComposeManual(null);
         setComposeManualFrom(null);
-        setComposeNote('');
-        setComposeNoteOpen(false);
       };
       const toggleSelected = (item) => {
         setSelection((current) => (
@@ -4980,31 +5322,58 @@ window.__ModuleLoader__.load({
         setComposeManual(null);
         setComposeManualFrom(null);
       };
+      const enterListMulti = () => setListMode('multi');
+      const exitListMulti = () => {
+        clearSelection();
+        setListMode('single');
+      };
+      const selectAllList = () => setSelection(items.map((item) => item.id));
       // Save the compiled batch as one prompt. The card stays open so a batch
       // can be parked first, sent later, or sent twice from the same picks.
-      const saveSummaryPrompt = (summaryText) => {
+      /**
+       * The group a composer save belongs to: the list the user is looking at.
+       * A shared-pool tab is a real destination, so saving while "Often used"
+       * is open must not drop the prompt into the workspace. This mirrors
+       * create(), which picks the group from the same scope and tab.
+       */
+      const composeSaveGroup = () => {
+        if (scope === 'global') return groupForTab(activeGlobalTab, '', familyPickId);
+        return workspaceGroup;
+      };
+      // Put the new prompt in front of the user: switch to the list that owns
+      // its group, then let create() add it and open the row editor, the same
+      // way a filed annotation arrives. A bare toast would leave a titleless,
+      // untyped row behind with no obvious next step.
+      const revealGroup = (group) => {
+        const family = familyOf(group);
+        if (tabs.some((tab) => tab.id === group)) {
+          setTab(group);
+          return;
+        }
+        const nested = 'nested:' + family;
+        if (tabs.some((tab) => tab.id === nested)) {
+          setTab(nested);
+          setFamilyPickId(group);
+          return;
+        }
+        if (tabs.some((tab) => tab.id === 'all')) setTab('all');
+      };
+      const saveSummaryPrompt = (summaryText, summaryImages) => {
         const body = typeof summaryText === 'string' ? summaryText.trim() : '';
         if (!body) return;
-        const now = Date.now();
-        const item = {
-          id: uid(),
-          group: currentWorkspaceId ? 'workspace:' + currentWorkspaceId : '',
-          title: '',
-          body,
-          type: '',
-          images: [],
-          createdAt: now,
-          updatedAt: now,
-        };
-        poolActions.add(item);
-        flash({
-          kind: 'ok',
-          text: translate('summary.saved'),
-          undo: () => {
-            poolActions.remove(item.id);
-            setStatus(null);
-          },
-        });
+        const group = composeSaveGroup();
+        if (!group) {
+          flash({ kind: 'error', text: translate('status.noWorkspace') });
+          return;
+        }
+        if (editing) {
+          flash({ kind: 'error', text: translate('status.finishEditFirst') });
+          return;
+        }
+        const targetScope = group.indexOf('workspace:') === 0 ? 'workspace' : 'global';
+        changeScope(targetScope);
+        if (targetScope === 'global') revealGroup(group);
+        create(targetScope, { group, body, images: normalizeImages(summaryImages) });
       };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
@@ -5015,14 +5384,20 @@ window.__ModuleLoader__.load({
       };
       const summaryBusyRef = useRef(false);
       const confirmSummary = async (summaryText) => {
-        if (summaryBusyRef.current) return;
+        if (summaryBusyRef.current) return false;
         const items = selectedItems.slice();
-        if (items.length === 0) return;
+        const typed = typeof summaryText === 'string' ? summaryText.trim() : '';
+        // With nothing ticked the field is a plain message: send what was typed
+        // and whatever images it carries, without touching the pool.
+        if (items.length === 0 && !typed) return false;
         const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
-        const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
-        if (!text.trim()) return;
+        const text = typed || fallback;
+        if (!text.trim()) return false;
         summaryBusyRef.current = true;
-        const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
+        const images = normalizeImages(
+          items.reduce((list, item) => list.concat(normalizeImages(item.images)), []).concat(normalizeImages(composeImages)),
+          Number.MAX_SAFE_INTEGER,
+        );
         let result;
         try {
           result = await bridge.request({ type: 'queue-review', text, sessionId: activeSessionId, images });
@@ -5032,11 +5407,12 @@ window.__ModuleLoader__.load({
         summaryBusyRef.current = false;
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
-          return;
+          return false;
         }
-        // A summary uses up its sources the way a release does.
+        // A summary uses up its sources the way a release does; a typed message
+        // has no sources to spend.
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSummary) {
+        if (items.length > 0 && !normalizeSettings(state.settings).keepAfterSummary) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -5044,10 +5420,11 @@ window.__ModuleLoader__.load({
             poolActions.remove(item.id);
           }
         }
-        exitSelection();
+        setComposeImages([]);
+        if (items.length > 0) exitSelection();
         flash({
           kind: 'ok',
-          text: translate('status.summarySent', { n: items.length }),
+          text: items.length > 0 ? translate('status.summarySent', { n: items.length }) : translate('status.sent'),
           undo: spent.length > 0
             ? () => {
               spent
@@ -5058,17 +5435,22 @@ window.__ModuleLoader__.load({
             }
             : undefined,
         });
+        return true;
       };
 
       /** Queue the message being written as one more row, then settle its sources. */
       const queueComposerText = (text) => {
         const body = typeof text === 'string' ? text.trim() : '';
-        if (!body) return;
+        const images = normalizeImages(composeImages);
+        if (!body && images.length === 0) return;
         const items = selectedItems.slice();
-        const row = poolActions.addTextToTray({ body, targetWorkspaceId: currentWorkspaceId, targetSessionId: activeSessionId });
-        if (!row) return;
+        const row = poolActions.addTextToTray({ body, images, targetWorkspaceId: currentWorkspaceId, targetSessionId: activeSessionId });
+        if (!row) {
+          flash({ kind: 'error', text: translate('tray.full', { n: MAX_TRAY }) });
+          return;
+        }
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSummary) {
+        if (!normalizeSettings(state.settings).keepAfterQueue) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -5076,10 +5458,11 @@ window.__ModuleLoader__.load({
             poolActions.remove(item.id);
           }
         }
+        setComposeImages([]);
         exitSelection();
         flash({
           kind: 'ok',
-          text: translate('status.summaryQueued', { n: items.length }),
+          text: items.length > 0 ? translate('status.summaryQueued', { n: items.length }) : translate('status.queued'),
           undo: () => {
             poolActions.removeTray(row.key);
             spent
@@ -5192,129 +5575,144 @@ window.__ModuleLoader__.load({
 
 
 
-      /** The page has no composer, so the mounted panel inserts the reply. */
-      const composeSessionNotes = (notes) => {
-        const chosen = Array.isArray(notes) ? notes : selectedNotes;
+      /** Compile the checked annotations into the draft this page shows. */
+      const notesGenerated = selectedNotes.length === 0 ? '' : buildReviewPrompt(
+        selectedNotes,
+        imagesForNotes(selectedNotes),
+        selectedNotes
+          .filter((note) => annotationMode(notesModes, activeSessionId, note.id) === 'execute')
+          .map((note) => note.id),
+      );
+      // The one row the single-mode bar shows; nothing is focused until a row
+      // is inserted, so the bar starts empty instead of guessing a note.
+      const focusedNote = notesMode === 'single'
+        ? notesList.find((note) => note.id === notesFocus) || null
+        : null;
+      const notesSingleGenerated = focusedNote
+        ? composeSingleNotePrompt(focusedNote, annotationMode(notesModes, activeSessionId, focusedNote.id))
+        : '';
+      // Both modes keep their own hand edit; switching never overwrites one
+      // draft with the other.
+      const notesShownGenerated = notesMode === 'single' ? notesSingleGenerated : notesGenerated;
+      const notesShownManual = notesMode === 'single' ? notesSingleManual : notesManual;
+      const notesShownManualFrom = notesMode === 'single' ? notesSingleManualFrom : notesManualFrom;
+      const notesStale = notesShownManual != null && notesShownManualFrom !== notesShownGenerated;
+      const scopeNotes = notesMode === 'single' ? (focusedNote ? [focusedNote] : []) : selectedNotes;
+      const setNotesShownManual = (value) => {
+        if (notesMode === 'single') setNotesSingleManual(value);
+        else setNotesManual(value);
+      };
+      const setNotesShownManualFrom = (value) => {
+        if (notesMode === 'single') setNotesSingleManualFrom(value);
+        else setNotesManualFrom(value);
+      };
+      const setNotesModeOf = (note, mode) => {
+        if (!note) return;
+        setNotesModes((current) => setAnnotationMode(current, activeSessionId, note.id, mode));
+      };
+      const resetNotesDraft = () => {
+        if (notesMode === 'single') {
+          setNotesSingleManual(null);
+          setNotesSingleManualFrom(null);
+        } else {
+          setNotesManual(null);
+          setNotesManualFrom(null);
+        }
+      };
+      /** Put one annotation into the bar; single mode shows that one only. */
+      const insertNoteLine = (note) => {
+        if (!note) return false;
+        const keep = normalizeSettings(state.settings).noteKeepAfterInsert === true;
+        const line = composeSingleNotePrompt(note, annotationMode(notesModes, notesSessionId, note.id));
+        setNotesFocus(note.id);
+        setNotesSingleManual(null);
+        setNotesSingleManualFrom(null);
+        if (keep) {
+          flash({ kind: 'ok', text: translate('note.inserted') });
+          return true;
+        }
+        // The annotation leaves the list, but its compiled passage stays in the
+        // bar: pin it as the manual draft so the derived copy can go empty.
+        setNotesSingleManual(line);
+        setNotesSingleManualFrom(line);
+        setNotesFocus('');
+        notesActions.remove(note.id);
+        flash({ kind: 'ok', text: translate('note.insertedAndRemoved') });
+        return true;
+      };
+      /** Send the draft to the session; only a success clears the bar and the picks. */
+      const sendNotesDraft = async (value) => {
+        const body = String(value || '').trim();
+        const chosen = scopeNotes;
+        if (body === '') {
+          flash({ kind: 'error', text: translate('status.emptyBody') });
+          return false;
+        }
+        // With no annotation ticked the field is just a message: send it as
+        // typed instead of demanding a note to quote.
         if (chosen.length === 0) {
-          flash({ kind: 'error', text: translate('note.noneSelected') });
-          return false;
+          const typedImages = normalizeImages(composeImages, Number.MAX_SAFE_INTEGER);
+          let plain;
+          try {
+            plain = await bridge.request({ type: 'queue-review', text: body, sessionId: activeSessionId, images: typedImages });
+          } catch (error) {
+            plain = { ok: false, reason: String((error && error.message) || error) };
+          }
+          if (!plain || plain.ok !== true) {
+          flash({ kind: 'error', text: (plain && plain.reason) || translate('note.review.unsupported') });
+            return false;
+          }
+          resetNotesDraft();
+          setComposeImages([]);
+          if (notesMode === 'single') setNotesFocus('');
+          setNotesModes({ sessionId: activeSessionId, items: {} });
+          flash({ kind: 'ok', text: translate('status.sent') });
+          return true;
         }
+        const noteIds = chosen.map((note) => note.id);
+        const immediateIds = chosen
+          .filter((note) => annotationMode(notesModes, activeSessionId, note.id) === 'execute')
+          .map((note) => note.id);
+        const images = normalizeImages(imagesForNotes(chosen).concat(normalizeImages(composeImages)), Number.MAX_SAFE_INTEGER);
         let result;
         try {
-          result = bridge.request({ type: 'compose-notes' });
-        } catch (_error) {
-          return false;
-        }
-        // The mounted panel owns the notes it composed, so it removes exactly
-        // those when the retention setting is off.
-        return Boolean(result && result.ok);
-      };
-
-      /** The page cannot write the composer, so the mounted panel inserts the note. */
-      const insertNote = (note) => {
-        let result;
-        try {
-          result = bridge.request({ type: 'insert-text', text: composeNoteLine(note), images: note.images || [] });
-        } catch (_error) {
-          return false;
-        }
-        return Boolean(result && result.ok);
-      };
-
-      const openReview = () => {
-        closeSummary();
-        setReviewOpen(true);
-        setReviewProcessing(false);
-      };
-
-      const startReview = () => {
-        closeSummary();
-        setReviewOpen(true);
-        setReviewProcessing(true);
-      };
-
-      /** Move the unchecked to-dos into the current workspace's prompt pool. */
-      const moveReviewTodos = (review) => {
-        const ids = Array.isArray(review && review.parkedIds) ? review.parkedIds : [];
-        if (ids.length === 0) return 0;
-        const wanted = new Set(ids);
-        const notes = notesList.filter((note) => wanted.has(note.id));
-        if (notes.length === 0) return 0;
-        const group = reviewTodoGroup(currentWorkspaceId, workspaceList);
-        const now = Date.now();
-        for (const note of notes) {
-          poolActions.add({
-            id: uid(),
-            group,
-            title: draftTitle(note.body || note.quote),
-            body: composeNoteLine(note),
-            images: normalizeImages(note.images),
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-        const movedIds = notes.map((note) => note.id);
-        notesActions.removeMany(movedIds);
-        deselectNotes(activeSessionId, movedIds);
-        resetNoteReview(activeSessionId, movedIds);
-        return movedIds.length;
-      };
-
-      const parkReviewTodos = async (review) => {
-        const moved = moveReviewTodos(review);
-        if (moved === 0) return { ok: false, reason: translate('status.storageFailed') };
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        flash({ kind: 'ok', text: translate('note.review.parked', { n: moved }) });
-        return { ok: true };
-      };
-
-      /** Queue one reviewed batch through the mounted panel, or insert it into the composer. */
-      const queueReview = async (review) => {
-        let result;
-        try {
-          result = await bridge.request({ type: 'queue-review', text: review.text, sessionId: activeSessionId, images: review.images });
+          result = await bridge.request({ type: 'queue-review', text: body, sessionId: activeSessionId, images });
         } catch (error) {
           result = { ok: false, reason: String((error && error.message) || error) };
         }
-        let inserted = false;
         if (!result || result.ok !== true) {
-          if (result && result.reason === 'unavailable') {
-            try {
-              result = await bridge.request({ type: 'insert-text', text: review.text, images: review.images });
-            } catch (error) {
-              result = { ok: false, reason: String((error && error.message) || error) };
-            }
-            inserted = Boolean(result && result.ok === true);
-          }
-          if (!inserted) {
-            const reason = result && result.reason === 'unavailable'
-              ? translate('note.review.unsupported')
-              : result && result.reason;
-            return { ok: false, reason: reason || translate('note.review.unsupported') };
-          }
+          flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
+          return false;
         }
-        commitReviewBatch({ ...review, sessionId: activeSessionId });
-        const moved = moveReviewTodos(review);
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        flash({
-          kind: 'ok',
-          text: inserted
-            ? translate('note.review.inserted')
-            : moved > 0
-              ? translate('note.review.queuedParked', { n: moved })
-              : translate('note.review.queued'),
-        });
-        return { ok: true };
+        commitAnnotationBatch({ sessionId: activeSessionId, text: body, images, noteIds, immediateIds });
+        resetNotesDraft();
+        setComposeImages([]);
+        if (notesMode === 'single') setNotesFocus('');
+        setNotesModes({ sessionId: activeSessionId, items: {} });
+        flash({ kind: 'ok', text: translate('note.review.queued') });
+        return true;
       };
-
-
-      /** Save the reviewed text as a normal prompt, without sending or queueing it. */
-      const saveReviewPrompt = (review) => {
-        const chosen = notesList.filter((note) => review.noteIds.indexOf(note.id) >= 0);
+      /** Save the draft as a normal prompt, without sending it to the session. */
+      const saveNotesPrompt = (value) => {
+        const body = String(value || '').trim();
+        const chosen = scopeNotes;
+        if (body === '') {
+          flash({ kind: 'error', text: translate('status.emptyBody') });
+          return false;
+        }
+        const images = normalizeImages(
+          imagesForNotes(chosen).concat(normalizeImages(composeImages)),
+          Number.MAX_SAFE_INTEGER,
+        );
+        // Nothing ticked means the field itself is the prompt: file it straight
+        // into the current workspace instead of asking which annotations to attach.
+        if (chosen.length === 0) {
+          saveSummaryPrompt(body, images);
+          resetNotesDraft();
+          setComposeImages([]);
+          setNotesModes({ sessionId: activeSessionId, items: {} });
+          return true;
+        }
         const choices = captureChoices(state.categories, workspaceList, currentWorkspaceId, state.settings);
         const preferred = currentWorkspaceId && choices.some((entry) => entry.value === 'workspace:' + currentWorkspaceId)
           ? 'workspace:' + currentWorkspaceId
@@ -5322,59 +5720,57 @@ window.__ModuleLoader__.load({
         const ordered = choices.some((entry) => entry.value === preferred)
           ? [...choices.filter((entry) => entry.value === preferred), ...choices.filter((entry) => entry.value !== preferred)]
           : choices;
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        // A filed prompt keeps the same sentence shape as a single annotation,
-        // not the sending contract: the review card's numbered groups and rules
-        // exist to be answered, while a stored prompt is read again later.
-        const text = composeNotesReply(chosen);
         const done = () => {
-          moveReviewTodos({ parkedIds: review.parkedIds });
-          resetNoteReview(activeSessionId, review.noteIds);
+          resetNotesDraft();
+          setComposeImages([]);
+          setNotesModes({ sessionId: activeSessionId, items: {} });
         };
         const filed = currentWorkspaceId && !pageDraftOpen
           ? openPageView('workspace', true, {
             title: '',
-            body: text,
-            // The batch inherits a type only when every mark shares one.
+            body,
             type: promptTypeForNotes(chosen),
-            images: review.images,
-            source: { noteIds: review.noteIds, markStored: false, onSaved: done },
+            images,
+            source: { noteIds: chosen.map((note) => note.id), markStored: true, onSaved: done },
           })
           : false;
-        if (filed) return { ok: true };
+        if (filed) return true;
         openNoteSave({
-          noteIds: review.noteIds,
-          markStored: false,
+          noteIds: chosen.map((note) => note.id),
+          markStored: true,
           title: '',
-          body: text,
+          body,
           type: promptTypeForNotes(chosen),
-          images: review.images,
+          images,
           choices: ordered,
           defaultGroup: preferred,
           onSaved: done,
         });
-        return { ok: true };
+        return true;
       };
 
       /**
        * Inserting copies the prompt into the shell we own, never the host
-       * composer: the text lands after whatever is already composed, and a
-       * later change to the picks only offers to regenerate instead of
-       * overwriting the insert.
+       * composer: the text lands after whatever is already composed, its images
+       * join the field's strip, and a later change to the picks only offers to
+       * regenerate instead of overwriting the insert.
        */
       const insertIntoCompose = (item) => {
         const body = String((item && item.body) || '').trim();
-        if (!body) {
-          const hasImages = normalizeImages(item && item.images).length > 0;
-          flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
+        const images = normalizeImages(item && item.images);
+        if (!body && images.length === 0) {
+          flash({ kind: 'error', text: translate('status.emptyBody') });
           return false;
         }
-        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes, note: composeNote }) : '';
-        const current = composeManual == null ? from : composeManual;
-        setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
-        setComposeManualFrom((prev) => (prev == null ? from : prev));
+        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes }) : '';
+        if (body) {
+          const current = composeManual == null ? from : composeManual;
+          setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
+          setComposeManualFrom((prev) => (prev == null ? from : prev));
+        }
+        if (images.length > 0) {
+          setComposeImages((prev) => mergeComposeImages(prev, images));
+        }
         return true;
       };
 
@@ -5395,9 +5791,11 @@ window.__ModuleLoader__.load({
       /** Queue one occurrence; the copy is taken now, so the source is decided now. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
-        const before = pool.get().tray.length;
-        poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
-        if (pool.get().tray.length === before) return;
+        const row = poolActions.addToTray(item.id, currentWorkspaceId, activeSessionId);
+        if (!row) {
+          flash({ kind: 'error', text: translate('tray.full', { n: MAX_TRAY }) });
+          return;
+        }
         if (normalizeSettings(state.settings).keepAfterQueue) {
           flash({ kind: 'ok', text: translate('status.queued') });
           return;
@@ -5435,9 +5833,12 @@ window.__ModuleLoader__.load({
         }
         const draft = seed && typeof seed === 'object' ? seed : null;
         const seededType = normalizePromptType(draft && draft.type);
-        const group = activeScope === 'workspace'
+        // A save from the composer already knows where the prompt belongs;
+        // otherwise the current scope and tab pick the group, as before.
+        const seededGroup = draft && typeof draft.group === 'string' && draft.group ? draft.group : '';
+        const group = seededGroup || (activeScope === 'workspace'
           ? workspaceGroup
-          : groupForTab(activeGlobalTab, '', familyPickId);
+          : groupForTab(activeGlobalTab, '', familyPickId));
         setQuery('');
         const item = poolActions.add({
           id: uid(),
@@ -5473,7 +5874,11 @@ window.__ModuleLoader__.load({
         if (target === 'notes' || target === 'workspace' || target === 'global') changeScope(target);
         if (pageIntentState.create) {
           if (editing) flash({ kind: 'error', text: translate('status.finishEditFirst') });
-          else create(target, pageIntentState.draft);
+          else {
+            const draft = pageIntentState.draft && typeof pageIntentState.draft === 'object' ? pageIntentState.draft : null;
+            if (draft && typeof draft.group === 'string' && draft.group && target === 'global') revealGroup(draft.group);
+            create(target, draft);
+          }
         }
         // Keep the seq (it is the ask's identity) but drop the payload, so a
         // later remount or plugin reload finds nothing left to replay.
@@ -5534,7 +5939,7 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
-        selectable: true,
+        selectable: listMode === 'multi',
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
         summaryMode: summaryModes[item.id],
@@ -5564,7 +5969,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'pp-scope-note-subject' }, translate(PAGE_SCOPE_HINTS[activeMode].label)),
               h('span', { className: 'pp-scope-note-scope' }, translate(PAGE_SCOPE_HINTS[activeMode].text))),
           ),
-          scope === 'global'
+          scope === 'global' && globalTabs.length > 0
             ? h(
                 'div',
                 { className: 'pp-prompt-bar' },
@@ -5578,13 +5983,17 @@ window.__ModuleLoader__.load({
                       tabs: globalTabs,
                       counts: tabCounts,
                       active: activeGlobalTab,
+                      // The + creates a custom group; without the custom family
+                      // on screen it would make a tab nobody asked to see.
+                      showAdd: normalizeSettings(state.settings).display.custom !== 'hidden',
                       ...tabHandlers((next) => {
                         setSettingsOpen(false);
-                        setReviewOpen(false);
-                        setReviewProcessing(false);
                         // Landing on a family tab means the whole family, so a
                         // chip picked earlier is dropped.
                         setFamilyPick('');
+                        // A new tab means a new list: leave multi-select so no
+                        // invisible row keeps compiling into the field.
+                        exitListMulti();
                         setTab(next);
                       }, activeGlobalTab, fallbackTabFor(globalTabs)),
                       onDelete: (id) => setPendingCategory(id),
@@ -5612,6 +6021,7 @@ window.__ModuleLoader__.load({
                     active: familyPickId,
                     showAdd: false,
                     ...tabHandlers((next) => {
+                      exitListMulti();
                       setFamilyPick(next === familyPickId ? '' : next);
                     }, familyPickId, ''),
                     onDelete: (id) => setPendingCategory(id),
@@ -5630,17 +6040,82 @@ window.__ModuleLoader__.load({
               onChange: (event) => setQuery(event.target.value),
             }),
             scope === 'notes'
-              ? h('button', {
-                  type: 'button',
-                  className: 'pp-primary pp-new-prompt',
-                  onClick: () => {
-                    setReviewOpen(false);
-                    setSettingsOpen(false);
-                    notePickActions.start(activeSessionId, 'page');
-                  },
-                }, translate('note.pick.page'))
-              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: create },
-                  translate('page.new')),
+              ? (notesMode === 'summary'
+                  ? [
+                      h('button', {
+                        key: 'exit',
+                        type: 'button',
+                        className: 'pp-primary pp-new-prompt',
+                        onClick: () => setNotesMode('single'),
+                      }, translate('note.review.exitMulti')),
+                      h('button', {
+                        key: 'all',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        onClick: () => selectAllNotes(activeSessionId),
+                      }, translate('note.review.selectAll')),
+                      h('button', {
+                        key: 'none',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        disabled: selectedNotes.length === 0,
+                        onClick: () => clearNoteSelection(activeSessionId, notesList.map((note) => note.id)),
+                      }, translate('note.review.clearAll')),
+                    ]
+                  : [
+                      pickingHere
+                        ? null
+                        : h('button', {
+                            key: 'multi',
+                            type: 'button',
+                            className: 'pp-new-prompt pp-mode-entry pp-mode-note',
+                            title: translate('note.review.multiSelectHint'),
+                            onClick: () => setNotesMode('summary'),
+                          }, translate('note.review.multiSelect')),
+                    ])
+              : (listMode === 'multi'
+                  ? [
+                      h('button', {
+                        key: 'exit',
+                        type: 'button',
+                        className: 'pp-primary pp-new-prompt',
+                        onClick: exitListMulti,
+                      }, translate('note.review.exitMulti')),
+                      h('button', {
+                        key: 'all',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        onClick: selectAllList,
+                      }, translate('note.review.selectAll')),
+                      h('button', {
+                        key: 'none',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        disabled: selectedCount === 0,
+                        onClick: clearSelection,
+                      }, translate('note.review.clearAll')),
+                    ]
+                  : [
+                      h('button', {
+                        key: 'multi',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-mode-entry',
+                        title: translate('note.review.multiSelectHint'),
+                        onClick: enterListMulti,
+                      }, translate('note.review.multiSelect')),
+                    ]),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pp-icon pp-list-clear',
+                title: translate(scope === 'notes' ? 'list.clearNotesTitle' : 'list.clearTitle'),
+                'aria-label': translate(scope === 'notes' ? 'list.clearNotesTitle' : 'list.clearTitle'),
+                disabled: (scope === 'notes' ? notesList.length : items.length) === 0,
+                onClick: () => setClearAsk(scope === 'notes' ? 'notes' : 'prompts'),
+              },
+              icon('trash'),
+            ),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -5653,7 +6128,7 @@ window.__ModuleLoader__.load({
               className: 'pp-icon pp-menu-trigger',
               title: translate('settings.open'),
               'aria-label': translate('settings.open'),
-              onClick: () => { setReviewOpen(false); setSettingsOpen(!settingsOpen); },
+              onClick: () => { setSettingsOpen(!settingsOpen); },
             }, icon('gear')),
           ),
         ),
@@ -5687,6 +6162,47 @@ window.__ModuleLoader__.load({
               },
             })
           : null,
+        clearAsk
+          ? h(ConfirmModal, {
+              label: translate(clearAsk === 'notes' ? 'list.clearNotesTitle' : 'list.clearTitle'),
+              text: translate(clearAsk === 'notes' ? 'list.clearNotesConfirm' : 'list.clearConfirm', {
+                n: clearAsk === 'notes' ? notesList.length : items.length,
+              }),
+              cancelText: translate('row.cancel'),
+              confirmText: translate('list.clearAction'),
+              onCancel: () => setClearAsk(null),
+              onConfirm: () => {
+                if (clearAsk === 'notes') {
+                  const gone = notesList.slice();
+                  notesActions.removeMany(gone.map((note) => note.id));
+                  clearNoteSelection(activeSessionId, gone.map((note) => note.id));
+                  flash({
+                    kind: 'info',
+                    text: translate('status.deletedNotes', { n: gone.length }),
+                    undo: () => {
+                      notesActions.restore(gone);
+                      setStatus(null);
+                    },
+                  });
+                } else {
+                  const gone = items
+                    .map((item) => ({ item, index: pool.get().items.findIndex((entry) => entry.id === item.id) }))
+                    .filter((entry) => entry.index >= 0);
+                  for (const entry of gone) poolActions.remove(entry.item.id);
+                  exitListMulti();
+                  flash({
+                    kind: 'info',
+                    text: translate('status.deletedMany', { n: gone.length }),
+                    undo: () => {
+                      for (const entry of gone) poolActions.restore(entry.item, entry.index);
+                      setStatus(null);
+                    },
+                  });
+                }
+                setClearAsk(null);
+              },
+            })
+          : null,
         pendingStart
           ? h(UnsavedSwitchDialog, {
               onCancel: () => settlePendingStart('stay'),
@@ -5713,9 +6229,19 @@ window.__ModuleLoader__.load({
               ? h(NotesView, {
                   notes: notesList,
                   sessionId: activeSessionId,
-                  reviewMode: reviewOpen && reviewProcessing,
-                  onCompose: composeSessionNotes,
-                  onInsertNote: insertNote,
+                  mode: notesMode,
+                  focusId: notesFocus,
+                  modeToggle: false,
+                  coach: state.settings.noteCoachSeen !== true && notesList.length > 0,
+                  onCoachDone: () => poolActions.setSetting('noteCoachSeen', true),
+                        onViewMode: (mode) => setNotesMode(mode === 'single' ? 'single' : 'summary'),
+                  modes: notesModes.sessionId === activeSessionId ? notesModes.items : {},
+                  onMode: setNotesModeOf,
+                  onInsertNote: insertNoteLine,
+                  onNoteRemoved: (note) => {
+                    if (note && note.id === notesFocus) setNotesFocus('');
+                  },
+                  onClearAll: () => setClearAsk('notes'),
                   hideActions: true,
                   filter: query,
                   categories: state.categories,
@@ -5724,19 +6250,19 @@ window.__ModuleLoader__.load({
                   settings: state.settings,
                 })
               : items.length === 0
-                ? h(
-                    EmptyState,
-                    {
-                      iconName: scope === 'global' ? 'layers' : 'prompt',
-                      text: translate(
-                        query.trim()
-                          ? 'page.noMatch'
-                          : scope === 'global' && activeGlobalTab === 'all'
-                            ? 'page.empty'
-                            : 'page.emptyTab',
-                      ),
-                    },
-                  )
+                ? (query.trim()
+                  ? h(EmptyState, {
+                    iconName: scope === 'global' ? 'layers' : 'prompt',
+                    text: translate('page.noMatch'),
+                  })
+                  : h(EmptyGuide, {
+                    iconName: scope === 'global' ? 'layers' : 'prompt',
+                    title: translate('page.emptyTitle'),
+                    rows: [
+                      { icon: 'prompt', text: translate('page.onboardWrite') },
+                      { icon: 'capture', text: translate('page.onboardCapture') },
+                    ],
+                  }))
                 : items.map(rowOf),
         ),
         h(
@@ -5766,30 +6292,57 @@ window.__ModuleLoader__.load({
               )
             : null,
           !settingsOpen && scope === 'notes'
-            ? renderReviewDock({
+            ? renderComposeShell({
+                entries: [],
+                showQueue: false,
+                showEnqueue: false,
+                tone: 'note',
+                generated: notesShownGenerated,
+                selectionCount: scopeNotes.length,
+                manual: notesShownManual,
+                manualFrom: notesShownManualFrom,
+                label: translate('note.review.title'),
+                placeholder: translate(
+                  scopeNotes.length > 0
+                    ? 'note.review.placeholder'
+                    : notesMode === 'single' ? 'note.review.singleIdle' : 'note.review.placeholderIdle',
+                ),
+                rows: 3,
                 sessionId: activeSessionId,
-                selectedNotes,
-                sentNotes: reviewSelection.sent,
-                parkedNotes: reviewSelection.parked,
-                immediateIds: reviewSelection.immediateIds,
-                count: selectedNotes.length,
-                total: notesList.length,
-                open: reviewOpen,
-                version: reviewVersion,
-                height: reviewResize.height,
-                cardRef: reviewResize.cardRef,
-                onResizeStart: reviewResize.startResize,
-                onResizeBy: reviewResize.resizeBy,
-                onResizeReset: reviewResize.reset,
-                onExpand: openReview,
-                onStart: startReview,
-                processing: reviewOpen && reviewProcessing,
-                onSelectAll: () => selectAllNotes(activeSessionId),
-                onClearSelection: () => clearNoteSelection(activeSessionId, notesList.map((note) => note.id)),
-                onCollapse: () => { setReviewOpen(false); setReviewProcessing(false); },
-                onSend: queueReview,
-                onSavePrompt: saveReviewPrompt,
-                onPark: parkReviewTodos,
+                countText: (n, m) => notesMode === 'single'
+                  ? translate('note.review.singleFoot', { m })
+                  : translate('summary.foot', { n, m }),
+                images: composeImages,
+                attachedImages: imagesForNotes(scopeNotes),
+                onImages: setComposeImages,
+                onOpenImage: openImage,
+                onEdit: (value, from) => {
+                  setNotesShownManual(value);
+                  setNotesShownManualFrom((prev) => (prev == null ? from : prev));
+                },
+                onReset: resetNotesDraft,
+                onSend: sendNotesDraft,
+                onSave: saveNotesPrompt,
+                noteAction: notesMode === 'single'
+                  ? h('button', {
+                      type: 'button',
+                      className: 'pp-compose-chip pp-mode-entry pp-mode-note' + (pickingHere ? ' is-active' : ''),
+                      'aria-pressed': pickingHere ? 'true' : 'false',
+                      title: translate(pickingHere ? 'note.pick.stop' : 'note.pick.pageHint'),
+                      onClick: () => {
+                        if (pickingHere) {
+                          notePickActions.stop();
+                          return;
+                        }
+                        setSettingsOpen(false);
+                        notePickActions.start(activeSessionId, 'page');
+                      },
+                    },
+                    icon('pickRun'),
+                    translate(pickingHere ? 'note.pick.stop' : 'note.pick.page'),
+                  )
+                  : null,
+                onError: (text) => flash({ kind: 'error', text }),
               })
             : null,
           !settingsOpen && scope !== 'notes'
@@ -5800,27 +6353,28 @@ window.__ModuleLoader__.load({
                 modes: summaryModes,
                 selectionCount: selectedCount,
                 busy: releaseInfo.active,
-                note: composeNote,
-                noteOpen: composeNoteOpen,
+                queueOpen,
+                onToggleQueue: () => setQueueOpen((open) => !open),
                 manual: composeManual,
                 manualFrom: composeManualFrom,
+                images: composeImages,
+                attachedImages: imagesForItems(summaryEntries),
+                onImages: setComposeImages,
                 editing: trayEditing,
                 setEditing: setTrayEditing,
                 onSaveEdit: saveTrayEdit,
-                onNote: setComposeNote,
-                onToggleNote: () => setComposeNoteOpen((open) => !open),
                 onEdit: (value, from) => {
                   setComposeManual(value);
                   setComposeManualFrom((prev) => (prev == null ? from : prev));
                 },
                 onReset: () => { setComposeManual(null); setComposeManualFrom(null); },
-                workspaceName: scope === 'global' || activeMode === 'global' ? workspaceNameOf(workspaceList, currentWorkspaceId) : '',
+                workspaceName: workspaceNameOf(workspaceList, currentWorkspaceId),
                 workspaceShort: scope === 'global' || activeMode === 'global' ? workspaceShortOf(workspaceList, currentWorkspaceId) : '',
                 sessionId: activeSessionId,
                 onPasteImages: pasteTrayImages,
                 onSend: confirmSummary,
                 onQueue: queueComposerText,
-                onSave: saveSummaryPrompt,
+                onSave: (value, images) => saveSummaryPrompt(value, images),
                 onRelease: () => sendToComposer({ type: 'release' }, translate('status.releaseSent')),
                 onClearQueue: () => setConfirmClear(true),
                 onRemove: setPendingRemove,
@@ -5828,7 +6382,7 @@ window.__ModuleLoader__.load({
                 onError: (text) => flash({ kind: 'error', text }),
               })
             : null,
-          h(ImageLightbox, { preview, onClose: closeImage }),
+          h(ImageLightbox, { preview, onClose: closeImage, onPrev: prevImage, onNext: nextImage }),
         ),
         renderReleaseOverlay({ state: releaseInfo, onStop: () => bridge.request({ type: 'stop' }) }),
       );
@@ -5858,6 +6412,7 @@ window.__ModuleLoader__.load({
       useLocaleTick();
       const state = usePoolState();
       const settings = normalizeSettings(state.settings);
+      const [resetAsk, setResetAsk] = useState(false);
       const [section, setSection] = useState('notes');
       const [tabBarRef, tabIndicator] = useTabIndicator(section, section === 'notes' ? 'notes' : 'accent');
       const [seedKeepEdited, setSeedKeepEdited] = useState(true);
@@ -5919,13 +6474,16 @@ window.__ModuleLoader__.load({
                 )
               : null,
             h('div', { className: 'pp-set-title' }, translate('settings.title')),
-            h('div', { className: 'pp-hint' }, translate('settings.desc')),
           ),
+          h('div', { className: 'pp-hint' }, translate('settings.desc')),
         ),
         h(
           'div',
-          {
-            className: 'pp-bar pp-set-tabs',
+          { className: 'pp-set-tabs-row' },
+          h(
+            'div',
+            {
+              className: 'pp-bar pp-set-tabs',
             ref: tabBarRef,
             style: { padding: '0 0 10px' },
             role: 'tablist',
@@ -5970,6 +6528,32 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pp-tab-icon', 'aria-hidden': true }, icon('prompt')),
             translate('settings.tab.prompts'),
           ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pp-tab',
+              role: 'tab',
+              'aria-selected': section === 'shared' ? 'true' : 'false',
+              tabIndex: section === 'shared' ? 0 : -1,
+              'data-active': section === 'shared' ? 'true' : 'false',
+              'data-scope': 'shared',
+              onClick: () => setSection('shared'),
+            },
+            h('span', { className: 'pp-tab-icon', 'aria-hidden': true }, icon('layers')),
+            translate('settings.tab.shared'),
+          ),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pp-mini pp-set-reset',
+              title: translate('settings.resetHint'),
+              onClick: () => setResetAsk(true),
+            },
+            translate('settings.reset'),
+          ),
         ),
         h(
           'div',
@@ -5977,9 +6561,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'pp-hint' }, translate('settings.notesIntro')),
           check('noteKeepAfterInsert', 'settings.notesKeepInsert', 'settings.notesKeepInsertHint'),
           h('div', { className: 'pp-set-divider' }),
-          check('noteKeepAfterReview', 'settings.notesKeepReview', 'settings.notesKeepReviewHint'),
-          h('div', { className: 'pp-set-divider' }),
           check('noteKeepAfterStore', 'settings.notesKeepStore', 'settings.notesKeepStoreHint'),
+          h('div', { className: 'pp-set-divider' }),
+          check('noteKeepAfterReview', 'settings.notesKeepReview', 'settings.notesKeepReviewHint'),
         ),
         h(
           'div',
@@ -5991,7 +6575,7 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'pp-set-group pp-set-card', style: { display: section === 'prompts' ? '' : 'none' } },
+          { className: 'pp-set-group pp-set-card', style: { display: section === 'shared' ? '' : 'none' } },
           // The reset belongs to the family it acts on, so it sits on the
           // heading line instead of drifting to the card's bottom edge.
           h(
@@ -6033,7 +6617,7 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'pp-set-group pp-set-card', style: { display: section === 'prompts' ? '' : 'none' } },
+          { className: 'pp-set-group pp-set-card', style: { display: section === 'shared' ? '' : 'none' } },
           h('div', { className: 'pp-set-label' }, translate('settings.table')),
           h(
             'div',
@@ -6118,12 +6702,21 @@ window.__ModuleLoader__.load({
         // what this plugin is and does, so the card carries only the credits.
         h(
           'div',
-          { className: 'pp-set-group pp-set-card pp-about' },
+          { className: 'pp-about-slot' },
+          h(
+            'div',
+            { className: 'pp-set-group pp-set-card pp-about' },
           h(
             'div',
             { className: 'pp-set-label' },
             translate('settings.about'),
-            h('span', { className: 'pp-about-version' }, 'v' + PLUGIN_VERSION),
+          ),
+          h('p', { className: 'pp-about-desc' }, translate('settings.aboutDesc')),
+          h(
+            'div',
+            { className: 'pp-about-row' },
+            h('span', { className: 'pp-about-key' }, translate('settings.aboutVersion')),
+            h('span', { className: 'pp-about-value' }, 'v' + PLUGIN_VERSION),
           ),
           h(
             'div',
@@ -6139,7 +6732,21 @@ window.__ModuleLoader__.load({
                 h('a', { className: 'pp-link', href: PLUGIN_REPO, target: '_blank', rel: 'noreferrer' }, PLUGIN_REPO.replace(/^https?:\/\//, '')),
               )
             : null,
+          ),
         ),
+        resetAsk
+          ? h(ConfirmModal, {
+            label: translate('settings.resetTitle'),
+            text: translate('settings.resetConfirm'),
+            cancelText: translate('row.cancel'),
+            confirmText: translate('settings.reset'),
+            onCancel: () => setResetAsk(false),
+            onConfirm: () => {
+              poolActions.resetSettings();
+              setResetAsk(false);
+            },
+          })
+          : null,
         seedConfirm
           ? h(SeedResetConfirm, {
               removed: seedRemoveCount,
@@ -6854,7 +7461,7 @@ window.__ModuleLoader__.load({
       if (document.querySelector('style[data-pp-toast]')) return;
       const style = document.createElement('style');
       style.setAttribute('data-pp-toast', '');
-      style.textContent = '.pp-toast{position:fixed;left:50%;bottom:30px;z-index:2147483000;max-width:min(520px,calc(100vw - 32px));padding:7px 13px;border-radius:8px;background:rgba(24,24,26,.94);color:#fff;font-size:12px;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;transform:translate(-50%,8px);transition:opacity .16s ease,transform .16s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-toast[data-show="true"]{opacity:1;transform:translate(-50%,0)}.pp-toast[data-kind="error"]{background:rgba(160,38,38,.95)}.pp-toast[data-action="true"]{pointer-events:auto}.pp-toast-action{margin-left:9px;padding:0;border:0;background:none;color:#d8f36a;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.pp-toast-action:hover{color:#eaffa8}';
+      style.textContent = '.pp-toast{position:fixed;left:50%;bottom:30px;z-index:2147483000;max-width:min(520px,calc(100vw - 32px));padding:7px 13px;border-radius:8px;background:rgba(24,24,26,.94);color:#fff;font-size:12px;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;transform:translate(-50%,8px);transition:opacity .16s ease,transform .16s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-toast[data-show="true"]{opacity:1;transform:translate(-50%,0)}.pp-toast[data-kind="error"]{background:rgba(160,38,38,.95)}.pp-toast[data-action="true"]{pointer-events:auto}.pp-toast-action{margin-left:9px;padding:0;border:0;background:none;color:#c8fa42;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.pp-toast-action:hover{color:#e8ff9a}';
       document.head.appendChild(style);
     }
     function hideToast() {
@@ -6926,14 +7533,6 @@ window.__ModuleLoader__.load({
       if (typeof window === 'undefined') return createStore(empty);
       if (!window.__dshPromptPoolNoteSelectionV1) window.__dshPromptPoolNoteSelectionV1 = createStore(empty);
       return window.__dshPromptPoolNoteSelectionV1;
-    })();
-
-    /** Per-note review choices; selection itself lives in noteSelection. */
-    const noteReview = (() => {
-      const empty = { sessionId: '', immediate: {}, todoMode: {} };
-      if (typeof window === 'undefined') return createStore(empty);
-      if (!window.__dshPromptPoolNoteReviewV1) window.__dshPromptPoolNoteReviewV1 = createStore(empty);
-      return window.__dshPromptPoolNoteReviewV1;
     })();
 
     /**
@@ -7051,7 +7650,6 @@ window.__ModuleLoader__.load({
     const useNoteStatus = () => useSyncExternalStore(noteStatus.subscribe, noteStatus.get, noteStatus.get);
     const useNotePick = () => useSyncExternalStore(notePick.subscribe, notePick.get, notePick.get);
     const useNoteSelection = () => useSyncExternalStore(noteSelection.subscribe, noteSelection.get, noteSelection.get);
-    const useNoteReview = () => useSyncExternalStore(noteReview.subscribe, noteReview.get, noteReview.get);
 
     /** One line of quote text for a row, a pin tooltip or the composed reply. */
     function noteQuoteText(quote, limit) {
@@ -7163,13 +7761,6 @@ window.__ModuleLoader__.load({
       supplement: 'note.review.group.supplement',
       todo: 'note.review.group.todo',
     };
-    /** Kinds that can be authorized to implement from the review card. */
-    const REVIEW_IMMEDIATE_LABELS = {
-      comment: 'note.review.immediate.comment',
-      agree: 'note.review.immediate.agree',
-      idea: 'note.review.immediate.idea',
-      disagree: 'note.review.immediate.disagree',
-    };
     /** The conclusion written into the prompt for each authorized kind. */
     const REVIEW_IMMEDIATE_MARKERS = {
       comment: 'note.review.immediateMark.comment',
@@ -7178,16 +7769,20 @@ window.__ModuleLoader__.load({
       disagree: 'note.review.immediateMark.disagree',
       todo: 'note.review.immediateMark.todo',
     };
-    let batchSequence = 0;
 
-    /** The workspace group as the parking place for unexecuted to-dos. */
-    function reviewTodoGroup(currentWorkspaceId, workspaces) {
-      const list = Array.isArray(workspaces) ? workspaces : [];
-      if (currentWorkspaceId && list.some((entry) => entry && entry.workspaceId === currentWorkspaceId)) {
-        return 'workspace:' + currentWorkspaceId;
-      }
-      return BUILTIN_GROUP.note;
+    /**
+     * One annotation inserted on its own: the same 【原文】/【批注】 block a
+     * filed prompt uses, whole passage included, plus the immediate marker when
+     * that row is routed to execute. A single row is not a batch, so it never
+     * carries the 【汇总批注】 heading or the per-kind response contract.
+     */
+    function composeSingleNotePrompt(note, mode) {
+      const block = composeNoteBlock(note, 0);
+      if (mode !== 'execute') return block;
+      const marker = REVIEW_IMMEDIATE_MARKERS[note.kind];
+      return marker ? `${block}\n\n${translate(marker)}` : block;
     }
+    let batchSequence = 0;
 
     /** A readable batch id; the sequence keeps two batches in one second apart. */
     function newBatchId(now) {
@@ -7239,49 +7834,45 @@ window.__ModuleLoader__.load({
       return lines.join('\n').trim();
     }
 
-    /** Split the checked notes into one sent batch and the parked to-dos. */
-    function reviewSplit(notes, state) {
-      const sent = [];
-      const parked = [];
-      const immediateIds = [];
-      for (const note of Array.isArray(notes) ? notes : []) {
-        const immediate = noteReviewImmediate(state, note);
-        if (note.kind === 'todo' && !immediate) {
-          parked.push(note);
-        } else {
-          sent.push(note);
-          if (immediate) immediateIds.push(note.id);
-        }
-      }
-      return { sent, parked, immediateIds };
+    /** The route chosen for one annotation; anything but 'execute' plans first. */
+    function annotationMode(state, sessionId, noteId) {
+      const id = String(sessionId || '');
+      if (!state || state.sessionId !== id || !state.items) return 'plan';
+      return state.items[noteId] === 'execute' ? 'execute' : 'plan';
     }
 
-    /** Record the batch, then take its processed notes out unless they are kept. */
-    function commitReviewBatch(review) {
+    /** Set one annotation's route; 'plan' is the default and drops the entry. */
+    function setAnnotationMode(state, sessionId, noteId, mode) {
+      const id = String(sessionId || '');
+      const items = { ...(state && state.sessionId === id && state.items ? state.items : {}) };
+      if (mode === 'execute') items[noteId] = 'execute';
+      else delete items[noteId];
+      return { sessionId: id, items };
+    }
+
+    /** Record the sent batch, then take its annotations out unless they are kept. */
+    function commitAnnotationBatch(batch) {
+      const noteIds = Array.isArray(batch.noteIds) ? batch.noteIds : [];
       const now = Date.now();
-      const record = batchesActions.add({
-        id: review.batchId,
-        sessionId: review.sessionId,
-        noteIds: review.noteIds,
-        parkedIds: Array.isArray(review.parkedIds) ? review.parkedIds : [],
-        immediateIds: Array.isArray(review.immediateIds) ? review.immediateIds : [],
+      batchesActions.add({
+        id: newBatchId(now),
+        sessionId: batch.sessionId,
+        noteIds,
+        immediateIds: Array.isArray(batch.immediateIds) ? batch.immediateIds : [],
         mode: 'review',
-        text: review.text,
+        text: batch.text,
         // The bytes live in IndexedDB; keep only their identity in the batch log.
-        images: normalizeImages(review.images, Number.MAX_SAFE_INTEGER).map((image) => ({ ...image, thumb: '' })),
-        createdAt: review.createdAt || now,
+        images: normalizeImages(batch.images, Number.MAX_SAFE_INTEGER).map((image) => ({ ...image, thumb: '' })),
+        createdAt: now,
         queuedAt: now,
         state: 'queued',
       });
-      // A sent summary has always taken its marks with it; keeping them is the
+      // A sent batch has always taken its marks with it; keeping them is the
       // opt-in, so the batch log records what was sent either way.
-      const keep = normalizeSettings(pool.get().settings).noteKeepAfterReview === true;
-      if (!keep) {
-        notesActions.removeMany(review.noteIds);
-        deselectNotes(review.sessionId, review.noteIds);
-        resetNoteReview(review.sessionId, review.noteIds);
+      if (normalizeSettings(pool.get().settings).noteKeepAfterReview !== true) {
+        notesActions.removeMany(noteIds);
       }
-      return record;
+      deselectNotes(batch.sessionId, noteIds);
     }
 
     /** The selection for one session; another session starts with everything checked. */
@@ -7321,59 +7912,6 @@ window.__ModuleLoader__.load({
     function clearNoteSelection(sessionId, noteIds) {
       const ids = Array.isArray(noteIds) ? noteIds.map(String) : [];
       noteSelection.set({ sessionId: String(sessionId || ''), excluded: [...new Set(ids)] });
-    }
-
-    /** The review choices for one session; another session starts neutral. */
-    function reviewForSession(state, sessionId) {
-      const id = String(sessionId || '');
-      return state && state.sessionId === id ? state : { sessionId: id, immediate: {}, todoMode: {} };
-    }
-
-    /** Whether a note is marked for immediate execution in this review. */
-    function noteReviewImmediate(state, note) {
-      if (!note || !note.id) return false;
-      const current = reviewForSession(state, note.sessionId || '');
-      if (note.kind === 'todo') return current.todoMode[note.id] === 'execute';
-      return Boolean(current.immediate[note.id] && REVIEW_IMMEDIATE_LABELS[note.kind]);
-    }
-
-    /** Toggle the immediate marker for a non-to-do note. */
-    function setReviewImmediate(sessionId, note) {
-      if (!note || !note.id || note.kind === 'todo' || !REVIEW_IMMEDIATE_LABELS[note.kind]) return;
-      const id = String(sessionId || note.sessionId || '');
-      const current = reviewForSession(noteReview.get(), id);
-      noteReview.set({
-        ...current,
-        sessionId: id,
-        immediate: { ...current.immediate, [note.id]: !current.immediate[note.id] },
-      });
-    }
-
-    /** Choose the to-do route for this review: execute now or save as a prompt. */
-    function setReviewTodoMode(sessionId, note, mode) {
-      if (!note || !note.id || note.kind !== 'todo') return;
-      const id = String(sessionId || note.sessionId || '');
-      const current = reviewForSession(noteReview.get(), id);
-      noteReview.set({
-        ...current,
-        sessionId: id,
-        todoMode: { ...current.todoMode, [note.id]: mode === 'execute' ? 'execute' : 'prompt' },
-      });
-    }
-
-    /** Drop review choices for notes that left the list in one batch. */
-    function resetNoteReview(sessionId, noteIds) {
-      const ids = Array.isArray(noteIds) ? noteIds.map(String) : [];
-      if (ids.length === 0) return;
-      const id = String(sessionId || '');
-      const current = reviewForSession(noteReview.get(), id);
-      const immediate = { ...current.immediate };
-      const todoMode = { ...current.todoMode };
-      for (const noteId of ids) {
-        delete immediate[noteId];
-        delete todoMode[noteId];
-      }
-      noteReview.set({ ...current, sessionId: id, immediate, todoMode });
     }
 
     /** Uncheck a batch after it went into the session queue. */
@@ -7897,7 +8435,7 @@ window.__ModuleLoader__.load({
       const [body, setBody] = useState(draft.body || '');
       const [group, setGroup] = useState(draft.defaultGroup || (draft.choices[0] && draft.choices[0].value) || BUILTIN_GROUP.note);
       const [images, setImages] = useState(normalizeImages(draft.images));
-      const { preview, openImage, closeImage } = useImagePreview();
+      const { preview, openImage, closeImage, prevImage, nextImage } = useImagePreview();
 
       const close = () => props.onClose();
       const save = () => {
@@ -7996,7 +8534,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'pp-note-btn pp-note-btn-primary', onClick: save }, translate('row.save')),
           ),
         ),
-        h(ImageLightbox, { preview, onClose: closeImage }),
+        h(ImageLightbox, { preview, onClose: closeImage, onPrev: prevImage, onNext: nextImage }),
       );
     }
 
@@ -8129,8 +8667,11 @@ window.__ModuleLoader__.load({
         };
         const onDown = (event) => {
           // The bubble is the editor now: its clicks belong to the editor, not
-          // to the picker, and must never end picking or be cancelled here.
-          if (closestOf(event.target, '.pp-note-layer')) return;
+          // to the picker, and must never end picking or be cancelled here. The
+          // same goes for the plugin's own surfaces — the page, the panel, the
+          // field chip that ends picking — none of them is the transcript, so a
+          // press there must not stop the pick before its click handler runs.
+          if (closestOf(event.target, '.pp-pick-bar, .pp-page, .pp-panel, .pp-note-layer, .pp-modal')) return;
           const flow = flowFor(event.target);
           if (event.button === 2) {
             if (!flow) {
@@ -8268,7 +8809,7 @@ window.__ModuleLoader__.load({
       const [missing, setMissing] = useState(false);
       const [anchorPoint, setAnchorPoint] = useState(null);
       const [images, setImages] = useState([]);
-      const { preview, openImage, closeImage } = useImagePreview();
+      const { preview, openImage, closeImage, prevImage, nextImage } = useImagePreview();
       const bubbleRef = useRef(null);
       const frameRef = useRef(0);
       const sessionId = view.sessionId;
@@ -8773,6 +9314,15 @@ window.__ModuleLoader__.load({
             updatedAt: Date.now(),
           });
         }
+        // The first saved annotation tells the other way in once: select a
+        // passage, right-click, and the editor opens without leaving the reply.
+        // Seeing a note saved also retires the list's tip: either the empty-state
+        // card or this toast has already explained the right-click route.
+        if (pool.settings.noteCoachPick !== true) {
+          poolActions.setSetting('noteCoachPick', true);
+          if (pool.settings.noteCoachSeen !== true) poolActions.setSetting('noteCoachSeen', true);
+          showToast(translate('note.coach.toast'), 'ok');
+        }
         setEditing(null);
         setBody('');
         setImages([]);
@@ -9026,7 +9576,7 @@ window.__ModuleLoader__.load({
               onClose: closeNoteSave,
             })
           : null,
-        h(ImageLightbox, { key: 'lightbox', preview, onClose: closeImage }),
+        h(ImageLightbox, { key: 'lightbox', preview, onClose: closeImage, onPrev: prevImage, onNext: nextImage }),
       );
     }
 
@@ -9044,10 +9594,12 @@ window.__ModuleLoader__.load({
       const workspaceList = Array.isArray(props.workspaces) ? props.workspaces : [];
       const currentWorkspaceId = typeof props.currentWorkspaceId === 'string' ? props.currentWorkspaceId : '';
       const filter = typeof props.filter === 'string' ? props.filter.trim().toLowerCase() : '';
+      // Single mode works one row at a time and keeps the row chrome; summary
+      // mode is a pure checkbox batch with no row actions of its own.
+      const single = props.mode === 'single';
+      const focusId = single && typeof props.focusId === 'string' ? props.focusId : '';
       const selection = useNoteSelection();
-      const reviewState = useNoteReview();
       const fresh = useNoteFresh();
-      const reviewMode = props.reviewMode === true;
       const freshRows = useRef(new Map());
       const [editId, setEditId] = useState('');
       const [editBody, setEditBody] = useState('');
@@ -9055,8 +9607,13 @@ window.__ModuleLoader__.load({
       const [editImages, setEditImages] = useState([]);
       const [pendingSwitch, setPendingSwitch] = useState(null);
       const [pendingDelete, setPendingDelete] = useState('');
-      const immediateFor = (note) => noteReviewImmediate(reviewState, note);
-      const { preview, openImage, closeImage } = useImagePreview();
+      // The per-note route lives with the page that owns the composer bar: the
+      // list only reports the change, so both tabs share one rule.
+      const modeOf = (note) => ((props.modes && props.modes[note.id]) === 'execute' ? 'execute' : 'plan');
+      const setModeOf = (note, mode) => {
+        if (typeof props.onMode === 'function') props.onMode(note, mode);
+      };
+      const { preview, openImage, closeImage, prevImage, nextImage } = useImagePreview();
       const picked = notesForSelection(list, sessionId, selection);
       const matches = (note) => note.id === editId
         || !filter
@@ -9087,16 +9644,6 @@ window.__ModuleLoader__.load({
       }, [fresh.id, fresh.token, sessionId]);
 
       const flash = (text, kind, undo) => showToast(text, kind, undo);
-      const keepInserted = normalizeSettings(props.settings).noteKeepAfterInsert !== false;
-      /** An inserted mark leaves the list unless the user keeps them; Undo puts it back. */
-      const retireInserted = (used) => {
-        if (keepInserted) return 0;
-        const gone = (Array.isArray(used) ? used : []).filter((note) => note && note.id);
-        if (gone.length === 0) return 0;
-        notesActions.removeMany(gone.map((note) => note.id));
-        flash(translate('note.insertedAndRemoved'), 'info', () => notesActions.restore(gone));
-        return gone.length;
-      };
 
       const closeEdit = () => {
         setEditId('');
@@ -9105,7 +9652,7 @@ window.__ModuleLoader__.load({
         setEditImages([]);
       };
       const beginEdit = (note) => {
-        if (reviewMode || !note) return;
+        if (!note) return;
         setEditId(note.id);
         setEditBody(note.body || '');
         setEditKind(noteKind(note.kind).id);
@@ -9137,7 +9684,7 @@ window.__ModuleLoader__.load({
 
       /** Opening another annotation must not silently drop the current edit. */
       const requestBeginEdit = (note) => {
-        if (reviewMode || !note) return;
+        if (!note) return;
         if (editId === note.id) return;
         if (editId) {
           const current = list.find((entry) => entry.id === editId);
@@ -9164,24 +9711,6 @@ window.__ModuleLoader__.load({
         }
         const fresh = list.find((entry) => entry.id === target.id);
         if (fresh) beginEdit(fresh);
-      };
-
-      const compose = () => {
-        if (picked.length === 0) {
-          flash(translate('note.noneSelected'), 'error');
-          return;
-        }
-        let ok = false;
-        try {
-          ok = props.onCompose(picked) === true;
-        } catch (_error) {
-          ok = false;
-        }
-        if (!ok) {
-          flash(translate('note.insertFailed'), 'error');
-          return;
-        }
-        if (retireInserted(picked) === 0) flash(translate('note.inserted'), 'ok');
       };
 
       const labelOfGroup = (group) => {
@@ -9240,6 +9769,10 @@ window.__ModuleLoader__.load({
         });
         if (normalizeSettings(props.settings).noteKeepAfterStore === false) {
           notesActions.removeMany(chosen.map((note) => note.id));
+        } else {
+          for (const note of chosen) {
+            notesActions.patch(note.id, { promotedGroup: group, promotedAt: Date.now() });
+          }
         }
         flash(translate('note.composeStored', { group: labelOfGroup(group) }), 'ok');
       };
@@ -9306,7 +9839,7 @@ window.__ModuleLoader__.load({
         noteFocus.set({ id: note.id, token: Date.now(), edit: false });
       };
 
-      /** Insert one note (as a one-line prompt) into the composer. */
+      /** Insert one note (as a one-line prompt) into the composer bar. */
       const insertNote = (note) => {
         let ok = false;
         try {
@@ -9318,49 +9851,114 @@ window.__ModuleLoader__.load({
           flash(translate('note.insertFailed'), 'error');
           return;
         }
-        if (retireInserted([note]) === 0) flash(translate('note.inserted'), 'ok');
+        flash(translate('note.inserted'), 'ok');
       };
 
+      const showModeToggle = props.modeToggle !== false;
+      // Without the mode buttons, the head has nothing to show on the page —
+      // render it only when the reset row is actually needed.
+      const canReset = list.some((note) => (note.dx || 0) !== 0 || (note.dy || 0) !== 0);
       return h(
         'div',
         { className: 'pp-notes pp-notes-embedded' },
         h('style', { key: 'css' }, NOTES_CSS),
-        props.hideActions !== true || list.some((note) => (note.dx || 0) !== 0 || (note.dy || 0) !== 0)
+        showModeToggle || canReset
+          ? h(
+          'div',
+          { className: 'pp-notes-head' },
+          showModeToggle
+            ? (single
+              ? h(
+                  'button',
+                  {
+                    key: 'multi',
+                    type: 'button',
+                    className: 'pp-note-link pp-note-multi',
+                    'data-active': 'false',
+                    'aria-pressed': 'false',
+                    title: translate('note.review.multiSelectHint'),
+                    onClick: () => {
+                      if (typeof props.onViewMode === 'function') props.onViewMode('summary');
+                    },
+                  },
+                  translate('note.review.multiSelect'),
+                )
+              : [
+                  h(
+                    'button',
+                    {
+                      key: 'exit',
+                      type: 'button',
+                      className: 'pp-note-link pp-note-multi',
+                      'data-active': 'true',
+                      'aria-pressed': 'true',
+                      title: translate('note.review.multiSelectActive'),
+                      onClick: () => {
+                        if (typeof props.onViewMode === 'function') props.onViewMode('single');
+                      },
+                    },
+                    translate('note.review.exitMulti'),
+                  ),
+                  h(
+                    'button',
+                    { key: 'all', type: 'button', className: 'pp-note-link', onClick: () => selectAllNotes(sessionId) },
+                    translate('note.review.selectAll'),
+                  ),
+                  h(
+                    'button',
+                    {
+                      key: 'none',
+                      type: 'button',
+                      className: 'pp-note-link',
+                      disabled: picked.length === 0,
+                      onClick: () => clearNoteSelection(sessionId, list.map((note) => note.id)),
+                    },
+                    translate('note.review.clearAll'),
+                  ),
+                ])
+            : null,
+          h('span', { className: 'pp-notes-grow' }),
+          typeof props.onClearAll === 'function'
+            ? h(
+                'button',
+                {
+                  key: 'clear-all',
+                  type: 'button',
+                  className: 'pp-icon pp-list-clear',
+                  title: translate('list.clearNotesTitle'),
+                  'aria-label': translate('list.clearNotesTitle'),
+                  onClick: props.onClearAll,
+                },
+                icon('trash'),
+              )
+            : null,
+          canReset
+            ? h(
+                'button',
+                { key: 'reset', type: 'button', className: 'pp-note-link', onClick: () => notesActions.resetPositions(sessionId) },
+                translate('note.reset'),
+              )
+            : null,
+        )
+          : null,
+        props.coach
           ? h(
               'div',
-              { className: 'pp-notes-head' },
-              h('span', { className: 'pp-notes-grow' }),
-              props.hideActions !== true
-                ? [
-                    h(
-                      'button',
-                      {
-                        key: 'compose-store',
-                        type: 'button',
-                        className: 'pp-note-btn pp-note-btn-primary',
-                        title: picked.length > 0 ? translate('note.composeStoreHint') : translate('note.noneSelected'),
-                        disabled: picked.length === 0,
-                        onClick: (event) => openPrompt({ kind: 'reply', notes: picked }, event),
-                      },
-                      translate('note.composeStore'),
-                    ),
-                    h('button', {
-                      key: 'compose',
-                      type: 'button',
-                      className: 'pp-note-btn',
-                      title: picked.length > 0 ? translate('note.composeHint') : translate('note.noneSelected'),
-                      disabled: picked.length === 0,
-                      onClick: compose,
-                    }, translate('note.compose')),
-                  ]
-                : null,
-              list.some((note) => (note.dx || 0) !== 0 || (note.dy || 0) !== 0)
-                ? h(
-                    'button',
-                    { key: 'reset', type: 'button', className: 'pp-note-link', onClick: () => notesActions.resetPositions(sessionId) },
-                    translate('note.reset'),
-                  )
-                : null,
+              { key: 'coach', className: 'pp-notes-coach' },
+              h('span', { key: 'icon', className: 'pp-notes-coach-icon', 'aria-hidden': true }, icon('pick')),
+              h('span', { key: 'text', className: 'pp-notes-coach-text' }, translate('note.coach.banner')),
+              h(
+                'button',
+                {
+                  key: 'ok',
+                  type: 'button',
+                  className: 'pp-note-link',
+                  onClick: () => {
+                    if (typeof props.onCoachDone === 'function') props.onCoachDone();
+                  },
+                },
+                translate('note.coach.dismiss'),
+              ),
             )
           : null,
         h(
@@ -9368,7 +9966,7 @@ window.__ModuleLoader__.load({
           { className: 'pp-notes-list' },
           list.map((note) => {
             if (!matches(note)) return null;
-            const editing = !reviewMode && editId === note.id;
+            const editing = editId === note.id;
             const meta = noteKind(editing ? editKind : note.kind);
             const isFresh = fresh.id === note.id
               && (!fresh.sessionId || fresh.sessionId === sessionId)
@@ -9386,17 +9984,21 @@ window.__ModuleLoader__.load({
                 'data-promoted': note.promotedGroup ? 'true' : undefined,
                 'data-editing': editing ? 'true' : undefined,
                 'data-fresh': isFresh ? 'true' : undefined,
+                'data-batch': single ? undefined : 'true',
               },
-              reviewMode
-                ? h('input', {
+              single
+                ? null
+                : h('input', {
                     type: 'checkbox',
-                    className: 'pp-note-check pp-notes-review-check',
+                    className: 'pp-note-check',
                     checked: noteSelected(selection, sessionId, note.id),
                     'aria-label': translate('note.review.select'),
                     onChange: () => toggleNoteSelected(sessionId, note.id),
-                  })
-                : null,
-              editing
+                  }),
+              // The locate control comes first in single mode, then the kind
+              // badge: the badge sits against the content it marks, not out at
+              // the row's edge next to the checkbox.
+              editing || !single
                 ? null
                 : h(RowActionIcon, {
                     name: 'locate',
@@ -9404,6 +10006,14 @@ window.__ModuleLoader__.load({
                     onClick: () => locate(note),
                   }),
               h(
+                'span',
+                { className: 'pp-row-type' },
+                h(TypeMark, { name: meta.icon, title: translate(meta.label), tone: meta.color }),
+              ),
+              h(
+                'div',
+                { className: 'pp-notes-content' },
+                h(
                 'div',
                 { className: 'pp-notes-main' },
                 editing
@@ -9411,11 +10021,6 @@ window.__ModuleLoader__.load({
                   : h(
                       'div',
                       { className: 'pp-notes-quote', title: note.quote },
-                      h(TypeMark, {
-                        name: meta.icon,
-                        title: translate(meta.label),
-                        tone: meta.color,
-                      }),
                       h('span', { className: 'pp-notes-quote-text' }, noteQuoteText(note.quote)),
                       isFresh ? h('span', { className: 'pp-notes-fresh' }, translate('note.justAdded')) : null,
                       note.promotedGroup
@@ -9525,98 +10130,123 @@ window.__ModuleLoader__.load({
                     )
                   : h('div', {
                       className: 'pp-notes-text',
-                      'data-editable': reviewMode ? undefined : 'true',
+                      'data-editable': single ? 'true' : undefined,
                       'data-empty': !note.body ? 'true' : undefined,
-                      title: reviewMode ? undefined : translate('note.edit'),
-                      onClick: reviewMode ? undefined : () => requestBeginEdit(note),
+                      title: single ? translate('note.edit') : undefined,
+                      onClick: single ? () => requestBeginEdit(note) : undefined,
                     }, note.body || translate('note.emptyBody')),
-                !editing && note.images && note.images.length > 0
-                  ? h(ImageStrip, { images: note.images, compact: true, max: 4, onOpen: openImage })
-                  : null,
-                reviewMode && note.kind === 'todo'
+                // Single mode routes the one note it is working on, right
+                // under its words; the multi-select batch routes rows in the
+                // action slot instead (below), where a tick never reflows.
+                !editing && single && focusId === note.id
                   ? h(
                       'div',
-                      { className: 'pp-review-todo-choice pp-notes-review-todo', role: 'radiogroup', 'aria-label': translate('note.kind.todo') },
+                      { className: 'pp-review-exec pp-notes-review-exec', role: 'radiogroup', 'aria-label': translate('note.review.route') },
                       h(
                         'label',
-                        { className: 'pp-review-todo-option', 'data-active': immediateFor(note) ? 'true' : 'false' },
+                        { className: 'pp-review-exec-option', 'data-active': modeOf(note) === 'execute' ? 'false' : 'true' },
                         h('input', {
                           type: 'radio',
-                          name: 'pp-note-review-todo-' + note.id,
-                          value: 'execute',
-                          checked: immediateFor(note),
-                          onChange: () => setReviewTodoMode(sessionId, note, 'execute'),
+                          name: 'pp-note-mode-' + note.id,
+                          value: 'plan',
+                          checked: modeOf(note) !== 'execute',
+                          onChange: () => setModeOf(note, 'plan'),
                         }),
-                        h('span', null, translate('note.review.todo.execute')),
+                        h('span', null, translate('note.review.plan')),
                       ),
                       h(
                         'label',
-                        { className: 'pp-review-todo-option', 'data-active': !immediateFor(note) ? 'true' : 'false' },
+                        { className: 'pp-review-exec-option', 'data-active': modeOf(note) === 'execute' ? 'true' : 'false' },
                         h('input', {
                           type: 'radio',
-                          name: 'pp-note-review-todo-' + note.id,
-                          value: 'prompt',
-                          checked: !immediateFor(note),
-                          onChange: () => setReviewTodoMode(sessionId, note, 'prompt'),
+                          name: 'pp-note-mode-' + note.id,
+                          value: 'execute',
+                          checked: modeOf(note) === 'execute',
+                          onChange: () => setModeOf(note, 'execute'),
                         }),
-                        h('span', null, translate('note.review.todo.prompt')),
+                        h('span', null, translate('note.review.execute')),
                       ),
                     )
-                  : reviewMode && REVIEW_IMMEDIATE_LABELS[note.kind]
-                    ? h(
-                        'div',
-                        { className: 'pp-review-exec pp-notes-review-exec', role: 'radiogroup', 'aria-label': translate('note.review.execute') },
-                        h(
-                          'label',
-                          { className: 'pp-review-exec-option', 'data-active': immediateFor(note) ? 'false' : 'true' },
-                          h('input', {
-                            type: 'radio',
-                            name: 'pp-note-review-exec-' + note.id,
-                            value: 'plan',
-                            checked: !immediateFor(note),
-                            onChange: () => { if (immediateFor(note)) setReviewImmediate(sessionId, note); },
-                          }),
-                          h('span', null, translate('note.review.plan')),
-                        ),
-                        h(
-                          'label',
-                          { className: 'pp-review-exec-option', 'data-active': immediateFor(note) ? 'true' : 'false', title: translate(REVIEW_IMMEDIATE_LABELS[note.kind]) },
-                          h('input', {
-                            type: 'radio',
-                            name: 'pp-note-review-exec-' + note.id,
-                            value: 'execute',
-                            checked: immediateFor(note),
-                            onChange: () => { if (!immediateFor(note)) setReviewImmediate(sessionId, note); },
-                          }),
-                          h('span', null, translate('note.review.execute')),
-                        ),
-                      )
-                    : null,
+                  : null,
               ),
-              reviewMode || editing
-                ? null
-                : h(
+              !editing && note.images && note.images.length > 0
+                ? h(
                     'div',
-                    { className: 'pp-row-actions' },
-                    h(RowActionIcon, { name: 'insert', label: translate('note.insert'), onClick: () => insertNote(note) }),
-                    h(RowActionIcon, { name: 'store', label: translate('note.store'), onClick: () => openPrompt({ kind: 'note', note }) }),
-                    h(RowActionIcon, { name: 'trash', label: translate('note.delete'), danger: true, onClick: () => setPendingDelete(note.id) }),
-                  ),
+                    { className: 'pp-notes-media' },
+                    h(ImageStrip, { images: note.images, compact: true, max: 3, onOpen: (image) => openImage(image, note.images) }),
+                  )
+                : null,
+              ),
+              h(
+                'div',
+                { className: single ? 'pp-row-actions' : 'pp-row-actions is-batch' },
+                // In multi-select the row's actions give way to its route
+                // pills; the slot keeps its width, so ticking a note swaps
+                // what sits on the right instead of adding a line.
+                !single && noteSelected(selection, sessionId, note.id) && !editing
+                  ? h(
+                      'div',
+                      { className: 'pp-review-exec pp-notes-review-exec', role: 'radiogroup', 'aria-label': translate('note.review.route') },
+                      h(
+                        'label',
+                        { className: 'pp-review-exec-option', 'data-active': modeOf(note) === 'execute' ? 'false' : 'true' },
+                        h('input', {
+                          type: 'radio',
+                          name: 'pp-note-mode-' + note.id,
+                          value: 'plan',
+                          checked: modeOf(note) !== 'execute',
+                          onChange: () => setModeOf(note, 'plan'),
+                        }),
+                        h('span', null, translate('note.review.plan')),
+                      ),
+                      h(
+                        'label',
+                        { className: 'pp-review-exec-option', 'data-active': modeOf(note) === 'execute' ? 'true' : 'false' },
+                        h('input', {
+                          type: 'radio',
+                          name: 'pp-note-mode-' + note.id,
+                          value: 'execute',
+                          checked: modeOf(note) === 'execute',
+                          onChange: () => setModeOf(note, 'execute'),
+                        }),
+                        h('span', null, translate('note.review.execute')),
+                      ),
+                    )
+                  : null,
+                single && !editing
+                  ? [
+                      h(RowActionIcon, { key: 'insert', name: 'insert', label: translate('note.insert'), onClick: () => insertNote(note) }),
+                      h(RowActionIcon, { key: 'store', name: 'store', label: translate('note.store'), onClick: () => openPrompt({ kind: 'note', note }) }),
+                      h(RowActionIcon, { key: 'edit', name: 'edit', label: translate('note.edit'), onClick: () => beginEdit(note) }),
+                      h(RowActionIcon, { key: 'trash', name: 'trash', label: translate('note.delete'), danger: true, onClick: () => setPendingDelete(note.id) }),
+                    ]
+                  : null,
+              ),
             );
           }),
         ),
         list.length === 0
-          ? h(EmptyState, { key: 'intro', iconName: 'annotation', className: 'pp-notes-empty', text: translate('note.emptyIntro') })
+          ? h(EmptyGuide, {
+            key: 'intro',
+            tone: 'note',
+            iconName: 'annotation',
+            title: translate('note.emptyTitle'),
+            rows: [
+              { icon: 'pick', text: translate('note.onboard.pick') },
+              { icon: 'pickRun', text: translate('note.onboard.batch') },
+            ],
+          })
           : filter && !list.some(matches)
             ? h(EmptyState, { key: 'empty', iconName: 'annotation', className: 'pp-notes-empty', text: translate('note.empty') })
             : null,
-        h(ImageLightbox, { key: 'lightbox', preview, onClose: closeImage }),
+        h(ImageLightbox, { key: 'lightbox', preview, onClose: closeImage, onPrev: prevImage, onNext: nextImage }),
         pendingDelete
           ? h(NoteDeleteConfirm, {
               key: 'delete',
               onCancel: () => setPendingDelete(''),
               onConfirm: () => {
                 notesActions.remove(pendingDelete);
+                if (typeof props.onNoteRemoved === 'function') props.onNoteRemoved(pendingDelete);
                 setPendingDelete('');
               },
             })
@@ -9635,381 +10265,6 @@ window.__ModuleLoader__.load({
     // anchor while the live selection still exists, then hand it to the menu.
     let pendingNoteAnchor = null;
 
-    /**
-     * The bottom review card: generate one prompt from the notes checked in the
-     * annotation tab, let the user edit it, then send or save it. The note list
-     * and its review controls live in the tab; this card is only the composer.
-     */
-    function ReviewPromptCard(props) {
-      useLocaleTick();
-      const sentNotes = Array.isArray(props.sentNotes) ? props.sentNotes : [];
-      const parkedNotes = Array.isArray(props.parkedNotes) ? props.parkedNotes : [];
-      const selectedNotes = Array.isArray(props.selectedNotes) ? props.selectedNotes : [];
-      const immediateIds = Array.isArray(props.immediateIds) ? props.immediateIds : [];
-      const totalCount = Number(props.totalCount) || 0;
-      const canSelectAll = totalCount > selectedNotes.length;
-      const canClear = selectedNotes.length > 0;
-      const processing = props.processing === true;
-      const [batchId] = useState(() => newBatchId());
-      const [draft, setDraft] = useState(null);
-      const [stale, setStale] = useState(false);
-      const [busy, setBusy] = useState(false);
-      const [error, setError] = useState('');
-      const images = imagesForNotes(sentNotes);
-      const generated = buildReviewPrompt(sentNotes, images, immediateIds);
-      const signature = sentNotes
-        .map((note) => note.id + ':' + note.kind + (immediateIds.indexOf(note.id) >= 0 ? '!' : ''))
-        .join('|');
-      const lastSignature = useRef(signature);
-      const lastGenerated = useRef(generated);
-      useEffect(() => {
-        if (lastSignature.current === signature) return;
-        const previous = lastGenerated.current;
-        lastSignature.current = signature;
-        lastGenerated.current = generated;
-        if (draft == null || draft === previous) {
-          setDraft(null);
-          setStale(false);
-        } else {
-          setStale(true);
-        }
-      }, [signature, generated, draft]);
-      const text = draft == null ? generated : draft;
-      const canSend = sentNotes.length > 0 && text.trim() !== '';
-      const canPark = sentNotes.length === 0 && parkedNotes.length > 0;
-      const payload = () => ({
-        batchId,
-        sessionId: props.sessionId,
-        text,
-        images,
-        noteIds: sentNotes.map((note) => note.id),
-        parkedIds: parkedNotes.map((note) => note.id),
-        immediateIds,
-      });
-      const submit = async (action) => {
-        if (busy || !action) return;
-        setBusy(true);
-        setError('');
-        try {
-          const result = await action(payload());
-          if (!result || result.ok !== true) {
-            setBusy(false);
-            setError((result && result.reason) || translate('note.review.failed', { reason: '?' }));
-          }
-        } catch (errorValue) {
-          setBusy(false);
-          setError(String((errorValue && errorValue.message) || errorValue));
-        }
-      };
-      const regenerate = () => {
-        setDraft(null);
-        setStale(false);
-        lastSignature.current = signature;
-        lastGenerated.current = generated;
-      };
-      return h(
-        'div',
-        { className: 'pp-notes pp-notes-embedded pp-review' },
-        h('style', { key: 'css' }, NOTES_CSS),
-        h(
-          'div',
-          { className: 'pp-review-top' },
-          h(
-            'div',
-            { className: 'pp-review-head' },
-            h('button', {
-              type: 'button',
-              className: 'pp-review-close pp-review-toggle',
-              title: translate('note.review.collapse'),
-              'aria-label': translate('note.review.collapse'),
-              onClick: props.onClose,
-            }, icon('chevronDown')),
-            h(
-              'div',
-              { className: 'pp-review-title' },
-              h(
-                'div',
-                { className: 'pp-review-headline' },
-                h('strong', null, translate('note.review.title')),
-                processing
-                  ? h('span', { key: 'selected', className: 'pp-review-chip' }, translate('note.review.selected', { n: selectedNotes.length }))
-                  : null,
-                processing && immediateIds.length > 0
-                  ? h('span', { key: 'immediate', className: 'pp-review-chip pp-review-chip-accent' }, translate('note.review.immediateCount', { n: immediateIds.length }))
-                  : null,
-                // Selection tools sit with the count they act on, and only when
-                // they can do something: no Select all when everything is
-                // checked, no Clear when nothing is.
-                processing && (canSelectAll || canClear)
-                  ? h(
-                      'span',
-                      { key: 'tools', className: 'pp-review-select-actions pp-review-select-tools' },
-                      canSelectAll
-                        ? h('button', {
-                            key: 'all',
-                            type: 'button',
-                            className: 'pp-note-link pp-review-select-link',
-                            onClick: props.onSelectAll,
-                          }, translate('note.review.selectAll'))
-                        : null,
-                      canSelectAll && canClear
-                        ? h('span', { key: 'dot', className: 'pp-review-select-dot', 'aria-hidden': 'true' }, '·')
-                        : null,
-                      canClear
-                        ? h('button', {
-                            key: 'clear',
-                            type: 'button',
-                            className: 'pp-note-link pp-review-select-link',
-                            onClick: props.onClearSelection,
-                          }, translate('note.review.clearAll'))
-                        : null,
-                    )
-                  : null,
-              ),
-            ),
-            h('span', { className: 'pp-notes-grow' }),
-            h(
-              'span',
-              { className: 'pp-review-head-actions' },
-              !processing
-                ? h('button', {
-                    type: 'button',
-                    className: 'pp-note-btn pp-note-btn-primary pp-review-process',
-                    // The tooltip is the rule text the generated prompt carries.
-                    title: translate('note.review.intro'),
-                    disabled: busy,
-                    onClick: props.onStart,
-                  }, translate('note.review.open'))
-                : [
-                    // Leaving the summary touches nothing: the card closes and
-                    // the checkboxes go back to being plain rows.
-                    h('button', {
-                      key: 'cancel',
-                      type: 'button',
-                      className: 'pp-note-link pp-review-select-link pp-review-cancel',
-                      disabled: busy,
-                      onClick: () => { if (!busy) props.onClose(); },
-                    }, translate('note.review.cancel')),
-                    sentNotes.length > 0
-                      ? h('button', {
-                          key: 'save',
-                          type: 'button',
-                          className: 'pp-note-btn pp-review-secondary',
-                          disabled: busy || typeof props.onSavePrompt !== 'function',
-                          onClick: () => submit(props.onSavePrompt),
-                        }, translate('note.review.savePrompt'))
-                      : null,
-                    canPark
-                      ? h('button', {
-                          key: 'park',
-                          type: 'button',
-                          className: 'pp-note-btn pp-note-btn-primary',
-                          disabled: busy,
-                          onClick: () => submit(props.onPark),
-                        }, translate('note.review.parkAction'))
-                      : h('button', {
-                          key: 'send',
-                          type: 'button',
-                          className: 'pp-note-btn pp-note-btn-primary',
-                          disabled: busy || !canSend,
-                          onClick: () => submit(props.onSend),
-                        }, busy ? translate('note.review.sending') : translate('note.review.send')),
-                  ],
-            ),
-          ),
-        ),
-        h(
-          'div',
-          { className: 'pp-review-pane', 'data-active': 'true' },
-          !processing
-            ? h(
-                'div',
-                { className: 'pp-review-idle' },
-                h('div', { className: 'pp-review-idle-hint' }, translate('note.review.idleHint')),
-              )
-            : sentNotes.length > 0
-            ? h(
-                'div',
-                { className: 'pp-review-preview-wrap' },
-                h(
-                  'div',
-                  { className: 'pp-review-preview-hint' },
-                  h(
-                    'span',
-                    { className: stale ? 'pp-review-stale' : 'pp-review-hint-text' },
-                    stale ? translate('note.review.stale') : translate('note.review.previewHint'),
-                  ),
-                  h('button', {
-                    type: 'button',
-                    className: 'pp-note-link pp-review-refresh',
-                    title: translate('note.review.processTitle'),
-                    onClick: regenerate,
-                  }, translate('note.review.refresh')),
-                ),
-                h('textarea', {
-                  className: 'pp-review-text',
-                  value: text,
-                  spellCheck: false,
-                  onChange: (event) => setDraft(event.target.value),
-                }),
-              )
-            : h(
-                'div',
-                { className: 'pp-review-empty-send' },
-                canPark ? translate('note.review.parkOnly') : translate('note.review.nothingSelected'),
-              ),
-        ),
-        error ? h('div', { className: 'pp-review-error' }, error) : null,
-      );
-    }
-
-    /** Bottom dock cards are draggable by their top edge; 0 means the CSS default. */
-    const REVIEW_MIN_HEIGHT = 220;
-    const REVIEW_MAX_HEIGHT = 720;
-
-    function useDockResize(storedHeight, settingKey, minHeight, maxHeight) {
-      const [dragHeight, setDragHeight] = useState(0);
-      const height = dragHeight || storedHeight || 0;
-      const heightRef = useRef(height);
-      heightRef.current = height;
-      const cardRef = useRef(null);
-      const clamp = (next) => {
-        const node = cardRef.current;
-        const viewport = (typeof window !== 'undefined' && Number(window.innerHeight)) || 900;
-        const panel = node && node.closest ? node.closest('.pp-panel') : null;
-        const bottom = node && node.getBoundingClientRect ? node.getBoundingClientRect().bottom : viewport - 16;
-        const top = panel && panel.getBoundingClientRect ? panel.getBoundingClientRect().top : 72;
-        const ceiling = Math.max(minHeight, Math.min(maxHeight, bottom - top - 96, viewport - 160));
-        return Math.round(Math.min(ceiling, Math.max(minHeight, next)));
-      };
-      const startResize = (event) => {
-        if (event.button !== undefined && event.button !== 0) return;
-        event.preventDefault();
-        const startY = event.clientY;
-        const node = cardRef.current;
-        const startHeight = (node && node.getBoundingClientRect ? node.getBoundingClientRect().height : 0)
-          || heightRef.current
-          || 420;
-        const onMove = (moveEvent) => {
-          if (moveEvent.cancelable) moveEvent.preventDefault();
-          setDragHeight(clamp(startHeight + (startY - moveEvent.clientY)));
-        };
-        const onUp = () => {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          poolActions.setSetting(settingKey, clamp(heightRef.current));
-          setDragHeight(0);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      };
-      const resizeBy = (delta) => {
-        const node = cardRef.current;
-        const base = heightRef.current || (node && node.getBoundingClientRect ? node.getBoundingClientRect().height : 0) || 420;
-        poolActions.setSetting(settingKey, clamp(base + delta));
-        setDragHeight(0);
-      };
-      const reset = () => {
-        setDragHeight(0);
-        poolActions.setSetting(settingKey, 0);
-      };
-      return { height, cardRef, startResize, resizeBy, reset };
-    }
-
-    function renderReviewDock(props) {
-      const {
-        sessionId, open, count, total, version, height, cardRef,
-        selectedNotes, sentNotes, parkedNotes, immediateIds,
-        onResizeStart, onResizeBy, onResizeReset,
-        processing, onStart, onSelectAll, onClearSelection,
-        onExpand, onCollapse, onSend, onSavePrompt, onPark,
-      } = props;
-      return h(
-        'div',
-        { className: 'pp-review-dock', 'data-collapsed': open ? 'false' : 'true' },
-        open
-          ? null
-          : h(
-              'div',
-              { className: 'pp-queue-strip' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'pp-review-strip',
-                  title: translate('note.review.title'),
-                  'aria-label': translate('note.review.title'),
-                  'aria-expanded': 'false',
-                  onClick: onExpand,
-                },
-                h('span', { className: 'pp-queue-strip-action' }, icon('chevronUp')),
-                h('span', { className: 'pp-queue-strip-title' }, translate('note.review.title')),
-                h('span', { className: 'pp-hint' }, translate('note.review.selected', { n: count })),
-                h('span', { className: 'pp-grow' }),
-              ),
-              h('button', {
-                type: 'button',
-                className: 'pp-primary pp-review-strip-go',
-                onClick: onStart,
-              }, translate('note.review.open')),
-            ),
-        h(
-          'div',
-          { className: 'pp-review-dock-body', hidden: !open },
-          h(
-            'div',
-            {
-              className: 'pp-page-foot pp-review-foot',
-              ref: cardRef,
-              style: height ? { height: Math.round(height) + 'px', maxHeight: 'calc(100vh - 160px)' } : undefined,
-            },
-            h(
-              'div',
-              {
-                className: 'pp-review-grip',
-                role: 'separator',
-                tabIndex: 0,
-                'aria-orientation': 'horizontal',
-                'aria-label': translate('note.review.resize'),
-                'aria-valuemin': REVIEW_MIN_HEIGHT,
-                'aria-valuemax': REVIEW_MAX_HEIGHT,
-                'aria-valuenow': height || 0,
-                title: translate('note.review.resize'),
-                onPointerDown: onResizeStart,
-                onDoubleClick: onResizeReset,
-                onKeyDown: (event) => {
-                  if (event.key === 'ArrowUp') {
-                    event.preventDefault();
-                    onResizeBy(20);
-                  } else if (event.key === 'ArrowDown') {
-                    event.preventDefault();
-                    onResizeBy(-20);
-                  }
-                },
-              },
-              h('span', { className: 'pp-grip-bar' }),
-            ),
-            h(ReviewPromptCard, {
-              key: version,
-              sessionId,
-              processing,
-              totalCount: total,
-              onStart,
-              onSelectAll,
-              onClearSelection,
-              selectedNotes,
-              sentNotes,
-              parkedNotes,
-              immediateIds,
-              onClose: onCollapse,
-              onSend,
-              onSavePrompt,
-              onPark,
-            }),
-          ),
-        ),
-      );
-    }
 
     // --------------------------------------------------- conversation selection
     /**
@@ -10224,7 +10479,7 @@ window.__ModuleLoader__.load({
               submenu
                 ? h(
                     'div',
-                    { key: 'groups', className: 'pp-selpanel', role: 'menu', 'aria-label': translate('menu.pool') },
+                    { key: 'groups', className: 'pp-selpanel', role: 'menu', 'aria-label': translate('menu.poolLabel') },
                     h(
                       'div',
                       { key: 'list', className: 'pp-sellist' },
@@ -10295,7 +10550,6 @@ window.__ModuleLoader__.load({
     function PromptPoolPanel(props) {
       useLocaleTick();
       const state = usePoolState();
-      const reviewResize = useDockResize(normalizeSettings(state.settings).reviewHeight, 'reviewHeight', REVIEW_MIN_HEIGHT, REVIEW_MAX_HEIGHT);
       const storage = useStorageState();
       const releaseInfo = useReleaseState();
       const view = useUiState();
@@ -10308,9 +10562,16 @@ window.__ModuleLoader__.load({
         .filter((note) => note.sessionId === notesSessionId)
         .sort((left, right) => (left.order - right.order) || (left.createdAt - right.createdAt));
       const noteSelectionState = useNoteSelection();
-      const reviewState = useNoteReview();
       const selectedNotes = notesForSelection(notesList, notesSessionId, noteSelectionState);
-      const reviewSelection = reviewSplit(selectedNotes, reviewState);
+      const [notesModes, setNotesModes] = useState({ sessionId: '', items: {} });
+      const [notesManual, setNotesManual] = useState(null);
+      const [notesManualFrom, setNotesManualFrom] = useState(null);
+      // Summary works on a checkbox batch; single works on the one row the
+      // user inserted into the bar. Each mode keeps its own hand edit.
+      const [notesMode, setNotesMode] = useState('single');
+      const [notesFocus, setNotesFocus] = useState('');
+      const [notesSingleManual, setNotesSingleManual] = useState(null);
+      const [notesSingleManualFrom, setNotesSingleManualFrom] = useState(null);
 
       // This view can read the workspace roster; publish it for both views.
       const wsSnapshot = typeof props.useWorkspaces === 'function' ? props.useWorkspaces(selectAllInput) : undefined;
@@ -10369,22 +10630,24 @@ window.__ModuleLoader__.load({
       ));
       const [settingsOpen, setSettingsOpen] = useState(false);
       const [helpOpen, setHelpOpen] = useState(false);
-      const [reviewOpen, setReviewOpen] = useState(false);
-      const [reviewProcessing, setReviewProcessing] = useState(false);
-      const [reviewVersion, setReviewVersion] = useState(0);
       const [selection, setSelection] = useState([]);
+      // Like annotations: the list starts single, and only the “Multi-select”
+      // button in the header turns the checkboxes on.
+      const [listMode, setListMode] = useState('single');
       const [summaryModes, setSummaryModes] = useState({});
-      const [composeNote, setComposeNote] = useState('');
-      const [composeNoteOpen, setComposeNoteOpen] = useState(false);
       const [composeManual, setComposeManual] = useState(null);
       const [composeManualFrom, setComposeManualFrom] = useState(null);
+      const [composeImages, setComposeImages] = useState([]);
+      // The queue list folds away from its header, while the box keeps its room.
+      const [queueOpen, setQueueOpen] = useState(true);
       const [pendingCategory, setPendingCategory] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [pendingDelete, setPendingDelete] = useState(null);
       const [pendingRemove, setPendingRemove] = useState(null);
+      const [clearAsk, setClearAsk] = useState(null);
       const [status, setStatus] = useState(null);
       const [busy, setBusy] = useState(false);
-      const { preview, openImage, closeImage } = useImagePreview();
+      const { preview, openImage, closeImage, prevImage, nextImage } = useImagePreview();
 
       const statusTimer = useRef(0);
       const flash = useCallback((next) => {
@@ -10594,23 +10857,29 @@ window.__ModuleLoader__.load({
 
       /**
        * Inserting copies the prompt into the shell we own, never the host
-       * composer; the text is appended to whatever is being composed, and the
-       * pick change only offers to regenerate later.
+       * composer; the text is appended to whatever is being composed, its images
+       * join the field's strip, and the pick change only offers to regenerate
+       * later.
        */
       // A bridge caller (a page with no panel) reports the outcome itself, so
       // `quiet` keeps this from raising two toasts for one insert.
       const insertItem = (item, options) => {
         const quiet = Boolean(options && options.quiet === true);
         const body = typeof item.body === 'string' ? item.body.trim() : '';
-        if (!body) {
-          const hasImages = normalizeImages(item && item.images).length > 0;
-          if (!quiet) flash({ kind: 'error', text: translate(hasImages ? 'status.insertImagesOnly' : 'status.emptyBody') });
-          return { ok: false, reason: hasImages ? 'images-only' : 'empty' };
+        const images = normalizeImages(item && item.images);
+        if (!body && images.length === 0) {
+          if (!quiet) flash({ kind: 'error', text: translate('status.emptyBody') });
+          return { ok: false, reason: 'empty' };
         }
-        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes, note: composeNote }) : '';
-        const current = composeManual == null ? from : composeManual;
-        setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
-        setComposeManualFrom((prev) => (prev == null ? from : prev));
+        const from = selectedCount > 0 ? composePromptSummary(summaryEntries, { modes: summaryModes }) : '';
+        if (body) {
+          const current = composeManual == null ? from : composeManual;
+          setComposeManual(current.trim() === '' ? body : current.replace(/\s+$/, '') + '\n\n' + body);
+          setComposeManualFrom((prev) => (prev == null ? from : prev));
+        }
+        if (images.length > 0) {
+          setComposeImages((prev) => mergeComposeImages(prev, images));
+        }
         if (!quiet) flash({ kind: 'ok', text: translate('status.inserted') });
         if (!normalizeSettings(state.settings).keepAfterInsert) deleteItem(item, translate('status.insertedAndRemoved'));
         return { ok: true };
@@ -10713,9 +10982,11 @@ window.__ModuleLoader__.load({
       /** Queue one occurrence; the copy is taken now, so the source is decided now. */
       const queueItem = (item) => {
         if (!queueClickAllowed(item.id)) return;
-        const before = pool.get().tray.length;
-        poolActions.addToTray(item.id, currentWorkspaceId, notesSessionId);
-        if (pool.get().tray.length === before) return;
+        const row = poolActions.addToTray(item.id, currentWorkspaceId, notesSessionId);
+        if (!row) {
+          showToast(translate('tray.full', { n: MAX_TRAY }), 'error');
+          return;
+        }
         if (normalizeSettings(state.settings).keepAfterQueue) {
           showToast(translate('status.queued'), 'ok');
           return;
@@ -10860,8 +11131,6 @@ window.__ModuleLoader__.load({
         setSummaryModes({});
         setComposeManual(null);
         setComposeManualFrom(null);
-        setComposeNote('');
-        setComposeNoteOpen(false);
       };
       const toggleSelected = (item) => {
         setSelection((current) => (
@@ -10877,31 +11146,49 @@ window.__ModuleLoader__.load({
         setComposeManual(null);
         setComposeManualFrom(null);
       };
+      const enterListMulti = () => setListMode('multi');
+      const exitListMulti = () => {
+        clearSelection();
+        setListMode('single');
+      };
+      const selectAllList = () => setSelection(items.map((item) => item.id));
       // Save the compiled batch as one prompt. The card stays open so a batch
       // can be parked first, sent later, or sent twice from the same picks.
-      const saveSummaryPrompt = (summaryText) => {
+      // Same rule as the page: the panel's active tab is the destination, but
+      // only the shared scope has tabs; the workspace list has one group.
+      const composeSaveGroup = () => {
+        if (scope === 'global') return groupForTab(tab, '', '');
+        return workspaceGroup;
+      };
+      // Save the compiled batch as one prompt. The card stays open so a batch
+      // can be parked first, sent later, or sent twice from the same picks.
+      const saveSummaryPrompt = (summaryText, summaryImages) => {
         const body = typeof summaryText === 'string' ? summaryText.trim() : '';
         if (!body) return;
+        const group = composeSaveGroup();
+        if (!group) {
+          flash({ kind: 'error', text: translate('status.noWorkspace') });
+          return;
+        }
+        const images = normalizeImages(summaryImages);
+        const targetScope = group.indexOf('workspace:') === 0 ? 'workspace' : 'global';
+        // The list owns the edit step, so hand the draft to the page when the
+        // host has one: the row appears and opens for title, type and body.
+        if (openPageView(targetScope, true, { group, body, images })) return;
+        // A composer-only host has no list to open; file the row directly.
         const now = Date.now();
-        const item = {
+        poolActions.add({
           id: uid(),
-          group: currentWorkspaceId ? 'workspace:' + currentWorkspaceId : '',
+          group,
           title: '',
           body,
           type: '',
-          images: [],
+          images,
           createdAt: now,
           updatedAt: now,
-        };
-        poolActions.add(item);
-        flash({
-          kind: 'ok',
-          text: translate('summary.saved'),
-          undo: () => {
-            poolActions.remove(item.id);
-            setStatus(null);
-          },
         });
+        if (typeof showToast === 'function') showToast(translate('summary.saved'), 'ok');
+        else flash({ kind: 'ok', text: translate('summary.saved') });
       };
       // The summary is a mode, not a second queue: while it is open the queue
       // is frozen, so one entry can never sit in two outboxes at once. Picks are
@@ -10912,23 +11199,30 @@ window.__ModuleLoader__.load({
       };
       const summaryBusyRef = useRef(false);
       const confirmSummary = async (summaryText) => {
-        if (summaryBusyRef.current) return;
+        if (summaryBusyRef.current) return false;
         const items = selectedItems.slice();
-        if (items.length === 0) return;
+        const typed = typeof summaryText === 'string' ? summaryText.trim() : '';
+        // With nothing ticked the field is a plain message: send what was typed
+        // and whatever images it carries, without touching the pool.
+        if (items.length === 0 && !typed) return false;
         const fallback = items.map((item, index) => `${index + 1}. ${item.body}`).join('\n\n');
-        const text = typeof summaryText === 'string' && summaryText.trim() ? summaryText : fallback;
-        if (!text.trim()) return;
+        const text = typed || fallback;
+        if (!text.trim()) return false;
         summaryBusyRef.current = true;
-        const images = normalizeImages(items.reduce((list, item) => list.concat(normalizeImages(item.images)), []), Number.MAX_SAFE_INTEGER);
+        const images = normalizeImages(
+          items.reduce((list, item) => list.concat(normalizeImages(item.images)), []).concat(normalizeImages(composeImages)),
+          Number.MAX_SAFE_INTEGER,
+        );
         const result = await queueReviewText(text, props.sessionId, images);
         summaryBusyRef.current = false;
         if (!result || result.ok !== true) {
           flash({ kind: 'error', text: (result && result.reason) || translate('note.review.unsupported') });
-          return;
+          return false;
         }
-        // A summary uses up its sources the way a release does.
+        // A summary uses up its sources the way a release does; a typed message
+        // has no sources to spend.
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSummary) {
+        if (items.length > 0 && !normalizeSettings(state.settings).keepAfterSummary) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -10936,10 +11230,11 @@ window.__ModuleLoader__.load({
             poolActions.remove(item.id);
           }
         }
-        exitSelection();
+        setComposeImages([]);
+        if (items.length > 0) exitSelection();
         flash({
           kind: 'ok',
-          text: translate('status.summarySent', { n: items.length }),
+          text: items.length > 0 ? translate('status.summarySent', { n: items.length }) : translate('status.sent'),
           undo: spent.length > 0
             ? () => {
               spent
@@ -10950,16 +11245,21 @@ window.__ModuleLoader__.load({
             }
             : undefined,
         });
+        return true;
       };
       /** Queue the message being written as one more row, then settle its sources. */
       const queueComposerText = (text) => {
         const body = typeof text === 'string' ? text.trim() : '';
-        if (!body) return;
+        const images = normalizeImages(composeImages);
+        if (!body && images.length === 0) return;
         const items = selectedItems.slice();
-        const row = poolActions.addTextToTray({ body, targetWorkspaceId: currentWorkspaceId, targetSessionId: props.sessionId });
-        if (!row) return;
+        const row = poolActions.addTextToTray({ body, images, targetWorkspaceId: currentWorkspaceId, targetSessionId: props.sessionId });
+        if (!row) {
+          showToast(translate('tray.full', { n: MAX_TRAY }), 'error');
+          return;
+        }
         const spent = [];
-        if (!normalizeSettings(state.settings).keepAfterSummary) {
+        if (!normalizeSettings(state.settings).keepAfterQueue) {
           for (const item of items) {
             const index = pool.get().items.findIndex((candidate) => candidate.id === item.id);
             if (index < 0) continue;
@@ -10967,8 +11267,9 @@ window.__ModuleLoader__.load({
             poolActions.remove(item.id);
           }
         }
+        setComposeImages([]);
         exitSelection();
-        showToast(translate('status.summaryQueued', { n: items.length }), 'ok', () => {
+        showToast(items.length > 0 ? translate('status.summaryQueued', { n: items.length }) : translate('status.queued'), 'ok', () => {
           poolActions.removeTray(row.key);
           spent
             .slice()
@@ -10989,7 +11290,7 @@ window.__ModuleLoader__.load({
         workspaces: workspaces.items,
         sessionId: props.sessionId,
         mainTitle: translate('row.insert'),
-        showTag: scope === 'global' && activeGlobalTab === 'all',
+        showTag: scope === 'global' && tab === 'all',
         onInsert: insertItem,
         onMain: insertItem,
         onStartEdit: startEdit,
@@ -11000,7 +11301,7 @@ window.__ModuleLoader__.load({
         onPasteImages: pasteImages,
         onOpenImage: openImage,
         onError: (text) => flash({ kind: 'error', text }),
-        selectable: true,
+        selectable: listMode === 'multi',
         selected: selection.indexOf(item.id) >= 0,
         onToggle: toggleSelected,
         summaryMode: summaryModes[item.id],
@@ -11009,11 +11310,7 @@ window.__ModuleLoader__.load({
 
       // Same rule as the page view: the queue is the workspace's, not this
       // session's; the legacy session binding only covers rows that lack one.
-      const trayInWorkspace = (entry) => (
-        entry.targetWorkspaceId
-          ? entry.targetWorkspaceId === currentWorkspaceId
-          : (!entry.targetSessionId || entry.targetSessionId === notesSessionId)
-      );
+      const trayInWorkspace = (entry) => trayHoldsWorkspace(entry, currentWorkspaceId, notesSessionId);
       const tray = state.tray.filter(trayInWorkspace);
       const annotationEntries = tray.filter((entry) => entry.type === 'annotation' && entry.source && entry.source.kind);
       const annotationQueue = tray.length > 0 && annotationEntries.length === tray.length;
@@ -11048,14 +11345,153 @@ window.__ModuleLoader__.load({
           return false;
         }
       };
-      const composeSessionNotes = (notes) => {
-        const chosen = Array.isArray(notes) ? notes : selectedNotes;
-        if (chosen.length === 0) {
-          showToast(translate('note.noneSelected'), 'error');
+      /** Compile the checked annotations into the draft this panel shows. */
+      const notesGenerated = selectedNotes.length === 0 ? '' : buildReviewPrompt(
+        selectedNotes,
+        imagesForNotes(selectedNotes),
+        selectedNotes
+          .filter((note) => annotationMode(notesModes, notesSessionId, note.id) === 'execute')
+          .map((note) => note.id),
+      );
+      const focusedNote = notesMode === 'single'
+        ? notesList.find((note) => note.id === notesFocus) || null
+        : null;
+      const notesSingleGenerated = focusedNote
+        ? composeSingleNotePrompt(focusedNote, annotationMode(notesModes, notesSessionId, focusedNote.id))
+        : '';
+      const notesShownGenerated = notesMode === 'single' ? notesSingleGenerated : notesGenerated;
+      const notesShownManual = notesMode === 'single' ? notesSingleManual : notesManual;
+      const notesShownManualFrom = notesMode === 'single' ? notesSingleManualFrom : notesManualFrom;
+      const notesStale = notesShownManual != null && notesShownManualFrom !== notesShownGenerated;
+      const scopeNotes = notesMode === 'single' ? (focusedNote ? [focusedNote] : []) : selectedNotes;
+      const setNotesShownManual = (value) => {
+        if (notesMode === 'single') setNotesSingleManual(value);
+        else setNotesManual(value);
+      };
+      const setNotesShownManualFrom = (value) => {
+        if (notesMode === 'single') setNotesSingleManualFrom(value);
+        else setNotesManualFrom(value);
+      };
+      const setNotesModeOf = (note, mode) => {
+        if (!note) return;
+        setNotesModes((current) => setAnnotationMode(current, notesSessionId, note.id, mode));
+      };
+      const resetNotesDraft = () => {
+        if (notesMode === 'single') {
+          setNotesSingleManual(null);
+          setNotesSingleManualFrom(null);
+        } else {
+          setNotesManual(null);
+          setNotesManualFrom(null);
+        }
+      };
+      /** Put one annotation into the bar; single mode shows that one only. */
+      const insertNoteLine = (note) => {
+        if (!note) return false;
+        const keep = normalizeSettings(state.settings).noteKeepAfterInsert === true;
+        const line = composeSingleNotePrompt(note, annotationMode(notesModes, notesSessionId, note.id));
+        setNotesFocus(note.id);
+        setNotesSingleManual(null);
+        setNotesSingleManualFrom(null);
+        if (keep) {
+          showToast(translate('note.inserted'), 'ok');
+          return true;
+        }
+        // The annotation leaves the list, but its compiled passage stays in the
+        // bar: pin it as the manual draft so the derived copy can go empty.
+        setNotesSingleManual(line);
+        setNotesSingleManualFrom(line);
+        setNotesFocus('');
+        notesActions.remove(note.id);
+        showToast(translate('note.insertedAndRemoved'), 'ok');
+        return true;
+      };
+      /** Send the draft to the session; only a success clears the bar and the picks. */
+      const sendNotesDraft = async (value) => {
+        const body = String(value || '').trim();
+        const chosen = scopeNotes;
+        if (body === '') {
+          showToast(translate('status.emptyBody'), 'error');
           return false;
         }
-        const ok = insertComposerText(composeNotesReply(chosen));
-        return ok;
+        // With no annotation ticked the field is just a message: send it as
+        // typed instead of demanding a note to quote.
+        if (chosen.length === 0) {
+          const typedImages = normalizeImages(composeImages, Number.MAX_SAFE_INTEGER);
+          const plain = await queueReviewText(body, notesSessionId, typedImages);
+          if (!plain || plain.ok !== true) {
+          showToast((plain && plain.reason) || translate('note.review.unsupported'), 'error');
+            return false;
+          }
+          resetNotesDraft();
+          setComposeImages([]);
+          if (notesMode === 'single') setNotesFocus('');
+          setNotesModes({ sessionId: notesSessionId, items: {} });
+          showToast(translate('status.sent'), 'ok');
+          return true;
+        }
+        const noteIds = chosen.map((note) => note.id);
+        const immediateIds = chosen
+          .filter((note) => annotationMode(notesModes, notesSessionId, note.id) === 'execute')
+          .map((note) => note.id);
+        const images = normalizeImages(imagesForNotes(chosen).concat(normalizeImages(composeImages)), Number.MAX_SAFE_INTEGER);
+        const result = await queueReviewText(body, notesSessionId, images);
+        if (!result || result.ok !== true) {
+          showToast((result && result.reason) || translate('note.review.unsupported'), 'error');
+          return false;
+        }
+        commitAnnotationBatch({ sessionId: notesSessionId, text: body, images, noteIds, immediateIds });
+        resetNotesDraft();
+        setComposeImages([]);
+        if (notesMode === 'single') setNotesFocus('');
+        setNotesModes({ sessionId: notesSessionId, items: {} });
+        showToast(translate('note.review.queued'), 'ok');
+        return true;
+      };
+      /** Save the draft as a normal prompt, without sending it to the session. */
+      const saveNotesPrompt = (value) => {
+        const body = String(value || '').trim();
+        const chosen = scopeNotes;
+        if (body === '') {
+          showToast(translate('status.emptyBody'), 'error');
+          return false;
+        }
+        const images = normalizeImages(
+          imagesForNotes(chosen).concat(normalizeImages(composeImages)),
+          Number.MAX_SAFE_INTEGER,
+        );
+        // Nothing ticked means the field itself is the prompt: file it straight
+        // into the current workspace instead of asking which annotations to attach.
+        if (chosen.length === 0) {
+          saveSummaryPrompt(body, images);
+          resetNotesDraft();
+          setComposeImages([]);
+          setNotesModes({ sessionId: notesSessionId, items: {} });
+          return true;
+        }
+        const choices = captureChoices(state.categories, workspaces.items, currentWorkspaceId, state.settings);
+        const preferred = currentWorkspaceId && choices.some((entry) => entry.value === 'workspace:' + currentWorkspaceId)
+          ? 'workspace:' + currentWorkspaceId
+          : BUILTIN_GROUP.oftenuse;
+        const ordered = choices.some((entry) => entry.value === preferred)
+          ? [...choices.filter((entry) => entry.value === preferred), ...choices.filter((entry) => entry.value !== preferred)]
+          : choices;
+        openNoteSave({
+          noteIds: chosen.map((note) => note.id),
+          markStored: true,
+          title: draftTitle(body),
+          body,
+          type: promptTypeForNotes(chosen),
+          images,
+          choices: ordered,
+          defaultGroup: preferred,
+          onSaved: () => {
+            resetNotesDraft();
+            setComposeImages([]);
+            setNotesModes({ sessionId: notesSessionId, items: {} });
+          },
+        });
+        return true;
       };
       const insertNoteText = (note) => {
         const ok = insertComposerText(composeNoteLine(note));
@@ -11063,18 +11499,6 @@ window.__ModuleLoader__.load({
           addImages(note.images).catch((error) => showToast(String((error && error.message) || error), 'error'));
         }
         return ok;
-      };
-
-      const openReview = () => {
-        closeSummary();
-        setReviewOpen(true);
-        setReviewProcessing(false);
-      };
-
-      const startReview = () => {
-        closeSummary();
-        setReviewOpen(true);
-        setReviewProcessing(true);
       };
 
       /** Queue the review prompt in the host session queue, without touching the composer. */
@@ -11090,118 +11514,11 @@ window.__ModuleLoader__.load({
         }
       };
 
-      /** Move the unchecked to-dos into the current workspace's prompt pool. */
-      const moveReviewTodos = (review) => {
-        const ids = Array.isArray(review && review.parkedIds) ? review.parkedIds : [];
-        if (ids.length === 0) return 0;
-        const wanted = new Set(ids);
-        const notes = notesList.filter((note) => wanted.has(note.id));
-        if (notes.length === 0) return 0;
-        const group = reviewTodoGroup(currentWorkspaceId, workspaces.items);
-        const now = Date.now();
-        for (const note of notes) {
-          poolActions.add({
-            id: uid(),
-            group,
-            title: draftTitle(note.body || note.quote),
-            body: composeNoteLine(note),
-            images: normalizeImages(note.images),
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-        const movedIds = notes.map((note) => note.id);
-        notesActions.removeMany(movedIds);
-        deselectNotes(notesSessionId, movedIds);
-        resetNoteReview(notesSessionId, movedIds);
-        return movedIds.length;
-      };
-
-      const parkReviewTodos = async (review) => {
-        const moved = moveReviewTodos(review);
-        if (moved === 0) return { ok: false, reason: translate('status.storageFailed') };
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        showToast(translate('note.review.parked', { n: moved }), 'ok');
-        return { ok: true };
-      };
-
-      const queueReview = async (review) => {
-        const result = await queueReviewText(review.text, notesSessionId, review.images);
-        let inserted = false;
-        if (!result || result.ok !== true) {
-          if (result && result.reason === 'unavailable') {
-            inserted = insertComposerText(review.text) === true;
-            if (inserted && review.images && review.images.length > 0) {
-              addImages(review.images).catch((error) => showToast(String((error && error.message) || error), 'error'));
-            }
-          }
-          if (!inserted) {
-            return {
-              ok: false,
-              reason: result && result.reason === 'unavailable'
-                ? translate('note.review.unsupported')
-                : (result && result.reason) || translate('note.review.unsupported'),
-            };
-          }
-        }
-        commitReviewBatch({ ...review, sessionId: notesSessionId });
-        const moved = moveReviewTodos(review);
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        showToast(
-          inserted
-            ? translate('note.review.inserted')
-            : moved > 0
-              ? translate('note.review.queuedParked', { n: moved })
-              : translate('note.review.queued'),
-          'ok',
-        );
-        return { ok: true };
-      };
-
-
-      /** Save the reviewed text as a normal prompt, without sending or queueing it. */
-      const saveReviewPrompt = (review) => {
-        const chosen = notesList.filter((note) => review.noteIds.indexOf(note.id) >= 0);
-        const choices = captureChoices(state.categories, workspaces.items, currentWorkspaceId, state.settings);
-        const preferred = currentWorkspaceId && choices.some((entry) => entry.value === 'workspace:' + currentWorkspaceId)
-          ? 'workspace:' + currentWorkspaceId
-          : BUILTIN_GROUP.oftenuse;
-        const ordered = choices.some((entry) => entry.value === preferred)
-          ? [...choices.filter((entry) => entry.value === preferred), ...choices.filter((entry) => entry.value !== preferred)]
-          : choices;
-        setReviewOpen(false);
-        setReviewProcessing(false);
-        setReviewVersion((value) => value + 1);
-        openNoteSave({
-          noteIds: review.noteIds,
-          markStored: false,
-          title: draftTitle(review.text),
-          body: review.text,
-          type: promptTypeForNotes(chosen),
-          images: review.images,
-          choices: ordered,
-          defaultGroup: preferred,
-          onSaved: () => {
-            moveReviewTodos({ parkedIds: review.parkedIds });
-            resetNoteReview(notesSessionId, review.noteIds);
-          },
-        });
-        return { ok: true };
-      };
-
-
-      bridgeRef.current = { insert: insertItem, release, capture: captureDraft, composeNotes: composeSessionNotes, insertText: insertComposerText, insertImages: addImages, queueReview: queueReviewText };
+      bridgeRef.current = { insert: insertItem, release, capture: captureDraft, insertText: insertComposerText, insertImages: addImages, queueReview: queueReviewText };
       useEffect(() => {
         return bridge.listen((command) => {
           const api = bridgeRef.current;
           if (!api || !command) return { ok: false, reason: 'unavailable' };
-          if (command.type === 'compose-notes') {
-            return { ok: api.composeNotes() === true };
-          }
           if (command.type === 'queue-review') {
             if (typeof command.text !== 'string') return { ok: false, reason: 'bad-command' };
             return api.queueReview(command.text, command.sessionId, command.images);
@@ -11235,8 +11552,6 @@ window.__ModuleLoader__.load({
           // The sidebar page cannot read the composer, so it asks for the capture.
           if (command.type === 'open-view') {
             setSettingsOpen(false);
-            setReviewOpen(false);
-            setReviewProcessing(false);
             if (command.scope === 'notes' || command.scope === 'workspace') setScope(command.scope);
             if (command.create === true) newItem();
             return { ok: true };
@@ -11275,9 +11590,12 @@ window.__ModuleLoader__.load({
       const changeScope = (next) => {
         setScope(next);
         setSettingsOpen(false);
-        setReviewOpen(false);
-        setReviewProcessing(false);
         setSelection([]);
+        setListMode('single');
+        setSummaryModes({});
+        setComposeManual(null);
+        setComposeManualFrom(null);
+        setComposeImages([]);
         setConfirmClear(false);
         setPendingRemove(null);
       };
@@ -11383,8 +11701,51 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pp-grow' }),
             scope === 'notes'
               ? null
-              : h('button', { type: 'button', className: 'pp-primary pp-new-prompt', onClick: newItem },
-                  translate('page.new')),
+              : (listMode === 'multi'
+                  ? [
+                      h('button', {
+                        key: 'exit',
+                        type: 'button',
+                        className: 'pp-primary pp-new-prompt',
+                        onClick: exitListMulti,
+                      }, translate('note.review.exitMulti')),
+                      h('button', {
+                        key: 'all',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        onClick: selectAllList,
+                      }, translate('note.review.selectAll')),
+                      h('button', {
+                        key: 'none',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-quiet',
+                        disabled: selectedCount === 0,
+                        onClick: clearSelection,
+                      }, translate('note.review.clearAll')),
+                    ]
+                  : [
+                      h('button', {
+                        key: 'multi',
+                        type: 'button',
+                        className: 'pp-new-prompt pp-mode-entry',
+                        title: translate('note.review.multiSelectHint'),
+                        onClick: enterListMulti,
+                      }, translate('note.review.multiSelect')),
+                    ]),
+            scope === 'notes'
+              ? null
+              : h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pp-icon pp-list-clear',
+                    title: translate('list.clearTitle'),
+                    'aria-label': translate('list.clearTitle'),
+                    disabled: items.length === 0,
+                    onClick: () => setClearAsk('prompts'),
+                  },
+                  icon('trash'),
+                ),
             h('button', {
               type: 'button',
               className: 'pp-icon pp-menu-trigger',
@@ -11398,13 +11759,52 @@ window.__ModuleLoader__.load({
               title: translate('settings.open'),
               'aria-label': translate('settings.open'),
               onClick: () => {
-                setReviewOpen(false);
-                setReviewProcessing(false);
                 setSettingsOpen(!settingsOpen);
               },
             }, icon('gear')),
           ),
         ),
+        clearAsk
+          ? h(ConfirmModal, {
+              label: translate(clearAsk === 'notes' ? 'list.clearNotesTitle' : 'list.clearTitle'),
+              text: translate(clearAsk === 'notes' ? 'list.clearNotesConfirm' : 'list.clearConfirm', {
+                n: clearAsk === 'notes' ? notesList.length : items.length,
+              }),
+              cancelText: translate('row.cancel'),
+              confirmText: translate('list.clearAction'),
+              onCancel: () => setClearAsk(null),
+              onConfirm: () => {
+                if (clearAsk === 'notes') {
+                  const gone = notesList.slice();
+                  notesActions.removeMany(gone.map((note) => note.id));
+                  clearNoteSelection(notesSessionId, gone.map((note) => note.id));
+                  flash({
+                    kind: 'info',
+                    text: translate('status.deletedNotes', { n: gone.length }),
+                    undo: () => {
+                      notesActions.restore(gone);
+                      setStatus(null);
+                    },
+                  });
+                } else {
+                  const gone = items
+                    .map((item) => ({ item, index: pool.get().items.findIndex((entry) => entry.id === item.id) }))
+                    .filter((entry) => entry.index >= 0);
+                  for (const entry of gone) poolActions.remove(entry.item.id);
+                  exitListMulti();
+                  flash({
+                    kind: 'info',
+                    text: translate('status.deletedMany', { n: gone.length }),
+                    undo: () => {
+                      for (const entry of gone) poolActions.restore(entry.item, entry.index);
+                      setStatus(null);
+                    },
+                  });
+                }
+                setClearAsk(null);
+              },
+            })
+          : null,
         pendingCategory ? h(CategoryDeleteConfirm, { onConfirm: confirmCategoryDelete, onCancel: () => setPendingCategory(null) }) : null,
         confirmClear && tray.length > 0
           ? h(TrayClearConfirm, {
@@ -11454,9 +11854,16 @@ window.__ModuleLoader__.load({
               ? h(NotesView, {
                   notes: notesList,
                   sessionId: notesSessionId,
-                  reviewMode: reviewOpen && reviewProcessing,
-                  onCompose: composeSessionNotes,
-                  onInsertNote: insertNoteText,
+                  mode: notesMode,
+                  focusId: notesFocus,
+                  onViewMode: (mode) => setNotesMode(mode === 'single' ? 'single' : 'summary'),
+                  modes: notesModes.sessionId === notesSessionId ? notesModes.items : {},
+                  onMode: setNotesModeOf,
+                  onInsertNote: insertNoteLine,
+                  onNoteRemoved: (note) => {
+                    if (note && note.id === notesFocus) setNotesFocus('');
+                  },
+                  onClearAll: () => setClearAsk('notes'),
                   hideActions: true,
                   filter: query,
                   categories: state.categories,
@@ -11465,10 +11872,16 @@ window.__ModuleLoader__.load({
                   settings: state.settings,
                 })
               : items.length === 0
-                ? h(EmptyState, {
+                ? (query.trim()
+                  ? h(EmptyState, { iconName: 'prompt', text: translate('panel.emptyTab') })
+                  : h(EmptyGuide, {
                     iconName: 'prompt',
-                    text: translate(query.trim() ? 'panel.emptyTab' : 'panel.empty'),
-                  })
+                    title: translate('page.emptyTitle'),
+                    rows: [
+                      { icon: 'prompt', text: translate('page.onboardWrite') },
+                      { icon: 'capture', text: translate('page.onboardCapture') },
+                    ],
+                  }))
                 : items.map(rowOf),
         ),
         h(
@@ -11498,30 +11911,39 @@ window.__ModuleLoader__.load({
             )
           : null,
         !settingsOpen && scope === 'notes'
-          ? renderReviewDock({
-              sessionId: notesSessionId,
-              selectedNotes,
-              sentNotes: reviewSelection.sent,
-              parkedNotes: reviewSelection.parked,
-              immediateIds: reviewSelection.immediateIds,
-              count: selectedNotes.length,
-              total: notesList.length,
-              open: reviewOpen,
-              version: reviewVersion,
-              height: reviewResize.height,
-              cardRef: reviewResize.cardRef,
-              onResizeStart: reviewResize.startResize,
-              onResizeBy: reviewResize.resizeBy,
-              onResizeReset: reviewResize.reset,
-              onExpand: openReview,
-              onStart: startReview,
-              processing: reviewOpen && reviewProcessing,
-              onSelectAll: () => selectAllNotes(notesSessionId),
-              onClearSelection: () => clearNoteSelection(notesSessionId, notesList.map((note) => note.id)),
-              onCollapse: () => { setReviewOpen(false); setReviewProcessing(false); },
-              onSend: queueReview,
-              onSavePrompt: saveReviewPrompt,
-              onPark: parkReviewTodos,
+          ? renderComposeShell({
+              entries: [],
+              picked: [],
+              items: state.items,
+              modes: notesModes.items,
+              selectionCount: scopeNotes.length,
+              showQueue: false,
+              showEnqueue: false,
+              tone: 'note',
+              busy: false,
+              generated: notesShownGenerated,
+              manual: notesShownManual,
+              manualFrom: notesShownManualFrom,
+              label: translate('note.review.title'),
+              placeholder: scopeNotes.length > 0
+                ? translate('note.review.placeholder')
+                : translate(notesMode === 'single' ? 'note.review.singleIdle' : 'note.review.placeholderIdle'),
+              rows: 3,
+              countText: (n, m) => notesMode === 'single'
+                ? translate('note.review.singleFoot', { m })
+                : translate('summary.foot', { n, m }),
+              images: composeImages,
+              attachedImages: imagesForNotes(scopeNotes),
+              onImages: setComposeImages,
+              onOpenImage: openImage,
+              onEdit: (value, from) => {
+                setNotesShownManual(value);
+                setNotesShownManualFrom((prev) => (prev == null ? from : prev));
+              },
+              onReset: resetNotesDraft,
+              onSend: sendNotesDraft,
+              onSave: saveNotesPrompt,
+              onError: (text) => flash({ kind: 'error', text }),
             })
           : null,
         !settingsOpen && scope !== 'notes'
@@ -11532,21 +11954,22 @@ window.__ModuleLoader__.load({
               modes: summaryModes,
               selectionCount: selectedCount,
               busy,
-              note: composeNote,
-              noteOpen: composeNoteOpen,
+              queueOpen,
+              onToggleQueue: () => setQueueOpen((open) => !open),
               manual: composeManual,
               manualFrom: composeManualFrom,
+              images: composeImages,
+              attachedImages: imagesForItems(summaryEntries),
+              onImages: setComposeImages,
               editing: trayEditing,
               setEditing: setTrayEditing,
               onSaveEdit: saveTrayEdit,
-              onNote: setComposeNote,
-              onToggleNote: () => setComposeNoteOpen((open) => !open),
               onEdit: (value, from) => {
                 setComposeManual(value);
                 setComposeManualFrom((prev) => (prev == null ? from : prev));
               },
               onReset: () => { setComposeManual(null); setComposeManualFrom(null); },
-              workspaceName: scope === 'global' ? workspaceNameOf(workspaces.items, currentWorkspaceId) : '',
+              workspaceName: workspaceNameOf(workspaces.items, currentWorkspaceId),
               workspaceShort: scope === 'global' ? workspaceShortOf(workspaces.items, currentWorkspaceId) : '',
               sessionId: props.sessionId,
               onPasteImages: pasteTrayImages,
@@ -11561,7 +11984,7 @@ window.__ModuleLoader__.load({
             })
           : null,
         ),
-        h(ImageLightbox, { preview, onClose: closeImage }),
+        h(ImageLightbox, { preview, onClose: closeImage, onPrev: prevImage, onNext: nextImage }),
         renderReleaseOverlay({ state: releaseInfo, onStop: requestReleaseStop }),
       );
     }
@@ -11661,6 +12084,10 @@ window.__ModuleLoader__.load({
       // resolves against an auto-height dock and collapses the card to one row,
       // so the cap is expressed against the panel's own measured cap instead.
       '.pp-panel .pp-page-foot{flex:none;max-height:min(calc(var(--pp-h, 100vh) * 0.7), 320px);min-height:0}' +
+      // The compose card is the shell that types into the panel: its own text cap
+      // reserves room for the list (--pp-h minus 200px leaves ~150px of list), so
+      // the foot must not repeat the generic cap and clip the action row.
+      '.pp-panel .pp-page-foot.pp-compose{max-height:none;min-height:0}' +
       // flex:1 would collapse an auto-height card to zero and clip the empty hint;
       // the tray sizes to its content and only shrinks (then scrolls) at the cap.
       '.pp-panel .pp-page-foot .pp-tray{max-height:none;min-height:0;flex:0 1 auto}' +
@@ -11721,7 +12148,9 @@ window.__ModuleLoader__.load({
       '.pp-global-bar .pp-tab-sep{display:none}' +
       // Settings tabs borrow the page's two destination themes, so the amber
       // and the prompt blue mean the same thing in both places.
-      '.pp-set-tabs{position:relative;gap:0}' +
+      '.pp-set-tabs-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}' +
+      '.pp-set-tabs{position:relative;gap:0;flex:1 1 auto;min-width:0}' +
+      '.pp-set-tabs-row .pp-set-reset{align-self:flex-start;flex:none;margin:2px 0 0 auto}' +
       '.pp-set-tabs .pp-tab{height:28px;padding:0 4px;margin-right:20px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}' +
       '.pp-set-tabs .pp-tab:hover{background:transparent;color:var(--pp-ink)}' +
       '.pp-set-tabs .pp-tab[data-active="true"]{background:transparent;color:var(--pp-ink);font-weight:600}' +
@@ -11753,10 +12182,16 @@ window.__ModuleLoader__.load({
       // The page header stacks two rows: the three destinations, then the
       // search field with the contextual tools.
       '.pp-head-tools{display:flex;align-items:center;gap:6px;flex:none;width:100%;min-width:0;justify-content:flex-end}' +
+      '.pp-list-clear{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));cursor:pointer}' +
+      '.pp-list-clear:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#c0392b) 10%,transparent);color:var(--dsw-alias-state-error-primary,#c0392b)}' +
+      '.pp-list-clear:disabled{opacity:.4;cursor:default;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2))}' +
+      '.pp-list-clear svg{width:15px;height:15px}' +
       '.pp-head-tools .pp-search{flex:1 1 200px;min-width:80px;width:auto}' +
       '.pp-page-head .pp-scope-bar,.pp-panel-headline .pp-scope-bar{padding:0;column-gap:20px;min-width:0}' +
       '.pp-page-head .pp-scope-bar .pp-tab,.pp-panel-headline .pp-scope-bar .pp-tab{height:30px}' +
       '.pp-new-prompt{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:26px;flex:none;padding:0 10px;font-size:12px;white-space:nowrap}' +
+      '.pp-new-prompt.pp-quiet{background:transparent;color:var(--pp-ink);border-color:var(--pp-line)}' +
+      '.pp-new-prompt.pp-quiet:hover{background:var(--pp-hover)}' +
       '.pp-menu-trigger{width:26px;height:26px;border-radius:7px}' +
       // Filing a draft is the one header action that writes to the pool, but a
       // lone blue icon read as a different kind of control next to help and
@@ -11783,12 +12218,13 @@ window.__ModuleLoader__.load({
       // Settings is a destination, not a dialog tab strip: it gets an explicit
       // way back to the pool, set above the title like a breadcrumb, and two
       // sections only.
-      '.pp-set-head{display:block;margin-bottom:14px}' +
-      '.pp-set-back{display:inline-flex;align-items:center;gap:3px;margin:0 0 5px;padding:0;border:0;background:transparent;color:var(--pp-ink-2);font:inherit;font-size:11.5px;line-height:1.3;cursor:pointer}' +
+      '.pp-set-head{margin-bottom:14px}' +
+      '.pp-set-back{display:inline-flex;align-items:center;gap:3px;margin:0 0 10px;padding:0;border:0;background:transparent;color:var(--pp-ink-2);font:inherit;font-size:11.5px;line-height:1.3;cursor:pointer}' +
       '.pp-set-back:hover{color:var(--pp-ink);text-decoration:underline;text-underline-offset:2px}' +
       '.pp-set-back:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 55%,transparent);outline-offset:2px;border-radius:4px}' +
       '.pp-set-back svg{width:13px;height:13px}' +
-      '.pp-set-heading{min-width:0}' +
+                  '.pp-set-head .pp-hint{margin-top:3px}' +
+      '.pp-set-reset{font-weight:600}' +
       // The page uses the full width of its host: rows, footer and queue share
       // the same 12px gutter as the header instead of a fixed reading column.
       '.pp-page .pp-page-foot{width:calc(100% - 24px);box-sizing:border-box;margin-left:auto;margin-right:auto;box-shadow:none}' +
@@ -11861,7 +12297,7 @@ window.__ModuleLoader__.load({
       '.pp-page-sub{color:var(--pp-ink-2);font-size:12px}' +
       '.pp-search{box-sizing:border-box;height:26px;flex:1;min-width:120px;border:1px solid var(--pp-line);border-radius:8px;background:var(--pp-surface);color:inherit;font:inherit;font-size:12px;padding:0 9px;outline:none}' +
       '.pp-search:focus{border-color:var(--pp-accent)}' +
-      '.pp-settings{max-width:640px;padding:16px 20px;color:var(--pp-ink);font-size:13px;line-height:1.6}' +
+      '.pp-settings{display:flex;flex-direction:column;box-sizing:border-box;min-height:100%;max-width:640px;padding:16px 20px;color:var(--pp-ink);font-size:13px;line-height:1.6}' +
       '.pp-set-title{font-size:15px;font-weight:600;line-height:1.35;margin-bottom:2px}' +
       '.pp-set-group{margin-top:14px}' +
       '.pp-set-row{display:flex;align-items:flex-start;gap:8px;cursor:pointer}' +
@@ -11881,8 +12317,8 @@ window.__ModuleLoader__.load({
         '.pp-set-cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}' +
         '.pp-set-cardhead .pp-set-label{margin:0}' +
         '.pp-set-divider{height:1px;background:var(--pp-line-2);margin:14px 0 12px}' +
-      '.pp-about{margin-top:14px}' +
-      '.pp-about-version{margin-left:6px;font-size:11px;font-weight:400;color:var(--pp-ink-2);font-variant-numeric:tabular-nums}' +
+      '.pp-about-slot{margin-top:auto;padding-top:14px}.pp-about{margin-top:0}' +
+      '.pp-about-value{font-variant-numeric:tabular-nums}.pp-about-desc{margin:1px 0 8px;font-size:12px;line-height:1.6;color:var(--pp-ink-2)}' +
       '.pp-about-row{display:flex;gap:10px;padding:2px 0;font-size:12px;color:var(--pp-ink);min-width:0}' +
       '.pp-about-key{flex:none;width:60px;color:var(--pp-ink-2)}' +
       '.pp-about-row a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -11907,24 +12343,9 @@ window.__ModuleLoader__.load({
       '.pp-page-foot.pp-tray-foot .pp-foot-head{margin:0 -12px 0}' +
       '.pp-tray-foot[data-resized="true"] .pp-tray{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}' +
       '.pp-panel .pp-tray-foot[data-resized="true"] .pp-tray{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}' +
-      '.pp-review-foot{padding:0;gap:0;height:min(360px,48vh);max-height:min(360px,48vh)}' +
-      '.pp-review-dock{display:flex;flex-direction:column;flex:none;min-width:0}' +
-      '.pp-review-dock-body[hidden]{display:none}' +
-      '.pp-review-strip{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:8px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-size:11px;text-align:left;cursor:pointer}' +
-      '.pp-review-strip:hover .pp-queue-strip-title{color:var(--pp-accent)}' +
-      '.pp-review-strip:focus-visible{outline:2px solid var(--pp-accent);outline-offset:-2px}' +
-      '.pp-review-strip-go{flex:none;height:24px;padding:0 10px;border-radius:6px;font-size:11px}' +
-      '.pp-notes-review-check{accent-color:var(--pp-note-accent)}' +
+                                                '.pp-notes-review-check{accent-color:var(--pp-note-accent)}' +
       '.pp-notes-review-exec,.pp-notes-review-todo{margin-top:5px}' +
-      '.pp-review-stale{color:var(--pp-note-accent);font-weight:500}' +
-      '.pp-review-idle{display:flex;flex-direction:column;gap:4px;margin:8px 12px;padding:10px 11px;border:1px dashed var(--pp-line-2);border-radius:8px;background:color-mix(in srgb,var(--pp-note-ink) 2%,transparent)}' +
-      '.pp-review-idle-hint{font-size:11px;line-height:1.6;color:var(--pp-note-ink-2)}' +
-      '.pp-review-grip{flex:none;display:flex;align-items:center;justify-content:center;height:11px;cursor:ns-resize;touch-action:none}' +
-      '.pp-review-grip:hover .pp-grip-bar,.pp-review-grip:active .pp-grip-bar{background:var(--pp-accent)}' +
-      '.pp-review-grip:focus-visible{outline:2px solid var(--pp-accent-line);outline-offset:-2px}' +
-      '.pp-review-foot>.pp-review{flex:1;min-height:0;overflow-y:auto;padding:10px 12px}' +
-      '.pp-panel .pp-review-foot{height:min(calc(var(--pp-h, 100vh) * 0.56), 360px);max-height:min(calc(var(--pp-h, 100vh) * 0.56), 360px)}' +
-      // The card sizes itself to the queue: an empty tray is one hint row, a full
+                                                      // The card sizes itself to the queue: an empty tray is one hint row, a full
       // one stops at half the page so the pool above keeps the room it needs.
       '.pp-page-foot .pp-tray{max-height:min(520px,52vh);min-height:0;flex:0 1 auto;overflow-y:auto}' +
       '.pp-queue-toggle{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:-4px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--pp-ink-2);font:inherit;font-size:11px;cursor:pointer}' +
@@ -11953,16 +12374,27 @@ window.__ModuleLoader__.load({
       '.pp-empty{padding:22px 16px;color:var(--pp-ink-2);text-align:center;font-size:12px}' +
       '.pp-empty-mark{display:flex;align-items:center;justify-content:center;margin-bottom:7px;color:var(--pp-ink-2);opacity:.45}' +
       '.pp-empty-mark svg{width:20px;height:20px}' +
-      '.pp-row{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-radius:8px}' +
+      '.pp-row{position:relative;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px}' +
+      // Consecutive entries get a hairline, so a long list reads row by row
+      // instead of as one block of text.
+      '.pp-row + .pp-row{border-top:1px solid color-mix(in srgb,var(--pp-line-2,var(--pp-line)) 60%,transparent)}' +
       '.pp-row:hover{background:color-mix(in srgb,var(--pp-accent) 10%,transparent)}' +
       '.pp-toggle{width:26px;height:26px;flex:none;margin-top:-1px;border:0;border-radius:6px;background:transparent;color:var(--pp-ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}' +
       '.pp-toggle:hover{background:var(--pp-hover);color:var(--pp-ink)}' +
       '.pp-toggle[data-selected="true"]{color:var(--pp-accent)}' +
-      '.pp-main{flex:1;min-width:0;cursor:pointer}' +
+      '.pp-main{flex:1;min-width:0;cursor:text}' +
       '.pp-title{display:flex;align-items:center;gap:5px;min-width:0;font-size:12.5px;font-weight:500}' +
       '.pp-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-      '.pp-body{color:var(--pp-ink-2);font-size:12px;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}' +
-      '.pp-tag{flex:none;margin-top:2px;padding:0 5px;border-radius:5px;border:1px solid var(--pp-accent-line);background:var(--pp-accent-soft);color:var(--pp-accent);font-size:10px;line-height:15px}' +
+      '.pp-body{color:var(--pp-ink-2);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}' +
+      '.pp-row-content{display:flex;align-items:center;gap:8px;flex:1;min-width:0}' +
+      '.pp-row-media{margin-left:auto;display:flex;align-items:center;flex:none;max-width:45%;overflow:hidden}' +
+      '.pp-row-media .pp-images{margin-top:0;flex-wrap:nowrap}' +
+      // The type badge leads the row: after the checkbox, before the words,
+      // centred by the row's own alignment rather than by the text baseline.
+      // The slot is reserved on untyped rows too, so every row aligns.
+      '.pp-row-type{display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px}' +
+      '.pp-row-type.is-empty .pp-type-mark{opacity:.45}' +
+      '.pp-tag{flex:none;padding:0 5px;border-radius:5px;border:1px solid var(--pp-accent-line);background:var(--pp-accent-soft);color:var(--pp-accent);font-size:10px;line-height:15px}' +
       '.pp-actions{display:flex;gap:0;opacity:0;flex:none}' +
       '.pp-row:hover .pp-actions,.pp-row:focus-within .pp-actions{opacity:1}' +
       '.pp-icon{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--pp-ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}' +
@@ -11970,11 +12402,33 @@ window.__ModuleLoader__.load({
       '.pp-icon:disabled{opacity:.35;cursor:default}' +
       '.pp-icon[data-danger="true"]:hover{color:var(--pp-danger)}' +
       '.pp-icon[data-active="true"]{color:var(--pp-accent)}' +
-      '.pp-row-action{width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:6px;background:transparent;color:var(--pp-ink-2);font:inherit;cursor:pointer}' +
+      '.pp-row-action{width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:6px;background:transparent;color:color-mix(in srgb,var(--pp-ink-2) 62%,transparent);font:inherit;cursor:pointer;transition:color .12s ease}' +
       '.pp-row-action:hover:not([disabled]){background:var(--pp-hover);color:var(--pp-ink)}' +
+      '.pp-row:hover .pp-row-action,.pp-row:focus-within .pp-row-action,.pp-notes-row:hover .pp-row-action,.pp-notes-row:focus-within .pp-row-action{color:var(--pp-ink)}' +
       '.pp-row-action[disabled]{opacity:.35;cursor:default}' +
       '.pp-row-action[data-danger="true"]:hover:not([disabled]){color:var(--pp-danger)}' +
-      '.pp-row-actions{display:flex;align-items:center;gap:2px;flex:none}' +
+      // The icons float over the row's tail instead of reserving a column; the
+      // content beneath them fades so neither fights the other for the edge.
+      // The pad spans the row's text block, not just the icons: top and bottom
+      // edges are pinned so the tint covers the two-line body completely.
+      '.pp-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex:none;margin-left:auto}' +
+      '.pp-row:hover .pp-body,.pp-notes-row:hover .pp-notes-text{color:var(--pp-ink)}' +
+      // The icons sit on a small solid pad of the row's own hover tint, so
+      // they read as one control group instead of four glyphs over text.
+      
+      
+      
+      // In the batch slot the route pills are the point of the row, so they
+      // stay visible; hovering is only for the four single-row icons.
+      
+      '.pp-row[data-batch="true"] .pp-row-content{-webkit-mask-image:none;mask-image:none}' +
+      
+      // The batch slot is sized for the route pills from the start, so a tick
+      // only swaps what sits there instead of nudging the row's words.
+      '.pp-row-actions.is-batch{min-width:156px;justify-content:flex-end}' +
+      // Route pills that live in the action slot sit on the row's centre line
+      // instead of under the text.
+      '.pp-row-actions .pp-review-exec{margin-top:0;align-self:center}' +
       '.pp-row-leading{display:inline-flex;align-items:center;flex:none;min-width:20px}' +
       '.pp-type-mark{flex:none;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;background:color-mix(in srgb,var(--pp-ink) 5%,transparent);color:var(--pp-ink-2)}.pp-type-mark svg{width:12px;height:12px;stroke-width:2.1}' +
       '.pp-type-mark[data-tone="true"]{background:color-mix(in srgb,var(--pp-kind) 12%,transparent);color:color-mix(in srgb,var(--pp-kind) 74%,var(--pp-ink))}' +
@@ -12021,26 +12475,36 @@ window.__ModuleLoader__.load({
         '.pp-textarea{min-height:64px}' +
       '.pp-images{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}' +
       '.pp-images-compact{gap:3px;margin-top:3px}' +
-      '.pp-image{position:relative;display:inline-flex;width:44px;height:44px;flex:none;border:1px solid var(--pp-line);border-radius:6px;background:var(--pp-surface-2);overflow:hidden;cursor:zoom-in}' +
+      '.pp-image{position:relative;display:inline-flex;box-sizing:border-box;width:44px;height:44px;flex:none;border:1px solid var(--pp-line);border-radius:6px;background:var(--pp-surface-2);overflow:hidden;cursor:zoom-in}' +
       '.pp-images-compact .pp-image{width:32px;height:32px}' +
       '.pp-image img{width:100%;height:100%;object-fit:cover;display:block}' +
       '.pp-image-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--pp-ink-2)}' +
       '.pp-image-empty svg{width:20px;height:20px}' +
       '.pp-image-x{position:absolute;top:1px;right:1px;width:15px;height:15px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}' +
       '.pp-image-x:hover{background:var(--pp-danger)}' +
-      '.pp-image-more{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 4px;border-radius:6px;border:1px dashed var(--pp-line-2);color:var(--pp-ink-2);font-size:11px}' +
+      '.pp-image-more{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:32px;min-width:0;padding:0;border-radius:6px;border:1px dashed var(--pp-line-2);color:var(--pp-ink-2);font-size:11px}' +
       '.pp-image-picker{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}' +
       '.pp-image-add{height:26px}' +
-      '.pp-chip .pp-images{flex:none;margin-top:0;align-self:center;max-width:150px}' +
-      '.pp-chip .pp-image{width:28px;height:28px}' +
+      '.pp-chip .pp-images{flex:none;margin-top:0;align-self:center;flex-wrap:nowrap;max-width:none}' +
+      '.pp-chip .pp-image{box-sizing:border-box;width:28px;height:28px}' +
+      '.pp-chip .pp-image-more{box-sizing:border-box;width:28px;height:28px;min-width:0;padding:0;font-size:11px}' +
       '.pp-lightbox{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(0,0,0,.72)}' +
-      '.pp-lightbox-body{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(92vw,1200px);max-height:92vh}' +
+      '.pp-lightbox-body{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(92vw,1200px);max-height:92vh;padding:0 56px}' +
+    '.pp-lightbox-stage{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%}' +
       '.pp-lightbox-body img{max-width:100%;max-height:calc(92vh - 48px);object-fit:contain;border-radius:8px;background:var(--pp-surface);box-shadow:0 18px 48px rgba(0,0,0,.35)}' +
       '.pp-lightbox-empty{display:flex;align-items:center;justify-content:center;min-width:180px;min-height:120px;padding:16px;border:1px dashed rgba(255,255,255,.35);border-radius:8px;color:#fff;font-size:12px}' +
       '.pp-lightbox-bar{display:flex;align-items:center;gap:12px;max-width:100%;color:#fff;font-size:12px}' +
       '.pp-lightbox-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}' +
       '.pp-lightbox-close{width:26px;height:26px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(0,0,0,.35);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font:inherit}' +
       '.pp-lightbox-close:hover{background:rgba(0,0,0,.6)}' +
+      '.pp-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(0,0,0,.4);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;z-index:1}' +
+      '.pp-lightbox-nav.is-prev{left:-52px}' +
+      '.pp-lightbox-nav.is-next{right:-52px}' +
+      '.pp-lightbox-nav:hover{background:rgba(0,0,0,.65)}' +
+      '.pp-lightbox-nav:disabled{opacity:.3;cursor:default}' +
+      '.pp-lightbox-nav svg{width:18px;height:18px}' +
+    '@media (max-width:720px){.pp-lightbox-body{padding:0}.pp-lightbox-nav.is-prev{left:8px}.pp-lightbox-nav.is-next{right:8px}}' +
+      '.pp-lightbox-count{opacity:.75;font-variant-numeric:tabular-nums}' +
       '.pp-primary{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent);font:inherit;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}' +
       '.pp-primary:hover{filter:brightness(1.06)}' +
       '.pp-primary:disabled{opacity:.5;cursor:default}' +
@@ -12064,9 +12528,9 @@ window.__ModuleLoader__.load({
       '.pp-chip:hover .pp-chip-actions,.pp-chip:focus-within .pp-chip-actions{opacity:1}' +
       '@media (hover:none){.pp-chip-actions{opacity:1}}' +
       '.pp-chip-n{flex:none;padding-top:1px;font-size:11px;line-height:1.55;font-variant-numeric:tabular-nums;color:var(--pp-ink-2)}' +
-      '.pp-chip-t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:var(--pp-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}' +
-      '.pp-chip .pp-icon{width:22px;height:22px}' +
-      '.pp-actions .pp-icon svg,.pp-chip-actions .pp-icon svg{width:14px;height:14px}' +
+      '.pp-chip-t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-size:12px;line-height:1.5;color:var(--pp-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}' +
+      '.pp-chip .pp-icon{width:24px;height:24px}' +
+      '.pp-actions .pp-icon svg,.pp-chip-actions .pp-icon svg{width:16px;height:16px}' +
       '.pp-hint{color:var(--pp-ink-2);font-size:11px}' +
       '.pp-status{padding:0 12px 8px;font-size:11px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
       '.pp-status[data-kind="error"]{color:var(--pp-danger)}' +
@@ -12148,10 +12612,7 @@ window.__ModuleLoader__.load({
       '.pp-edit-body .pp-textarea:focus,.pp-edit-body .pp-edit-input:focus{border-color:transparent;box-shadow:none}' +
       '.pp-note-bubble-foot{display:flex;align-items:center;gap:8px}.pp-note-bubble-ask{flex:1;color:var(--pp-note-ink-2);font-size:11px;line-height:1.4}.pp-note-bubble-actions{display:flex;gap:6px;margin-left:auto}.pp-note-bubble .pp-note-btn{height:24px;padding:0 9px;font-size:11px;border-radius:7px}.pp-note-btn-quiet-danger{border-color:transparent;background:transparent;color:var(--pp-note-danger)}.pp-note-btn-quiet-danger:hover{background:rgba(var(--pp-note-danger-rgb,239,68,68),.10)}' +
       '.pp-note-btn{height:24px;padding:0 10px;border:1px solid var(--pp-note-line);border-radius:7px;background:transparent;color:var(--pp-note-ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}' +
-      '.pp-review-secondary{border-color:var(--pp-line-2);background:var(--pp-surface);color:var(--pp-ink);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06)}' +
-      '.pp-review-secondary:hover{background:var(--pp-hover);border-color:color-mix(in srgb,var(--pp-accent) 35%,var(--pp-line-2))}' +
-      '.pp-review-secondary[disabled]{opacity:.55;cursor:default}' +
-      '.pp-note-btn:hover{background:var(--pp-note-hover)}' +
+                        '.pp-note-btn:hover{background:var(--pp-note-hover)}' +
       '.pp-note-btn:disabled{opacity:.45;cursor:default}' +
       '.pp-note-btn-primary{border-color:var(--pp-note-accent);background:var(--pp-note-accent);color:#fff}' +
       '.pp-note-btn-primary:hover{background:var(--pp-note-accent);filter:brightness(1.05)}' +
@@ -12163,6 +12624,7 @@ window.__ModuleLoader__.load({
       '.pp-notes-embedded .pp-notes-list{max-height:none;overflow:visible;padding:0}' +
       '.pp-notes-embedded .pp-notes-row{background:transparent}' +
       '.pp-notes-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:32px;padding:5px 10px}' +
+      '.pp-note-multi[data-active="true"]{color:var(--pp-note-ink);font-weight:600;background:var(--pp-note-hover);border-radius:4px}' +
       '.pp-notes-title{font-weight:600}' +
       '.pp-notes-count{color:var(--pp-note-ink-2);font-size:11px;font-variant-numeric:tabular-nums}' +
       '.pp-notes-status{font-size:11px}' +
@@ -12171,161 +12633,139 @@ window.__ModuleLoader__.load({
       '.pp-notes-grow{flex:1;min-width:8px}' +
       '.pp-notes-ask{color:var(--pp-note-ink-2);font-size:11px}' +
       '.pp-notes-list{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;padding:0 8px 8px}' +
-      '.pp-notes-row{display:flex;align-items:flex-start;gap:8px;min-height:44px;box-sizing:border-box;padding:5px 6px;border:1px solid transparent;border-radius:8px;background:transparent;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}' +
+      '.pp-notes-row{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:5px 6px;border:1px solid transparent;border-radius:8px;background:transparent;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}' +
+      '.pp-notes-row + .pp-notes-row{border-top-color:color-mix(in srgb,var(--pp-note-line,var(--pp-line-2)) 60%,transparent)}' +
+      
+      
+      '.pp-notes-row[data-editing="true"] .pp-row-actions{display:none}' +
       '.pp-notes-row:hover{background:color-mix(in srgb,var(--pp-note) 9%,transparent)}' +
-      '.pp-note-check{flex:none;width:14px;height:14px;margin:4px 0 0;accent-color:var(--pp-note);cursor:pointer}' +
+      // The annotation checkbox is drawn like the prompt one: an outline that
+      // turns accent when ticked, never a solid block of colour.
+      '.pp-note-check{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:14px;height:14px;margin:0;padding:0;border:1.5px solid var(--pp-line-2);border-radius:4px;background:transparent;cursor:pointer}' +
+      '.pp-note-check:checked{border-color:var(--pp-note);background:transparent}' +
+      '.pp-note-check:checked::after{content:"";position:absolute;left:3px;top:0;width:3.5px;height:7px;border:solid var(--pp-note);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}' +
+      '.pp-note-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-note) 40%,transparent);outline-offset:1px}' +
       '.pp-notes-row .pp-notes-review-check{accent-color:var(--pp-note-accent)}' +
       '.pp-notes-n{flex:none;min-width:16px;height:16px;margin-top:1px;border-radius:999px;background:color-mix(in srgb,var(--pp-note) 18%,transparent);color:var(--pp-note-ink);font-size:10px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}' +
+      '.pp-notes-content{display:flex;align-items:center;gap:8px;flex:1;min-width:0}' +
       '.pp-notes-main{flex:1;min-width:0}' +
+      '.pp-notes-media{display:flex;flex-wrap:nowrap;max-width:45%;flex:none}' +
+      '.pp-notes-media .pp-images{margin-top:0;flex-wrap:nowrap}' +
       '.pp-notes-quote{display:flex;align-items:center;gap:6px;color:var(--pp-note-ink-2);font-size:11px;white-space:nowrap;overflow:hidden}' +
-      '.pp-notes-quote .pp-type-mark{background:color-mix(in srgb,var(--pp-kind,var(--pp-note-accent)) 24%,transparent);color:color-mix(in srgb,var(--pp-kind,var(--pp-note-accent)) 72%,var(--pp-note-ink));border:0}' +
+      '.pp-notes-row .pp-row-type .pp-type-mark{background:color-mix(in srgb,var(--pp-kind,var(--pp-note-accent)) 24%,transparent);color:color-mix(in srgb,var(--pp-kind,var(--pp-note-accent)) 72%,var(--pp-note-ink));border:0}' +
       '.pp-notes-quote-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}' +
       '.pp-notes-empty{padding:14px 12px;color:var(--pp-note-ink-2);font-size:12px;line-height:1.6}' +
       '.pp-notes-empty .pp-empty-mark{justify-content:flex-start;margin-bottom:4px;opacity:.5}' +
       '.pp-notes-empty .pp-empty-mark svg{width:20px;height:20px}' +
-      '.pp-page-foot.pp-review-foot{--pp-note-accent:var(--pp-annotation,#8a6200);--pp-note-ink:var(--dsw-alias-label-primary,#111827);--pp-note-ink-2:var(--dsw-alias-label-secondary,#6b7280);--pp-note-line:var(--dsw-alias-border-l1,#e5e7eb);--pp-note-surface:var(--dsw-alias-bg-overlay,#fff);padding:0;gap:0;border-color:var(--pp-line-2);background:var(--pp-queue-bg);box-shadow:0 1px 3px rgba(0,0,0,.08)}' +
-      '.pp-page-foot.pp-merge-foot{--pp-note-accent:var(--pp-accent)}' +
+      '.pp-notes-coach{display:flex;align-items:center;gap:6px;margin:0 12px 8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--pp-note-accent) 8%,transparent);color:var(--pp-note-ink-2);font-size:12px;line-height:1.5}' +
+      '.pp-notes-coach-icon{display:inline-flex;flex:none;color:var(--pp-note-accent)}' +
+      '.pp-notes-coach-icon svg{width:14px;height:14px}' +
+      '.pp-notes-coach-text{flex:1;min-width:0}' +
+      '.pp-guide{margin:18px 16px 6px;color:var(--pp-ink-2);font-size:12px;line-height:1.6}' +
+'.pp-guide-hero{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:18px}' +
+'.pp-guide-mark{display:inline-flex;flex:none;color:var(--pp-ink-2);opacity:.45}' +
+'.pp-guide-mark svg{width:22px;height:22px}' +
+'.pp-guide-title{color:var(--pp-ink);font-size:16px;font-weight:600;line-height:1.4}' +
+'.pp-guide-row{display:flex;align-items:flex-start;gap:6px;margin:0 2px 6px}' +
+'.pp-guide-icon{display:inline-flex;flex:none;margin-top:2px;color:var(--pp-accent)}' +
+'.pp-guide-icon svg{width:13px;height:13px}' +
+'.pp-guide-note .pp-guide-icon{color:var(--pp-annotation,var(--pp-note))}' +
+            '.pp-page-foot.pp-merge-foot{--pp-note-accent:var(--pp-accent)}' +
       '.pp-page-foot.pp-merge-foot .pp-notes{--pp-note-accent:var(--pp-accent)}' +
-      '.pp-review-foot>.pp-review{padding:0;gap:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}' +
-      '.pp-review{display:flex;flex-direction:column;min-height:0}' +
-      '.pp-review-top{position:sticky;top:0;z-index:4;background:var(--pp-queue-head-bg);border-bottom:1px solid var(--pp-line)}' +
-      '.pp-review-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:4px;padding:8px 12px 4px;background:transparent}' +
-      '.pp-review-title{display:flex;flex-direction:column;gap:0;min-width:0}' +
-      '.pp-review-headline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}' +
-      '.pp-review-headline strong{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap}' +
-      '.pp-review-batch{color:var(--pp-note-ink-2);font-size:9.5px;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.pp-review-close{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--pp-note-ink-2);cursor:pointer}' +
-      '.pp-review-close svg{width:14px;height:14px}' +
-      '.pp-review-toggle{margin-left:-4px}' +
-      '.pp-review-process{flex:none;height:24px;padding:0 9px;border-radius:7px;font-size:11px;line-height:1}' +
-      '.pp-review-close:hover{background:var(--pp-note-hover);color:var(--pp-note-ink)}' +
-      '.pp-review-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:none;border-radius:8px;background:color-mix(in srgb,var(--pp-note-accent) 13%,transparent);color:var(--pp-note-accent)}.pp-review-mark svg{width:14px;height:14px}' +
-      '.pp-review-steps{display:flex;align-items:center;gap:7px;padding:0 12px 6px}' +
-      '.pp-review-step{display:inline-flex;align-items:center;gap:5px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1;opacity:.72}' +
-      '.pp-review-step[data-active="true"]{color:var(--pp-note-accent);opacity:1;font-weight:600}' +
-      '.pp-review-step-num{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid color-mix(in srgb,var(--pp-note-line) 90%,transparent);border-radius:50%;font-size:9px;font-variant-numeric:tabular-nums}' +
-      '.pp-review-step[data-active="true"] .pp-review-step-num{border-color:var(--pp-note-accent);background:var(--pp-note-accent);color:#fff}' +
-      '.pp-review-step-sep{color:var(--pp-note-ink-2);font-size:11px;opacity:.45}' +
-      '.pp-review-pane{display:flex;flex-direction:column;min-height:0}' +
-      '.pp-review-pane[data-active="true"]{flex:1;min-height:0}' +
-      '.pp-review-pane[hidden]{display:none}' +
-      '.pp-review-chip{display:inline-flex;align-items:center;height:19px;padding:0 7px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent);color:var(--pp-note-ink-2);font-size:10px;line-height:1;font-variant-numeric:tabular-nums}' +
-      '.pp-review-chip-accent{border-color:color-mix(in srgb,var(--pp-note-accent) 34%,transparent);background:color-mix(in srgb,var(--pp-note-accent) 10%,transparent);color:var(--pp-note-accent)}' +
-      '.pp-review-list{display:flex;flex-direction:column;gap:8px;padding:6px 12px 10px;max-height:none;overflow:visible}' +
-      '.pp-review-group{display:flex;flex-direction:column;gap:4px}' +
-      '.pp-review-group-title{display:flex;align-items:center;gap:6px;padding:1px 1px 2px;color:var(--pp-note-ink-2);font-size:10.5px;font-weight:600;letter-spacing:.02em}' +
-      '.pp-review-group-dot{width:7px;height:7px;flex:none;border-radius:50%}' +
-      '.pp-review-group-count{margin-left:auto;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 6%,transparent);color:var(--pp-note-ink-2);font-size:9.5px;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}' +
-      '.pp-review-row{display:flex;align-items:flex-start;gap:7px;padding:6px 8px;border:1px solid var(--pp-line);border-radius:8px;background:transparent;transition:background-color .12s ease,border-color .12s ease}' +
-      '.pp-review-row:hover{background:color-mix(in srgb,var(--pp-accent) 6%,transparent);border-color:color-mix(in srgb,var(--pp-accent) 40%,var(--pp-line))}' +
-      '.pp-review-row .pp-note-check{width:14px;height:14px;margin-top:4px;accent-color:var(--pp-note-accent)}' +
-      '.pp-review-main{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}' +
-      '.pp-review-quote{color:var(--pp-note-ink-2);font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.pp-review-body{margin-top:1px;color:var(--pp-note-ink);font-size:12px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}' +
-      '.pp-review-exec{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:5px;padding:2px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent)}' +
+            '.pp-review{display:flex;flex-direction:column;min-height:0}' +
+                                                                                                                                                                                                                  '.pp-review-exec{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:5px;padding:2px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent)}' +
       '.pp-review-exec-option{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1;cursor:pointer;transition:background .15s,color .15s}' +
       '.pp-review-exec-option[data-active="true"]{background:color-mix(in srgb,var(--pp-note-accent) 11%,transparent);color:var(--pp-note-accent)}' +
       '.pp-review-exec-option input{width:11px;height:11px;margin:0;accent-color:var(--pp-note-accent);cursor:pointer}' +
-      '.pp-review-todo-choice{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:5px;padding:2px;border:1px solid color-mix(in srgb,var(--pp-note-line) 85%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pp-note-ink) 3%,transparent)}' +
-      '.pp-review-todo-option{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1;cursor:pointer;transition:background .15s,color .15s}' +
-      '.pp-review-todo-option[data-active="true"]{background:color-mix(in srgb,var(--pp-note-accent) 11%,transparent);color:var(--pp-note-accent)}' +
-      '.pp-review-todo-option input{width:11px;height:11px;margin:0;accent-color:var(--pp-note-accent);cursor:pointer}' +
-      '.pp-review-preview-wrap{display:flex;flex:1;flex-direction:column;gap:5px;min-height:0;margin:8px 12px;padding:7px 8px;border:1px solid var(--pp-line);border-radius:8px;background:var(--pp-surface)}' +
-      '.pp-review-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none;flex-wrap:wrap}' +
-      '.pp-review-select-actions{display:flex;align-items:center;gap:8px;flex:none}' +
-      '.pp-review-select-tools{gap:6px;margin-left:2px}' +
-      '.pp-review-select-dot{color:var(--pp-ink-3);font-size:11px;line-height:1}' +
-      '.pp-review-preview-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 1px;color:var(--pp-note-ink-2);font-size:10.5px;line-height:1.45}' +
-      '.pp-merge-attachments{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0 1px}' +
+                                                                  '.pp-merge-attachments{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0 1px}' +
       '.pp-merge-attachments-label{color:var(--pp-note-ink-2);font-size:10.5px;line-height:1.5}' +
-      '.pp-review-hint-text{flex:1;min-width:0}' +
-      '.pp-review-refresh{flex:none;padding:0;font-size:10.5px;line-height:1.45}' +
-      '.pp-review-text{box-sizing:border-box;flex:1;width:100%;min-height:160px;padding:7px 8px;border:1px solid var(--pp-line);border-radius:7px;background:var(--pp-surface);color:var(--pp-ink);font:inherit;font-size:11.5px;line-height:1.5;resize:vertical;outline:none}' +
-      '.pp-review-text:focus{border-color:var(--pp-note-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pp-note-accent) 14%,transparent)}' +
-      // Dock-card consistency: the review card reuses the Outbox shell, header rhythm, grip and action sizes, with its own warm accent.
-      '.pp-review-dock{--pp-summary-accent:var(--pp-annotation);--pp-summary-head-bg:var(--pp-annotation-head-bg);--pp-summary-bg:var(--pp-annotation-bg)}' +
-      '.pp-review-dock .pp-page-foot.pp-review-foot{background:var(--pp-summary-bg);border-color:color-mix(in srgb,#e8b028 20%,var(--pp-line-2))}' +
-      '.pp-review-dock .pp-review-top{background:var(--pp-summary-head-bg);border-bottom:0}' +
-      '.pp-review-dock .pp-review-head{padding:8px 12px}' +
-      '.pp-review-dock .pp-review-headline strong{font-size:12.5px;font-weight:600;color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-chip-accent{border-color:color-mix(in srgb,var(--pp-summary-accent) 34%,transparent);background:color-mix(in srgb,var(--pp-summary-accent) 10%,transparent);color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-head-actions .pp-note-btn{height:28px;padding:0 12px;border-radius:8px;font-size:12px}' +
-      '.pp-review-dock .pp-review-process{height:28px;padding:0 12px;border-radius:8px;font-size:12px}' +
-      '.pp-review-dock .pp-note-btn-primary{background:var(--pp-summary-accent);border-color:var(--pp-summary-accent);color:#fff}' +
-      '.pp-review-dock .pp-review-secondary:hover{border-color:color-mix(in srgb,var(--pp-summary-accent) 35%,var(--pp-line-2))}' +
-      '.pp-review-dock .pp-review-select-link{color:var(--pp-summary-accent);text-decoration-color:color-mix(in srgb,var(--pp-summary-accent) 45%,transparent)}' +
-      '.pp-review-dock .pp-review-select-link:hover{color:var(--pp-ink);text-decoration-color:currentColor}' +
-      '.pp-review-dock .pp-review-cancel{color:var(--pp-ink-2);margin-left:2px;margin-right:2px}' +
-      '.pp-review-dock .pp-review-cancel:hover{color:var(--pp-ink)}' +
-      '.pp-review-dock .pp-review-refresh{color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-stale{color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-grip:hover .pp-grip-bar,.pp-review-dock .pp-review-grip:active .pp-grip-bar{background:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-idle{border-color:color-mix(in srgb,var(--pp-summary-accent) 24%,var(--pp-line-2));background:color-mix(in srgb,var(--pp-summary-accent) 3%,transparent)}' +
-      '.pp-review-dock .pp-review-text:focus{border-color:var(--pp-summary-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pp-summary-accent) 14%,transparent)}' +
-      '.pp-review-dock .pp-queue-strip{background:var(--pp-summary-head-bg);border-color:color-mix(in srgb,var(--pp-summary-accent) 20%,var(--pp-line-2))}' +
-      '.pp-review-dock .pp-queue-strip:hover{background:color-mix(in srgb,var(--pp-summary-accent) 16%,var(--pp-surface))}' +
-      '.pp-review-dock .pp-queue-strip-action{color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-strip:hover .pp-queue-strip-title{color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-review-strip-go{background:var(--pp-summary-accent);border-color:var(--pp-summary-accent)}' +
-      '.pp-review-dock .pp-queue-strip:focus-visible{outline-color:var(--pp-summary-accent)}' +
-      '.pp-review-empty-send{margin:0 12px 8px;padding:7px 9px;border:1px dashed var(--pp-line);border-radius:8px;background:color-mix(in srgb,var(--pp-ink) 3%,transparent);color:var(--pp-ink-2);font-size:11px;line-height:1.5}' +
-      '.pp-review-error{margin:0 12px 8px;padding:7px 9px;border-radius:7px;background:color-mix(in srgb,var(--pp-note-danger) 8%,transparent);color:var(--pp-note-danger);font-size:11px;line-height:1.5}' +
-      '.pp-review-actions{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin:auto 0 0;padding:8px 12px;border-top:1px solid var(--pp-line);background:var(--pp-queue-head-bg)}' +
-      '.pp-review-actions .pp-note-btn{height:28px;padding:0 12px;border:1px solid var(--pp-line);border-radius:8px;background:var(--pp-surface);color:var(--pp-ink);font-weight:500}' +
-      '.pp-review-actions .pp-note-btn:hover:not([disabled]){border-color:color-mix(in srgb,var(--pp-note-accent) 30%,var(--pp-note-line));background:color-mix(in srgb,var(--pp-note-ink) 3%,var(--pp-note-surface))}' +
-      '.pp-review-actions .pp-note-btn-primary{border-color:transparent;background:var(--pp-note-accent);color:#fff;box-shadow:none}' +
-      '.pp-review-actions .pp-note-btn-primary:hover:not([disabled]){background:var(--pp-note-accent);filter:brightness(1.05)}' +
-      '.pp-review-actions .pp-review-cancel{border-color:transparent;background:transparent;color:var(--pp-note-ink-2)}' +
-      '.pp-review-actions .pp-review-cancel:hover:not([disabled]){border-color:transparent;background:var(--pp-note-hover);color:var(--pp-note-ink)}' +
-      '.pp-review-actions .pp-note-btn[disabled]{opacity:.5;cursor:not-allowed}' +
-      '.pp-review .pp-notes-empty{margin:8px 12px}' +
+                              // Dock-card consistency: the review card reuses the Outbox shell, header rhythm, grip and action sizes, with its own warm accent.
+                                                                                                                                                                                                                        '.pp-review .pp-notes-empty{margin:8px 12px}' +
       // Two cards live at the foot: the queue on top, the summary under it.
       // The summary strip's right-hand action is the only way into that mode.
       // The shell repeats the host's own composition: the queued messages dock
       // above the input card as one attached surface (menu fill, hairline, no
       // bottom border), and the card reuses the composer's tokens, radii and
       // control sizes so the two read as the same component.
-      '.pp-compose{display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
-      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 8px -12px;padding:2px 0 2px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line-2));border-bottom:none;border-radius:var(--dsw-radius-panel,16px) var(--dsw-radius-panel,16px) 0 0;background:var(--dsw-specific-menu,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none)}' +
-      '.pp-compose-dock.is-empty{margin:0 0 2px;padding:0;border:none;background:transparent;box-shadow:none}' +
-      '.pp-compose-dock-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;min-width:0;font-size:12px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
-      '.pp-compose-dock.is-empty .pp-compose-dock-head{height:24px;padding:0 2px}' +
-      '.pp-compose-dock-title{flex:none;color:var(--dsw-alias-label-primary,var(--pp-ink));font-size:12.5px;line-height:20px;font-weight:500;white-space:nowrap}' +
-      '.pp-compose-dock-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:11.5px;line-height:20px}' +
-      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 4px 14px;max-height:180px;overflow-y:auto}' +
+      '.pp-compose{--pp-compose-accent:var(--pp-accent);--pp-compose-border:color-mix(in srgb,var(--pp-compose-accent) 55%,var(--dsw-alias-border-l2,var(--pp-line-2)));display:flex;flex-direction:column;gap:0;flex:none;min-width:0;margin:8px 10px 10px;padding:0;border:none;background:transparent;box-shadow:none;max-height:none;overflow:visible}' +
+      '.pp-compose-dock{position:relative;display:flex;flex-direction:column;margin:0 10px 2px;padding:0;border:1px dashed var(--pp-compose-border);border-radius:10px;background:color-mix(in srgb,var(--dsw-specific-menu,var(--pp-surface)) 55%,transparent);box-shadow:none;overflow:hidden}' +
+      // One strip in every state: empty, folded and open keep the same dashed
+      // card, width and head height; only the tail (rows, actions) changes.
+      '.pp-compose-dock-head{position:relative;display:flex;align-items:center;gap:7px;box-sizing:border-box;height:32px;padding:0 10px;min-width:0;background:color-mix(in srgb,var(--pp-compose-accent) 7%,transparent);font-size:12px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
+      '.pp-compose-workspace{position:absolute;left:50%;transform:translateX(-50%);max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));pointer-events:none}' +
+      '.pp-compose-dock-title{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font-size:12px;line-height:20px;font-weight:500;white-space:nowrap}' +
+      '.pp-compose-dock-title svg{width:13px;height:13px;opacity:.65}' +
+      '.pp-compose-dock-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:11px;line-height:20px}' +
+      '.pp-compose-dock-hint.is-full{color:var(--pp-danger)}' +
+      '.pp-compose-dock-hint.is-workspace{flex:none;padding-left:2px}' +
+        // The queue folds from its header: a chevron at the right edge, the
+        // same affordance the base composer puts on its queue card.
+        '.pp-compose-dock-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));cursor:pointer}' +
+        '.pp-compose-dock-toggle:hover{background:var(--dsw-alias-interactive-bg-hover,var(--pp-hover))}' +
+        '.pp-compose-dock-toggle svg{width:14px;height:14px}' +
+      '.pp-compose .pp-tray{display:flex;flex-direction:column;gap:0;margin:0;padding:0 6px 6px;max-height:180px;overflow-y:auto;border-top:1px dashed color-mix(in srgb,var(--dsw-alias-border-l2,var(--pp-line-2)) 45%,transparent)}' +
       '.pp-compose .pp-chip{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 4px 4px 8px;border:none;border-radius:8px;background:transparent}' +
       '.pp-compose .pp-chip + .pp-chip{box-shadow:inset 0 1px 0 var(--dsw-alias-border-l1,var(--pp-line))}' +
       '.pp-compose .pp-chip:hover,.pp-compose .pp-chip:focus-within{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose .pp-chip-n{flex:none;width:16px;padding-top:0;font-size:11.5px;line-height:18px;text-align:right;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-variant-numeric:tabular-nums}' +
       '.pp-compose .pp-type-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border:none;border-radius:4px;background:color-mix(in srgb,var(--pp-kind,var(--pp-ink-2)) 10%,transparent);color:color-mix(in srgb,var(--pp-kind,var(--pp-ink-2)) 72%,var(--pp-ink))}' +
       '.pp-compose .pp-type-mark svg{width:11px;height:11px}' +
-      '.pp-compose .pp-chip-t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-wrap;font-size:12.5px;line-height:18px;color:var(--dsw-alias-label-primary-dimmed,var(--pp-ink))}' +
+      '.pp-compose .pp-chip-t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-wrap;font-size:12px;line-height:1.5;color:var(--pp-ink-2)}' +
       '.pp-compose .pp-chip-actions{align-self:center;opacity:1}' +
-      '.pp-compose .pp-chip-actions .pp-icon{width:26px;height:26px;border-radius:999px;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));opacity:.5;transition:opacity .12s ease,background-color .12s ease}' +
-      '.pp-compose .pp-chip:hover .pp-chip-actions .pp-icon,.pp-compose .pp-chip:focus-within .pp-chip-actions .pp-icon{opacity:1}' +
+      '.pp-compose .pp-chip-actions .pp-icon{width:24px;height:24px;border-radius:6px;color:color-mix(in srgb,var(--pp-ink-2) 62%,transparent);opacity:1;transition:color .12s ease,background-color .12s ease}' +
+      '.pp-compose .pp-chip-actions .pp-icon:hover:not([disabled]){background:var(--pp-hover);color:var(--pp-ink)}' +
+      '.pp-compose .pp-chip:hover .pp-chip-actions .pp-icon,.pp-compose .pp-chip:focus-within .pp-chip-actions .pp-icon{color:var(--pp-ink)}' +
       '.pp-compose .pp-chip-actions .pp-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-action{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));cursor:pointer}' +
       '.pp-compose-action:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-action svg{width:15px;height:15px}' +
-      '.pp-compose-card{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding-top:8px;border:0.5px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
+      '.pp-compose-card{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding-top:8px;border:1px solid var(--pp-compose-border);border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--pp-surface));box-shadow:var(--dsw-elevation-soft,none);font-size:var(--dsh-content-font-size,14px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}' +
+      '.pp-compose-card:focus-within{border-color:var(--pp-compose-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--pp-compose-accent) 12%,transparent)}' +
+      '.pp-compose.pp-compose-note{--pp-compose-accent:var(--pp-annotation,var(--pp-note))}' +
+      // The queue card and the box share one border; the annotation tab turns it amber.
       
-      '.pp-compose-text{display:block;box-sizing:border-box;width:100%;min-height:66px;max-height:var(--dsh-composer-text-max-height,240px);padding:4px 14px 0;border:none;background:transparent;color:var(--dsw-alias-label-primary,var(--pp-ink));font:inherit;line-height:inherit;white-space:pre-wrap;word-break:break-word;overflow-y:auto;outline:none;resize:none;field-sizing:content}' +
+      '.pp-compose-text{display:block;box-sizing:border-box;width:100%;min-height:66px;max-height:min(calc(var(--dsh-composer-text-max-height, 240px) * 1.3), calc(var(--pp-h, 100vh) - 200px));padding:4px 14px 0;border:none;background:transparent;color:var(--dsw-alias-label-primary,var(--pp-ink));font:inherit;line-height:inherit;white-space:pre-wrap;word-break:break-word;overflow-y:auto;outline:none;resize:none;field-sizing:content}' +
       '.pp-compose-text::placeholder{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2))}' +
-      '.pp-compose-note{box-sizing:border-box;height:28px;margin:6px 14px 0;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l1,var(--pp-line));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;outline:none}' +
-      '.pp-compose-note:focus{border-color:var(--dsw-alias-state-business-primary,var(--pp-accent))}' +
       '.pp-compose-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 12px;min-width:0}' +
       '.pp-compose-tools,.pp-compose-trailing{display:flex;align-items:center;gap:8px;min-width:0}' +
+      // Same round, outlined "+" as the base composer's attachment button.
+      '.pp-compose-tools .pp-body-add{width:30px;height:30px;border:1px solid var(--dsw-alias-border-l2,var(--pp-line-2));border-radius:999px;background:var(--dsw-specific-input-major,var(--pp-surface));color:var(--dsw-alias-label-secondary,var(--pp-ink))}' +
+      '.pp-compose-tools .pp-body-add:hover:not([disabled]){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08));color:var(--pp-ink)}' +
+      '.pp-compose-tools .pp-body-add svg{width:16px;height:16px}' +
+      '.pp-compose-card>.pp-images{margin:2px 14px 6px}' +
       '.pp-compose-trailing{margin-left:auto}' +
+      '.pp-compose-trailing .pp-compose-chip svg,.pp-compose-trailing .pp-mode-entry svg{width:14px;height:14px;flex:none}' +
+      '.pp-compose-trailing .pp-mode-entry{gap:5px}' +
       '.pp-compose-count{color:var(--dsw-alias-label-tertiary,var(--pp-ink-2));font-size:11.5px;line-height:20px;white-space:nowrap}' +
-      '.pp-compose-chip{display:inline-flex;align-items:center;height:28px;padding:0 9px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font:inherit;font-size:12px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}' +
+      '.pp-compose-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));font:inherit;font-size:12px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}' +
       '.pp-compose-chip:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}' +
       '.pp-compose-chip:disabled{opacity:.4;cursor:default}' +
+      // The field's "add to the send queue" is an icon, matching the row action
+      // it feeds; its name lives in the tooltip, not in the row.
+      '.pp-compose-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;padding:0;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,var(--pp-ink-2));cursor:pointer}' +
+      '.pp-compose-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08));color:var(--pp-ink)}' +
+      '.pp-compose-icon:disabled{opacity:.4;cursor:default}' +
+      '.pp-compose-icon svg{width:16px;height:16px}' +
+      // The annotation page's pick toggle stands beside the field's own actions.
+      // It is the only way into paragraph picking from this surface, so it
+      // reads as an accented pill rather than one more quiet chip.
+      '.pp-compose-note-action{display:inline-flex;align-items:center;margin-right:2px}' +
+      // Every "enter a mode" control shares one look: Multi-select, Start
+      // paragraph annotation and the field chip are the same accented pill.
+      // The annotation entries switch the pill to the annotation hue so the
+      // mode controls match the amber that already marks notes.
+      '.pp-mode-entry{--pp-mode-accent:var(--pp-accent);display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px;border:1px solid color-mix(in srgb,var(--pp-mode-accent) 45%,transparent);border-radius:8px;background:color-mix(in srgb,var(--pp-mode-accent) 10%,transparent);color:var(--pp-mode-accent);font-size:12px;font-weight:600;line-height:20px;white-space:nowrap;cursor:pointer}' +
+      '.pp-mode-entry.pp-mode-note{--pp-mode-accent:var(--pp-annotation,var(--pp-note-accent,var(--pp-accent)))}' +
+      '.pp-mode-entry:hover:not(:disabled){background:color-mix(in srgb,var(--pp-mode-accent) 16%,transparent);border-color:color-mix(in srgb,var(--pp-mode-accent) 60%,transparent)}' +
+      '.pp-mode-entry.is-active{background:color-mix(in srgb,var(--pp-mode-accent) 18%,transparent);border-color:color-mix(in srgb,var(--pp-mode-accent) 70%,transparent);color:var(--pp-mode-accent)}' +
       '.pp-compose-send{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:none;border-radius:999px;background:var(--dsw-alias-button-info-fill,var(--pp-accent));color:var(--dsw-alias-label-on-color,#fff);cursor:pointer;transform:translateY(-2px)}' +
       '.pp-compose-send:hover:not(:disabled){background:var(--dsw-alias-button-info-hover,var(--pp-accent))}' +
       '.pp-compose-send:disabled{opacity:.4;cursor:default}' +
       '.pp-compose-send svg{width:18px;height:18px}' +
-      '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;margin-right:3px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:4px;background:var(--pp-surface);color:transparent;cursor:pointer}' +
-      '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:var(--pp-accent);color:var(--pp-on-accent)}' +
+      // Selection boxes are outlines, not fills: the border carries the
+      // accent when checked, and the tick wears the same colour.
+      '.pp-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;margin-right:3px;padding:0;border:1.5px solid var(--pp-line-2);border-radius:4px;background:transparent;color:transparent;cursor:pointer}' +
+      '.pp-check[data-checked="true"]{border-color:var(--pp-accent);background:transparent;color:var(--pp-accent)}' +
       '.pp-check:focus-visible{outline:2px solid color-mix(in srgb,var(--pp-accent) 40%,transparent);outline-offset:1px}' +
       '.pp-check svg{width:10px;height:10px}' +
       '.pp-row[data-selected="true"]{background:color-mix(in srgb,var(--pp-accent) 7%,transparent)}' +
@@ -12335,7 +12775,7 @@ window.__ModuleLoader__.load({
       '.pp-summary-options .pp-input{flex:1 1 200px;min-width:120px}' +
       // Routing sits inside the ticked row: two pills under the prompt's text,
       // one of them on, the same shape the annotation card uses per note.
-      '.pp-row-exec{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:6px;padding:2px;border:1px solid var(--pp-line);border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 2%,transparent)}' +
+      '.pp-row-exec{display:inline-flex;align-items:center;gap:2px;align-self:center;margin-top:0;padding:2px;border:1px solid var(--pp-line);border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 2%,transparent)}' +
       '.pp-summary-mode{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border:none;border-radius:999px;background:transparent;color:var(--pp-ink-2);font:inherit;font-size:10.5px;cursor:pointer;transition:background .15s,color .15s}' +
       '.pp-summary-mode[data-active="true"]{color:var(--pp-accent);background:color-mix(in srgb,var(--pp-accent) 10%,transparent)}' +
       '.pp-radio{width:11px;height:11px;flex:none;border:1.5px solid currentColor;border-radius:50%}' +
@@ -12347,13 +12787,13 @@ window.__ModuleLoader__.load({
       '.pp-note-bubble .pp-image-add,.pp-notes .pp-image-add{height:26px;padding:0 9px;border:1px solid var(--pp-note-line);border-radius:7px;background:transparent;color:var(--pp-note-ink);font:inherit;font-size:12px;cursor:pointer}' +
       '.pp-note-bubble .pp-images,.pp-notes .pp-images{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}' +
       '.pp-note-bubble .pp-images-compact,.pp-notes .pp-images-compact{gap:3px;margin-top:3px}' +
-      '.pp-note-bubble .pp-image,.pp-notes .pp-image{position:relative;display:inline-flex;width:44px;height:44px;flex:none;border:1px solid var(--pp-note-line);border-radius:6px;background:color-mix(in srgb,var(--pp-note-ink) 5%,transparent);overflow:hidden;cursor:zoom-in}' +
+      '.pp-note-bubble .pp-image,.pp-notes .pp-image{position:relative;display:inline-flex;box-sizing:border-box;width:44px;height:44px;flex:none;border:1px solid var(--pp-note-line);border-radius:6px;background:color-mix(in srgb,var(--pp-note-ink) 5%,transparent);overflow:hidden;cursor:zoom-in}' +
       '.pp-note-bubble .pp-images-compact .pp-image,.pp-notes .pp-images-compact .pp-image{width:32px;height:32px}' +
       '.pp-note-bubble .pp-image img,.pp-notes .pp-image img{width:100%;height:100%;object-fit:cover;display:block}' +
       '.pp-note-bubble .pp-image-empty,.pp-notes .pp-image-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--pp-note-ink-2)}' +
       '.pp-note-bubble .pp-image-x,.pp-notes .pp-image-x{position:absolute;top:1px;right:1px;width:15px;height:15px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}' +
       '.pp-note-bubble .pp-image-x:hover,.pp-notes .pp-image-x:hover{background:var(--pp-note-danger)}' +
-      '.pp-note-bubble .pp-image-more,.pp-notes .pp-image-more{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 4px;border-radius:6px;border:1px dashed var(--pp-note-line);color:var(--pp-note-ink-2);font-size:11px}' +
+      '.pp-note-bubble .pp-image-more,.pp-notes .pp-image-more{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:32px;min-width:0;padding:0;border-radius:6px;border:1px dashed var(--pp-note-line);color:var(--pp-note-ink-2);font-size:11px}' +
       '.pp-note-layer .pp-modal{pointer-events:auto;--pp-ink:var(--dsw-alias-label-primary,#111827);--pp-ink-2:var(--dsw-alias-label-secondary,#6b7280);--pp-line:var(--dsw-alias-border-l1,#e5e7eb);--pp-line-2:var(--dsw-alias-border-l2,#d1d5db);--pp-surface:var(--dsw-alias-bg-layer-1,#fff);--pp-surface-2:var(--dsw-alias-bg-overlay,#fff);--pp-hover:var(--dsw-alias-interactive-bg-hover,#f3f4f6);--pp-accent:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#2563eb));--pp-on-accent:#fff;--pp-danger:var(--dsw-alias-state-error-primary,#dc2626)}' +
       '.pp-note-layer .pp-lightbox,.pp-notes .pp-lightbox{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(0,0,0,.72)}' +
       '.pp-note-layer .pp-lightbox-body,.pp-notes .pp-lightbox-body{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(92vw,1200px);max-height:92vh}' +
@@ -12406,12 +12846,10 @@ window.__ModuleLoader__.load({
       '.pp-note-group:hover{border-color:var(--pp-note-accent)}' +
       '.pp-note-group[data-default="true"]{border-color:var(--pp-note-accent);background:color-mix(in srgb,var(--pp-note-accent) 10%,transparent)}' +
       '.pp-note-group-default{font-size:10px;color:var(--pp-note-accent)}' +
-      '.pp-notes-text{white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}' +
+      '.pp-notes-text{color:var(--pp-ink-2);font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}' +
       '.pp-note-link{border:0;background:transparent;color:var(--pp-note-ink-2);font:inherit;font-size:11px;cursor:pointer;padding:2px 0;white-space:nowrap}' +
       '.pp-note-link:hover{color:var(--pp-note-ink);text-decoration:underline;text-underline-offset:2px}' +
-      '.pp-review-select-link{color:var(--pp-accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--pp-accent) 45%,transparent);text-underline-offset:3px;text-decoration-thickness:1px}' +
-      '.pp-review-select-link:hover{color:var(--pp-ink);text-decoration-color:currentColor;text-decoration-thickness:1.5px}' +
-      '.pp-note-link-danger:hover{color:var(--pp-note-danger)}.pp-note-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--pp-note-ink-2);cursor:pointer}.pp-note-icon:hover{background:var(--pp-note-hover);color:var(--pp-note-ink)}.pp-note-icon.pp-note-link-danger:hover{color:var(--pp-note-danger)}.pp-note-ask{display:inline-flex;align-items:center;gap:4px;color:var(--pp-note-ink-2);font-size:11px;white-space:nowrap}' +
+                  '.pp-note-link-danger:hover{color:var(--pp-note-danger)}.pp-note-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--pp-note-ink-2);cursor:pointer}.pp-note-icon:hover{background:var(--pp-note-hover);color:var(--pp-note-ink)}.pp-note-icon.pp-note-link-danger:hover{color:var(--pp-note-danger)}.pp-note-ask{display:inline-flex;align-items:center;gap:4px;color:var(--pp-note-ink-2);font-size:11px;white-space:nowrap}' +
       'html.pp-pick-cursor .pp-pick-hover,html.pp-pick-cursor .pp-pick-hover *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20width=\'24\'%20height=\'24\'%20viewBox=\'0%200%2024%2024\'%3E%3Cpath%20d=\'M5%203.5h7.5v2H7v6H5z\'%20fill=\'%23d9a441\'%20stroke=\'%23fff\'%20stroke-width=\'1\'/%3E%3Cpath%20d=\'M12%2011v9M7.5%2015.5h9\'%20stroke=\'%23d9a441\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'/%3E%3C/svg%3E") 5 4,crosshair!important}' +
       'html.pp-pick-cursor .pp-pick-bar,html.pp-pick-cursor .pp-pick-bar *{cursor:default!important}' +
       'html.pp-pick-cursor .pp-pick-btn{cursor:pointer!important}' +

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Prompt pool",
-    "description": "A staging pool beside the composer: park ideas without queueing them, arrange them, and release the batch in order."
+    "description": "Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in order."
   }
 }
