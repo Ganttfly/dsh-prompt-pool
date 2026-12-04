@@ -10,7 +10,13 @@ next to the conversation.
 
 ![Annotating a long reply, then reviewing the notes on the pool's Annotations page](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/annotate-and-review.png)
 
+![Seven notes ticked and routed to Plan first, compiled into one summarized prompt](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/annotations-multiselect.png)
+
 ![The Prompts destination: this workspace's prompts and the send queue holding five of them](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/prompts-and-queue.png)
+
+![The editor open on a to-do prompt: type chips, two attached images and the character counter](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/prompt-editor.png)
+
+![The Shared destination: five cross-workspace prompts under their group chips, with the send queue waiting at the foot](https://raw.githubusercontent.com/Ganttfly/dsh-prompt-pool/main/docs/images/shared-groups.png)
 
 **How it works**, the card the plugin ships — annotations on the left, the pool on the right:
 

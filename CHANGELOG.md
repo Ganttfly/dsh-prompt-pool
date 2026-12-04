@@ -6,7 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-_No unreleased changes._
+### Changed
+
+- **The readmes show the current UI.** All three now carry five screenshots of 2.3.0 — annotating a long reply,
+  a multi-select batch compiled into one summarized prompt, the Prompts destination with a five-row send queue,
+  the prompt editor with its type chips and attached images, and the Shared destination under its group chips —
+  in place of shots that predated the type badges, the dotted queue strip and the second multi-select mode.
 
 ## [2.3.0] — 2026-12-03
 

@@ -32,6 +32,15 @@ empty list itself is the guide: a large centred “No annotations yet”, then t
 (select words and right-click, or open **Start paragraph annotation** in the field), with no tip above it, and once notes exist the list carries the one-line right-click
 tip instead, dismissible for good. The first saved note adds a one-time toast and retires that tip.
 
+![Seven notes ticked and routed to Plan first, compiled into one summarized prompt](docs/images/annotations-multiselect.png)
+
+**Tick seven, get one instruction.** In multi-select every row carries its own **Plan first** / **Execute now**
+choice at its end, the notes already filed as prompts keep their green **Saved to** marker, and the field compiles
+the batch into one prompt: a **[Summarized annotations]** contract first — answer each note by kind, keep the
+numbering, change nothing unless that row was routed to execute — then one numbered block per note, `Agree-1`
+above 【Original】 and its 【Annotation】. The foot line says how big the thing you are sending is:
+`7 picked · about 874 chars`.
+
 ![The Prompts destination: this workspace's prompts and the send queue holding five of them](docs/images/prompts-and-queue.png)
 
 **Prompts belong to the current workspace, and the foot of the page is where they go.** Each row leads with
@@ -47,6 +56,16 @@ The queue icon in the box folds it into a single queued entry, **Send** sends it
 what it is — a prompt's own type, the review glyph for a summarized batch, an annotation's kind — instead of
 repeating the word. A row filed from a note keeps both halves of it, 【Original】 over 【Annotation】, so the
 queue still reads back to the passage it came from.
+
+![The editor open on a to-do prompt: type chips, two attached images and the character counter](docs/images/prompt-editor.png)
+
+**A prompt is its body plus what it carries.** The editor opens in place of the row: seven type chips
+(decision, question, opinion, idea, supplement, to-do, inspiration), one at a time, and the row behind it wears
+that badge; the pictures attached to the body, each with its own remove button; the `@` reference hint and the
+`100 / 1000` counter under the text; and the group the prompt will land in. **Cancel** and **Save** close it —
+nothing is sent from here.
+
+![The Shared destination: five cross-workspace prompts under their group chips, with the send queue waiting at the foot](docs/images/shared-groups.png)
 
 **Shared** is the cross-workspace pool: frequent / notes / templates built in, plus your own groups. A family
 can be expanded, folded into a single tab, or hidden; folded, its groups stay as chips with their counts, and
