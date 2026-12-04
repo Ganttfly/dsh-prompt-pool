@@ -1,6 +1,6 @@
 {
   "name": "dsh-prompt-pool",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": false,
   "description": "Annotate a long conversation in place, turn the marks into prompts, and keep them ready to send in order.",
   "license": "MIT",

@@ -41,7 +41,7 @@
 |---|---|
 | 已发布最新版 | `2.3.0`（`npm view dsh-prompt-pool version`） |
 | 两处版本号 | `plugin/package.json` = 2.3.0，`plugin/client.js` 的 `PLUGIN_VERSION` 同步 |
-| 打包产物 | 9 个文件、约 153.1 kB（解压约 669.6 kB） |
+| 打包产物 | 9 个文件、约 156.9 kB（解压约 686.3 kB） |
 
 其余都是固定事实：宿主实测 DSH 0.2.2-rc.1；1.5.0 / 2.0.0 / 2.1.0 只在本地开发过、没有打 tag 也没有发布，
 所以 npm 上从 1.4.1 直接跳到 2.2.0 —— 这三个版本号在 CHANGELOG 里因此不加方括号（第 4 步）。

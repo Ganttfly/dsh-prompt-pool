@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_No unreleased changes._
+
+## [2.3.1] — 2026-12-04
+
 ### Changed
 
 - **The readmes show the current UI.** All three now carry five screenshots of 2.3.0 — annotating a long reply,
@@ -993,7 +997,8 @@ First public release.
 - Empty queue card keeps its hint instead of being clipped by the panel's flex shrink.
 - Sidebar tab name is refreshed after a language switch and after a restored layout.
 
-[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/Ganttfly/dsh-prompt-pool/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.3.1
 [2.3.0]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.3.0
 [2.2.2]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.2
 [2.2.1]: https://github.com/Ganttfly/dsh-prompt-pool/releases/tag/v2.2.1
